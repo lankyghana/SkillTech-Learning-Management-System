@@ -1,6 +1,6 @@
 # Release Notes - V2 (historical reconstruction)
 
-> **Not an official release.** No tags or GitHub releases exist. "V2" labels the commit below.
+> **Reconstructed historical snapshot - not an official release.** "V2" is an analyst label for the commit below. The only Git tag in the repository is the annotated `v1.0.0`, which points to `19bd7d3` (= V6); it was created on 2026-11-18, **after** this investigation, at the repository owner's request. None of V1-V5 carries a tag or a recorded release.
 > Written retrospectively from Git objects only; nothing was built or executed.
 
 | | |

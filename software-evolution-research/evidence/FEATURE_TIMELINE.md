@@ -3,7 +3,7 @@
 Chronological list of functional/architectural events, each tied to the commit where it first appears in the tree.
 "Evidence" says how the item was established: **diff** = seen in the commit's diff or first appearance in the tree (`git log -S`/`ls-tree`), **msg** = only stated in the commit message,
 **inferred** = deduced from file names/structure without tracing the logic. Dates are UTC author dates.
-Version labels are the spans of the six selected versions (V1 `c0fe1e1` … V6 `19bd7d3`); see `SELECTED_COMMITS.md`.
+Version labels are the spans of the six selected versions (analyst snapshots, not releases; the later tag `v1.0.0` marks only V6) (V1 `c0fe1e1` … V6 `19bd7d3`); see `SELECTED_COMMITS.md`.
 
 | Date | Commit | Event | Layer | Evidence | Span |
 |---|---|---|---|---|---|
@@ -40,8 +40,9 @@ Version labels are the spans of the six selected versions (V1 `c0fe1e1` … V6 `
 | 2026-07-20 | `1674d35` | **`App.tsx` restored (lazy routes ×45)**; enrollment-fee endpoint + settings cache; gateway-settings page +63. *Message mentions only "payment gateway settings"* | all | diff | V5→V6 |
 | 2026-07-20 | `5da3aeb` | Composite index on `payments(student_id, course_id, status)` | database | diff | V5→V6 |
 | 2026-07-20 | `508a943`, `ceea53e`, `44b6d4a` | Deployment config, refreshed build assets, `public/assets/.htaccess` | deploy / build | diff | V5→V6 |
-| 2026-07-20 | `19bd7d3` | **V6 / HEAD**: `.cpanel.yml` copies prebuilt `backend/public/app` to the web root | deploy | diff | **V6** |
-| 2026-11-18 | - | `origin/main` still `19bd7d3` (`git ls-remote`): **121 days without a commit** | - | remote check | - |
+| 2026-07-20 | `19bd7d3` | **V6** (latest application-source commit): `.cpanel.yml` copies prebuilt `backend/public/app` to the web root | deploy | diff | **V6** |
+| 2026-11-18 | `v1.0.0` | Annotated tag `v1.0.0` created on `19bd7d3` after this investigation, at the owner's request (message: "Initial stable release of the Cohort Enrollment Management System"). Not a reconstructed version | repo | `git tag -n` | - |
+| 2026-11-18 | - | **121 days without an application-source commit** (`19bd7d3` is the latest one; `git ls-remote` 12:19Z showed `main` there). Later commits only add `software-evolution-research/` | - | remote check + `git diff --name-only` | - |
 
 ## README claims versus evidence (selected)
 
@@ -51,5 +52,5 @@ Version labels are the spans of the six selected versions (V1 `c0fe1e1` … V6 `
 | "Recharts data visualisation", "jsPDF certificate generation" | V1 (still listed later) | Packages declared; **no file in `src/` imports them** at V1, V2 or V6 (V4 certificates use server-side `laravel-dompdf`). |
 | "Communication hub", "Bulk communications" | V1 | `messages`/`announcements` tables exist but no code queries them (V1, V2); no "bulk" in `src/`. |
 | Laravel/Paystack payments documented in 10 `docs/` files | V3 | Backend has **no payments controller or route** at V3; arrives at V4. |
-| README at HEAD | V6 | Does not mention webhooks, slug URLs, rate limiting or the platform fee; README/docs not edited since `3e8cb40` (2026-01-07). |
-| "Live session scheduling and notifications" | V6 README | Session endpoints exist (V4). For notifications, a text search of `backend/app`, `backend/database`, `backend/routes` at HEAD finds only the framework `Notifiable` trait on `User` - no notification table, controller or route; the frontend has a header notification dropdown toggle. (V2's `sessions.ts` queried a `notifications` table that no Supabase file defined.) Whether notifications work end-to-end is **unverified**. |
+| README at V6 | V6 | Does not mention webhooks, slug URLs, rate limiting or the platform fee; README/docs not edited since `3e8cb40` (2026-01-07). |
+| "Live session scheduling and notifications" | V6 README | Session endpoints exist (V4). For notifications, a text search of `backend/app`, `backend/database`, `backend/routes` at V6 (`19bd7d3`) finds only the framework `Notifiable` trait on `User` - no notification table, controller or route; the frontend has a header notification dropdown toggle. (V2's `sessions.ts` queried a `notifications` table that no Supabase file defined.) Whether notifications work end-to-end is **unverified**. |

@@ -41,7 +41,7 @@ and nothing was done to reduce it.
    largest file (809 → 834 LOC) after seven section components were merged into it (`b73e14b`); files above 300 LOC go from 1 to 8.
 4. **Cross-cutting rules multiply.** Six access-control middleware classes (role, active enrollment, course started, balance cleared, plus session variants) and a gateway strategy
    (contract + manager + 2 gateways + settings class) were added in V4; configuration is mutable at run-time through an admin UI that edits `.env` (`EnvEditor`).
-5. **Coexisting technologies.** Two front-end toolchains after V3 (root: Vite 5 / Tailwind 3; `backend/package.json`: Vite 7 / Tailwind 4 plus `laravel-vite-plugin`), and a committed compiled copy of the SPA (77 files at HEAD) that must be kept in step with the source.
+5. **Coexisting technologies.** Two front-end toolchains after V3 (root: Vite 5 / Tailwind 3; `backend/package.json`: Vite 7 / Tailwind 4 plus `laravel-vite-plugin`), and a committed compiled copy of the SPA (77 files at V6) that must be kept in step with the source.
 6. **Accumulated redundancy and leftovers** (none was ever cleaned up through V6):
    * stale root `CourseController.php` (108 lines) beside the real 305-line controller (`ecff53f`);
    * two CORS middleware classes (`Cors.php`, `HandleCors.php`);

@@ -11,13 +11,13 @@ Observation window: **2025-11-15 → 2026-07-20 (247 calendar-date days)**, a si
 
 ## Verdict
 **Partially supported - strongly during the first 7 weeks, weakly afterwards.** Adaptation was intense and externally driven until V4 (Jan 2026), then became sporadic and small
-and has been absent for 121 days (as of 2026-11-18). The history is too short, and satisfaction data too absent, to say that the system "became less satisfactory".
+and application-source change has been absent for 121 days (2026-07-20 → 2026-11-18; later repository commits only add this research folder). The history is too short, and satisfaction data too absent, to say that the system "became less satisfactory".
 
 ## Evidence that supports the law
 
 | # | Evidence | Commits | Numbers |
 |---|---|---|---|
-| 1 | Change is nearly universal in the commit stream | all | 126 of 137 mainline commits modify counted source files; **271 distinct source files** were touched at least once (250 exist at HEAD). |
+| 1 | Change is nearly universal in the commit stream | all | 126 of 137 mainline commits modify counted source files; **271 distinct source files** were touched at least once (250 exist at V6, `19bd7d3`). |
 | 2 | Platform/environment change forced re-engineering | `ecff53f` (V3) | Supabase BaaS replaced by a Laravel API: 11 source files deleted, 69 Laravel source files added; Supabase references 28 → 0 files; +5,671/−4,152 source lines in one commit. |
 | 3 | Adaptation to hosting constraints | `286da79`, `e81f273` | `Schema::defaultStringLength(191)` and 191-char email key for shared-host MySQL/MariaDB; admin metrics query changed from SQLite-only `strftime` to driver-specific SQL. |
 | 4 | Adaptation to external payment ecosystem | `bf04492`, `3e8cb40`, `5822bb0` | Paystack/Bulkclix gateway abstraction (V4), balance/part-payment model, Paystack **webhook** with HMAC verification (V5). |
@@ -33,7 +33,7 @@ and has been absent for 121 days (as of 2026-11-18). The history is too short, a
 |---|---|---|---|
 | 1 | **Long dormancy** | gap `5cb9cf3` (2026-01-15) → `a7cd864` (2026-06-05) = **141 days**; also 36 days (`b73e14b` → `bf04492`) and 27 days (`7fe4b79` → `10ccfc6`) | Months Dec 2025 and Feb-May 2026 have **zero** commits; commits fall on only **17 of 248 calendar dates (6.9%; both end dates counted)**. |
 | 2 | **Change intensity collapses** after V4 | span churn per calendar day: V1→V2 ≈ 2,221; V2→V3 ≈ 1,965; V3→V4 ≈ 307; V4→V5 ≈ 4.1; V5→V6 ≈ 8.6 (gross churn ÷ calendar-date days of 5, 5, 43, 153, 41) | Since V4 only 981 source lines were added/deleted in 194 days. |
-| 3 | **No ongoing change now** | `origin/main` = `19bd7d3` (via `git ls-remote`, 2026-11-18); last commit 2026-07-20 | 121 days without a commit; the last three commits (`ceea53e`, `44b6d4a`, `19bd7d3`) change no counted source. |
+| 3 | **No ongoing application change now** | latest application-source commit `19bd7d3` (2026-07-20); `origin/main` was at `19bd7d3` on `git ls-remote`, 2026-11-18T12:19Z, before any research commit | 121 days without an application-source commit (documentation commits for this research folder came later and are not application development); the last three commits (`ceea53e`, `44b6d4a`, `19bd7d3`) change no counted source. |
 | 4 | Dependency base is not adapted | package ranges across V1…V6 | Between the six versions no existing dependency's version range was changed (only additions: 27 net). React 18.2 / Vite 5 / Tailwind 3 ranges, `date-fns`/`jspdf`/`recharts` unreferenced since V1. (Checked on the six versions, not on every commit.) |
 | 5 | Defects were not corrected promptly | `a7cd864` empties `src/App.tsx`; restored in `1674d35` after **45 days** | A "less satisfactory" state persisted in the source for six weeks with no visible reaction (user impact unavailable). |
 | 6 | Much early "change" is not adaptation | 89 same-day commits on 2025-11-20 (5,364 gross lines, 1,576 of them in just two commits: `f301e31` `database.ts` and `007957d` `scripts/typecheck.ts`); 7 "refactor"-labelled commits are 1-3-line edits | Commit counts overstate the amount of responsive change. |

@@ -1,6 +1,6 @@
 # Release Notes - V4 (historical reconstruction)
 
-> **Not an official release.** No tags or GitHub releases exist. "V4" labels the commit below.
+> **Reconstructed historical snapshot - not an official release.** "V4" is an analyst label for the commit below. The only Git tag in the repository is the annotated `v1.0.0`, which points to `19bd7d3` (= V6); it was created on 2026-11-18, **after** this investigation, at the repository owner's request. None of V1-V5 carries a tag or a recorded release.
 > Written retrospectively from Git objects only; nothing was built or executed.
 
 | | |
@@ -69,7 +69,7 @@ Public site
   code of V2 is no longer type-declared).
 * **Landing page consolidation** (`b73e14b`): seven `components/landing/*` section files deleted and folded into `LandingPage.tsx`,
   which becomes the largest source file in the repository (809 LOC at V4).
-* `vite.config.ts` builds into `backend/public/app` with base `/app/`; the **production build is committed** (77 files at HEAD; first
+* `vite.config.ts` builds into `backend/public/app` with base `/app/`; the **production build is committed** (77 files at V6; first
   committed in `3e8cb40`), excluded from all metrics.
 
 ## Database changes (13 new migrations)

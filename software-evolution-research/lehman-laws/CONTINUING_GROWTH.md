@@ -8,7 +8,7 @@ LOC is *not* functionality (V2 → V3 shows why). "User satisfaction" is **unava
 
 ## Verdict
 **Supported strongly V1 → V4; not supported V4 → V6.** Size grew 7.0× in 247 days but almost all of it (≈ 97% of the net growth) happened by 2026-01-07 (V4); thereafter the system grew by +2.2% LOC
-in 194 days, and no change at all has been committed for 121 days as of 2026-11-18.
+in 194 days, and no application-source change has been committed for 121 days as of 2026-11-18 (later repository commits only add this research folder).
 
 ## Size and function at each version
 
@@ -19,19 +19,19 @@ in 194 days, and no change at all has been committed for 121 days as of 2026-11-
 | Δ vs previous | - | +243.3% | +10.5% | +81.0% | +0.7% | +1.6% |
 | Source files | 55 | 114 | 184 | 245 | 249 | 250 |
 | Page components | 22 | 35 | 36 | 45 | 45 | 45 |
-| Frontend routes | 24 | 41 | 42 | 50 | 0 † | 51 |
+| Frontend routes | 24 | 41 | 42 | 50 | N/A † | 51 |
 | API route declarations | 0 | 0 | 28 | 59 | 60 | 61 |
 | Controllers / models | 0 / 0 | 0 / 0 | 7 / 9 | 22 / 13 | 23 / 13 | 23 / 13 |
 | DB migrations | 0 | 3 | 21 | 34 | 35 | 36 |
 | Defined test cases | 0 | 1 | 4 | 17 | 17 | 17 |
 
-† `src/App.tsx` is an empty file in V5 (see `RELEASE_NOTES_V5.md`).
+† `src/App.tsx` is an empty file in V5 (see `RELEASE_NOTES_V5.md`), so routes cannot be enumerated: **N/A, not zero**. This says nothing about the V5 application's functionality; the committed V5 bundle contains route strings, but what was deployed is unavailable from Git.
 
 ## Evidence that supports the law
 
 | # | Evidence | Commits |
 |---|---|---|
-| 1 | Total LOC rises from 2,750 to 19,299 (**7.02×**); files 55 → 250; page components 22 → 45; frontend routes 24 → 51; API route declarations 0 → 61. | V1 → V6 |
+| 1 | Total LOC rises from 2,750 to 19,299 (**7.02×**); files 55 → 250; page components 22 → 45; frontend routes 24 → 51 (V1 to V6; V5 unavailable); API route declarations 0 → 61. | V1 → V6 |
 | 2 | **New functional families were added at each stage:** instructor role + curriculum editor (`7f9a7b0`), assignments (`cf2768e`), Paystack checkout (`80e3129`), Laravel API with user admin and grading (`ecff53f`), gateways/balances/certificates/sessions/metrics/settings (`3e8cb40`, `bf04492`), slug URLs (`ded2205`…`5cb9cf3`), webhook (`5822bb0`), platform enrollment fee (`1674d35`). | see `evidence/FEATURE_TIMELINE.md` |
 | 3 | Growth is positive in every one of the five spans between selected versions, in total LOC, files and migrations (+36 migrations overall). | V1→V2 … V5→V6 |
 | 4 | Test suite grows with features (0 → 17 defined cases), i.e. functional growth was accompanied by growth in verification, mostly at V4 (`3e8cb40`: 5 PHP feature-test files). | `7f9a7b0`, `b73e14b`, `3e8cb40` |
@@ -46,8 +46,8 @@ in 194 days, and no change at all has been committed for 121 days as of 2026-11-
 | 3 | **Size ≠ function at V3.** V2 → V3 adds +10.5% LOC (+988) yet only one frontend route/page (`/admin/users`), and the payments, sessions, certificates, curriculum and metrics features had no backend (10 endpoint families missing, three stubbed files). Functionality was arguably *lower* at V3 than at V2 despite higher LOC. | `ecff53f`, `RELEASE_NOTES_V3.md` |
 | 4 | **Genuine negative growth events:** frontend LOC −12.4% at V3; `6d2797e` (−101 LOC, deleted a test); `a7cd864` (−187-line `App.tsx` removed from source); `b73e14b`/landing-section consolidation (7 files removed). | cited |
 | 5 | **Calendar gaps:** zero commits in Dec 2025 and Feb-May 2026; 141-day gap `5cb9cf3` → `a7cd864`. Growth cannot be "continual" through a gap. | `GROWTH_ANALYSIS.md` §3 |
-| 6 | **No growth now:** `origin/main` has not moved since 2026-07-20; the last three commits add no source. | `git ls-remote` 2026-11-18 |
-| 7 | Many "additions" are not functional content: committed build output (77 files), stubs, comments, duplicated files, documentation and lint dumps. These are excluded from the metrics, but 111 of the 250 source files at HEAD were touched in exactly one mainline commit (created and never modified again within this history) so part of the volume is scaffold (e.g. `backend/config/*.php` = 1,179 LOC) rather than purposeful functional growth. | `METHODOLOGY.md` |
+| 6 | **No application growth now:** the latest application-source commit is `19bd7d3` (2026-07-20); the last three application commits add no counted source. Later repository commits only add this research folder. | `git ls-remote` 2026-11-18T12:19Z |
+| 7 | Many "additions" are not functional content: committed build output (77 files), stubs, comments, duplicated files, documentation and lint dumps. These are excluded from the metrics, but 111 of the 250 source files at V6 were touched in exactly one mainline commit (created and never modified again within this history) so part of the volume is scaffold (e.g. `backend/config/*.php` = 1,179 LOC) rather than purposeful functional growth. | `METHODOLOGY.md` |
 
 ## Confounders and unavailable evidence
 * **Unavailable:** requirements, backlog, user feedback and satisfaction, usage statistics, release dates. Lehman's law is about *satisfaction*; Git shows only supply of change.

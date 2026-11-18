@@ -21,7 +21,8 @@ CRUDE, TEXT-LEVEL PROXIES, not validated complexity measurements:
                            and test files. (src/types/database.ts is hand-maintained
                            type source and is therefore NOT excluded.)
   fe_routes                number of `path="..."` attributes in src/App.tsx
-                           (0 if App.tsx is empty/absent at that commit).
+                           ("N/A" if App.tsx is empty/absent at that commit: routes cannot be
+                           enumerated from the source snapshot; this is NOT a count of zero).
   api_routes               number of Route::get/post/put/patch/delete/apiResource/
                            resource declarations in backend/routes/api.php.
   db_tables_declared       Supabase era: `CREATE TABLE` statements in supabase/schema.sql;
@@ -30,7 +31,7 @@ CRUDE, TEXT-LEVEL PROXIES, not validated complexity measurements:
 
 Usage:
   python complexity_proxies.py --repo <repo> --versions versions.tsv --out COMPLEXITY_PROXIES.csv
-  python complexity_proxies.py --repo <repo> --series main --first-parent --out raw/COMPLEXITY_SERIES.csv
+  python complexity_proxies.py --repo <repo> --series 19bd7d3 --first-parent --out raw/COMPLEXITY_SERIES.csv
 """
 import argparse
 import csv
@@ -120,7 +121,10 @@ def proxies(repo, sha, cache):
         "be_use_per_file": round(be_bt[2] / be_bt[3], 2) if be_bt[3] else 0,
     }
     app = entries.get("src/App.tsx")
-    out["fe_routes"] = len(ROUTE_PATH_RE.findall(cache.text(app))) if app else 0
+    # An empty or absent App.tsx does not allow route enumeration: report "N/A", not 0 (0 would read as
+    # "no routes"; the file is merely unusable as a measurement source).
+    app_text = cache.text(app) if app else ""
+    out["fe_routes"] = len(ROUTE_PATH_RE.findall(app_text)) if app_text.strip() else "N/A"
     api = entries.get("backend/routes/api.php")
     out["api_routes"] = len(API_ROUTE_RE.findall(cache.text(api))) if api else 0
     tables = 0

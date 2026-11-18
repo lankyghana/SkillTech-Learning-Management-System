@@ -13,7 +13,7 @@ Usage (run from anywhere; --repo defaults to the current directory):
          --out VERSION_METRICS.csv --details version_details.json
 
   # every commit reachable from a ref (time series for the Lehman analysis)
-  python measure_versions.py --repo <repo> --series main --first-parent --out COMMIT_SERIES.csv
+  python measure_versions.py --repo <repo> --series 19bd7d3 --first-parent --out COMMIT_SERIES.csv
 
 versions.tsv is a tab-separated file:  label<TAB>sha   (one per line, '#' = comment)
 
@@ -305,7 +305,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", default=".")
     ap.add_argument("--versions", help="TSV: label<TAB>sha")
-    ap.add_argument("--series", help="ref whose full history (oldest first) is measured, e.g. main")
+    ap.add_argument("--series", help="ref whose full history (oldest first) is measured, e.g. 19bd7d3. Pin the last studied commit: a branch name such as main also includes commits added after the study")
     ap.add_argument("--first-parent", action="store_true",
                     help="with --series: follow only first parents (the mainline); side-branch "
                          "commits that were merged in are skipped, so the series is a single lineage")

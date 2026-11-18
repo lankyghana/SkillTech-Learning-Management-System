@@ -1,8 +1,8 @@
 # Selected commits
 
 Repository: `https://github.com/lankyghana/SkillTech-Learning-Management-System.git` (remote `origin` now; analysed when it pointed at `.../Cohort-Enrollment-System-CES-.git`).
-No Git tags exist, so **the six versions below are analyst-selected snapshots of real commits, not published
-releases.** "V1"-"V6" are labels used only in this research folder.
+No tag existed when the versions were selected. The six versions below are **analyst-selected snapshots of real commits, not published
+releases.** (An annotated tag `v1.0.0` was created later, on 2026-11-18, on `19bd7d3` = V6; it marks that one commit only.) "V1"-"V6" are labels used only in this research folder.
 
 ## 1. The six selected versions
 
@@ -13,7 +13,7 @@ releases.** "V1"-"V6" are labels used only in this research folder.
 | **V3** | `ecff53f820e6fc93b27b40f9e08790acfa0908d8` | 2025-11-25 04:53 | feat: complete Laravel backend implementation with CSRF protection, file uploads, and user management |
 | **V4** | `e81f273423027d06fa7c1c98f6d7838a6d315ac2` | 2026-01-07 16:05 | Fix admin metrics query for MySQL |
 | **V5** | `5822bb08b0eb18711417d30f1fe727df7eb20d57` | 2026-06-09 01:12 | add payment webhook handling |
-| **V6** | `19bd7d3eb373a0a791e48799bd7b59b313699c4b` | 2026-07-20 00:37 | chore: update deployment configuration (= `main` = `origin/main`) |
+| **V6** | `19bd7d3eb373a0a791e48799bd7b59b313699c4b` | 2026-07-20 00:37 | chore: update deployment configuration (latest application-source commit; later commits only add this research folder; tagged `v1.0.0` afterwards) |
 
 ### Why each was selected
 
@@ -54,7 +54,7 @@ Falls after a 141-day gap in commits (`5cb9cf3` 2026-01-15 → `a7cd864` 2026-06
 This is kept as a selection (rather than swapped for `5cb9cf3`) because it is genuine evidence about the project's
 quality control; the supplementary row for `5cb9cf3` is given in `metrics/VERSION_COMPARISON.md`.
 
-**V6 - `19bd7d3` - current state (HEAD).**
+**V6 - `19bd7d3` - latest application-source commit (end of the studied history).**
 Includes the `App.tsx` restoration, enrollment-fee platform setting with settings cache, a composite index
 migration on `payments`, `.cpanel.yml`/asset-routing configuration and refreshed committed build assets. The last
 three commits (`ceea53e`, `44b6d4a`, `19bd7d3`) touch no counted source lines (`508a943` changes 7 lines of

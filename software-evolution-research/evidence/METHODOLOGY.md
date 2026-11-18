@@ -6,7 +6,7 @@
 |---|---|
 | Use the existing clone, do not clone again | All commands ran with the existing repository as `--repo`. |
 | Do not modify application source or the working tree | Only read-only Git plumbing was used (`rev-list`, `ls-tree`, `cat-file`, `show`, `log`, `diff`, `diff-tree`, `grep`, `ls-remote`). **No checkout, worktree, fetch, tag, stash or branch was created.** Objects are read directly from the object database. All output is under `software-evolution-research/`. |
-| Do not invent releases or create tags | The repository has **no tags and no GitHub-release data in Git** (`git tag -l` is empty). The six "versions" are analyst-selected snapshots of existing commits; they are labelled V1-V6 only inside this research folder. |
+| Do not invent releases or create tags | No tag existed when the investigation was run (`git tag -l` was empty) and Git holds no GitHub-release data. The six "versions" are analyst-selected snapshots of existing commits, labelled V1-V6 only inside this research folder; **no tag was created by the investigation**. A single annotated tag `v1.0.0` (on `19bd7d3` = V6) was created afterwards at the owner's request; it is an official marker of that one commit, not of the reconstructed versions. |
 | Real hashes and dates | Every date is the commit's *author date* (ISO 8601, UTC; author and committer dates are identical for all mainline commits except `80e3129`, committed 18 min after authoring). |
 | Do not assume the README is right | The README was treated as a claim to be checked, never as evidence. Example: the V1 README lists Recharts and jsPDF in its tech stack, but no file in `src/` references either package at V1, V2 or V6. |
 | Unknown stays unknown | Anything that Git cannot show is marked **unavailable** in the documents (test results, deployed behaviour, user counts, issue/PR history, who the contributors are, work done before 2025-11-15). |
@@ -14,10 +14,10 @@
 ## 2. Repository identity
 
 * Remote `origin` today: `https://github.com/lankyghana/SkillTech-Learning-Management-System.git`. The analysed clone previously pointed at `https://github.com/lankyghana/Cohort-Enrollment-System-CES-.git` (the repository was moved/renamed; history unchanged, `main` = `19bd7d3` on `ls-remote`).
-* Branches: local `main` (= `origin/main`), `origin/copilot/update-github-actions-workflow`.
+* Branches: local `main`, `origin/copilot/update-github-actions-workflow`. During the analysis local `main` = `origin/main` = `19bd7d3`; `main` has since gained commits that only add this research folder.
   `git ls-remote origin` (run 2026-11-18T12:19Z) shows `refs/heads/main` still at `19bd7d3`, plus `refs/pull/1/head`
   (= the Copilot branch tip `d9ec09b`). The Copilot branch was never merged into `main`.
-* Tags: none during the analysis (a single annotated `v1.0.0` on `19bd7d3` was created later at the owner's request and is not used here). 140 commits reachable from all refs; 138 on `main`; 137 on the first-parent mainline.
+* Tags: none during the analysis; a single annotated `v1.0.0` on `19bd7d3` was created later (2026-11-18) at the owner's request and is not used here. Studied history (up to `19bd7d3`): 140 commits reachable from all refs; 138 on `main`; 137 on the first-parent mainline. Commits after `19bd7d3` only add `software-evolution-research/` and are excluded from every series and count.
 * Authors (as recorded): `lankyghana` 137, `copilot-swe-agent[bot]` 2, `Daniel Kwadwo Takyi` 1.
   Whether these identities are the same person is **unavailable** from Git.
 * The root commit (`c0fe1e1`, 2025-11-15) already contains 55 source files and 11,662 inserted lines;
@@ -59,7 +59,7 @@ Implemented in `metrics/measure_versions.py` (stdlib-only Python 3) and `metrics
 ### Exclusions (dependencies, generated files, build outputs, compiled assets)
 
 `node_modules/`, `vendor/`, `dist/`, `build/`, `coverage/`, `storage/` (any depth); `backend/public/app/`
-(the committed Vite production build - 77 files at HEAD); `backend/bootstrap/cache/` (generated);
+(the committed Vite production build - 77 files at V6); `backend/bootstrap/cache/` (generated);
 `*.min.js`, `*.map`; `package-lock.json`, `composer.lock`; `docs/` and `knowledge/` (documentation, including the
 PHP template copies in `docs/laravel-migrations/`); every non-source extension (`.md .json .yml .html .txt`,
 images, fonts, `.htaccess`, etc.).
@@ -73,7 +73,8 @@ images, fonts, `.htaccess`, etc.).
   Supabase schema; the file header says it is "kept in sync with supabase/schema.sql", so it is treated as source.
 * **Supabase-era "backend LOC" is not comparable with Laravel-era backend LOC.**
 * **V5 anomaly.** `src/App.tsx` is a 0-byte file at V5 (see `release-notes/RELEASE_NOTES_V5.md`); frontend routes at V5 are
-  therefore measured as 0, and the V5 source tree cannot be assembled into a working SPA from source alone.
+  therefore reported as **N/A (unavailable), not zero**: routes cannot be enumerated from an empty file, and zero measurable routes is not evidence of zero functionality.
+  The V5 source would not compile as committed (inferred, nothing was built); the committed bundle contains route strings, but what was deployed or served cannot be established from Git alone.
 * **LOC ≠ effort or value**, and commit counts are distorted by the 89 same-day per-file commits on 2025-11-20.
 * **Complexity proxies** (`complexity_proxies.py`) are crude regex counts, not validated complexity metrics.
 * Lines/commits attributed to a "fix" are taken from commit messages and diffs; commit messages are
@@ -84,9 +85,9 @@ images, fonts, `.htaccess`, etc.).
 ```bash
 cd software-evolution-research/metrics
 python measure_versions.py   --repo ../.. --versions versions.tsv --out VERSION_METRICS.csv --details raw/version_details.json
-python measure_versions.py   --repo ../.. --series main --first-parent --out raw/COMMIT_SERIES.csv
+python measure_versions.py   --repo ../.. --series 19bd7d3 --first-parent --out raw/COMMIT_SERIES.csv
 python complexity_proxies.py --repo ../.. --versions versions.tsv --out COMPLEXITY_PROXIES.csv
-python complexity_proxies.py --repo ../.. --series main --first-parent --out raw/COMPLEXITY_SERIES.csv
+python complexity_proxies.py --repo ../.. --series 19bd7d3 --first-parent --out raw/COMPLEXITY_SERIES.csv
 python generate_reports.py   --repo ../..          # rewrites VERSION_COMPARISON.md, GROWTH_ANALYSIS.md, evidence/GIT_HISTORY.md
 ```
 

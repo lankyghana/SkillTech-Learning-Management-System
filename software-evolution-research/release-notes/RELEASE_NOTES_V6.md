@@ -1,7 +1,9 @@
 # Release Notes - V6 (historical reconstruction)
 
-> **Not an official release.** No tags or GitHub releases exist. "V6" labels the commit below - the current `HEAD` of `main` (= `origin/main`,
-> confirmed with `git ls-remote origin` on 2026-11-18).
+> **Reconstructed historical snapshot.** "V6" is an analyst label for the commit below, the **latest application-source commit** (end of the studied history).
+> This commit is also the target of the annotated tag `v1.0.0` ("Initial stable release of the Cohort Enrollment Management System"), created on 2026-11-18 -
+> **after** this investigation - at the repository owner's request. The tag is the owner's later designation of this commit; it is not evidence about how or when
+> the code was originally released, and no GitHub-release data is available from Git. V1-V5 are untagged. `git ls-remote origin` on 2026-11-18T12:19Z showed `main` at this commit; commits added later contain only this research folder.
 > Written retrospectively from Git objects only; nothing was built or executed.
 
 | | |
@@ -10,7 +12,7 @@
 | **Author date** | 2026-07-20 00:37:08 UTC, author `lankyghana` |
 | **Subject** | chore: update deployment configuration |
 | **Previous version** | V5 `5822bb0` (41 calendar days; 9 mainline commits on 4 active days) |
-| **Next version** | none - no commits after this one in the local repo or on `origin/main` as of 2026-11-18 (121 days) |
+| **Next version** | none - no **application-source** commit follows this one (121 days as of 2026-11-18). Later repository commits only add the `software-evolution-research/` folder |
 | **Architecture** | React SPA ↔ Laravel 12 API ↔ MySQL-compatible DB; compiled SPA committed under `backend/public/app`; cPanel copy step now defined |
 
 ## Snapshot metrics (see `metrics/VERSION_METRICS.csv`)

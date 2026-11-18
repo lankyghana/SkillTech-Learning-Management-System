@@ -1,6 +1,6 @@
 # Release Notes - V3 (historical reconstruction)
 
-> **Not an official release.** No tags or GitHub releases exist. "V3" labels the commit below.
+> **Reconstructed historical snapshot - not an official release.** "V3" is an analyst label for the commit below. The only Git tag in the repository is the annotated `v1.0.0`, which points to `19bd7d3` (= V6); it was created on 2026-11-18, **after** this investigation, at the repository owner's request. None of V1-V5 carries a tag or a recorded release.
 > Written retrospectively from Git objects only; nothing was built or executed.
 
 | | |
@@ -57,7 +57,7 @@ V3**, even though their pages and routes still exist. (Whether they appeared to 
   `bootstrap/app.php`; config files `sanctum.php`, `cors.php`, `session.php`, etc. (largely framework scaffold).
 * `routes/api.php` (28 declarations), `routes/web.php`, `DatabaseSeeder`, `UserFactory`, `phpunit.xml`.
 * Stray file: a 108-line `CourseController.php` at the **repository root** (a copy that is not wired into anything;
-  it remains in the tree up to HEAD and is a stale duplicate of `backend/app/Http/Controllers/Api/CourseController.php`).
+  it remains in the tree through V6 and is a stale duplicate of `backend/app/Http/Controllers/Api/CourseController.php`).
 
 ## Frontend
 * Files whose text mentions Supabase fall from 28 to 0; `src/services/supabase.ts` and `src/types/database.ts` are deleted
