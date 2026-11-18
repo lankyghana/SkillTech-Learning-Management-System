@@ -22,10 +22,10 @@ V6/V1 total LOC ratio = **7.02x**.
 | Span | Calendar days | Mainline commits | Active days | Src lines added | Src lines deleted | Gross churn (add+del) | Net LOC change | Net LOC / calendar day |
 |---|---|---|---|---|---|---|---|---|
 | V1→V2 | 5 | 98 | 4 | 9253 | 1853 | 11106 | 6690 | 1338.0 |
-| V2→V3 | 4 | 1 | 1 | 5671 | 4152 | 9823 | 988 | 247.0 |
+| V2→V3 | 5 | 1 | 1 | 5671 | 4152 | 9823 | 988 | 197.6 |
 | V3→V4 | 43 | 8 | 3 | 11430 | 1786 | 13216 | 8451 | 196.5 |
-| V4→V5 | 152 | 20 | 5 | 387 | 240 | 627 | 125 | 0.8 |
-| V5→V6 | 40 | 9 | 4 | 341 | 13 | 354 | 295 | 7.4 |
+| V4→V5 | 153 | 20 | 5 | 387 | 240 | 627 | 125 | 0.8 |
+| V5→V6 | 41 | 9 | 4 | 341 | 13 | 354 | 295 | 7.2 |
 
 ## 3. Growth by calendar month (mainline commits only)
 

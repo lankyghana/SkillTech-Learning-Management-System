@@ -123,7 +123,7 @@ def main():
         ip = [i for i, x in enumerate(S) if x["sha"] == p["sha"]][0]
         ic = [i for i, x in enumerate(S) if x["sha"] == c["sha"]][0]
         span = S[ip + 1: ic + 1]
-        days = (D(c["author_date"]) - D(p["author_date"])).days
+        days = (D(c["author_date"]).date() - D(p["author_date"]).date()).days
         add = sum(I(x, "src_lines_added") for x in span)
         dele = sum(I(x, "src_lines_deleted") for x in span)
         act = len({x["author_date"][:10] for x in span})
@@ -385,7 +385,7 @@ mainline (`bac56fc`, the two Copilot commits) are not measured in the series.
 
 | Item | Value |
 |---|---|
-| Remote `origin` | `https://github.com/lankyghana/Cohort-Enrollment-System-CES-.git` |
+| Remote `origin` | `https://github.com/lankyghana/SkillTech-Learning-Management-System.git` (analysed while it pointed at `.../Cohort-Enrollment-System-CES-.git`; same history) |
 | Branches | `main` (= `origin/main` = `19bd7d3`); `origin/copilot/update-github-actions-workflow` (tip `d9ec09b`, never merged) |
 | Tags | **none** (`git tag -l` is empty; no GitHub release data in Git) |
 | Remote check | `git ls-remote origin` on 2026-11-18T12:19Z: `main` = `19bd7d3`; refs `refs/pull/1/head` (= `d9ec09b`) and `refs/pull/1/merge` exist |
@@ -393,7 +393,7 @@ mainline (`bac56fc`, the two Copilot commits) are not measured in the series.
 | Authors (as recorded) | `lankyghana` 137, `copilot-swe-agent[bot]` 2, `Daniel Kwadwo Takyi` 1 (`bac56fc`) - whether the first and third are one person is unavailable |
 | Root commit | `c0fe1e1` (2025-11-15 02:33 UTC): 75 files, +11,662 lines - history before it is unavailable |
 | Merge commits | one: `c5e210c` (2025-11-17) joining local `main` with `origin/main` (which had `bac56fc`) |
-| Date span | 2025-11-15 → 2026-07-20 (246 days); commits on 17 distinct UTC days |
+| Date span | 2025-11-15 → 2026-07-20 (247 calendar-date days; 248 counting both end dates); commits on 17 distinct UTC days |
 | Largest gaps between consecutive mainline commits | 141 days (`5cb9cf3` → `a7cd864`), 36 days (`b73e14b` → `bf04492`), 27 days (`7fe4b79` → `10ccfc6`) |
 | Distortion warning | 89 commits dated 2025-11-20 are per-file commits (`commit_each.sh`, added in `e105b30`); 104 of 137 mainline commits fall in Nov 2025 |
 
