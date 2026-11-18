@@ -9,7 +9,7 @@
 | **Author date** | 2026-01-07 16:05:50 UTC, author `lankyghana` |
 | **Subject** | Fix admin metrics query for MySQL |
 | **Previous version** | V3 `ecff53f` (43 calendar days, 8 mainline commits on 3 active days) |
-| **Next version** | V5 `5822bb0` (152 days later) |
+| **Next version** | V5 `5822bb0` (153 days later) |
 | **Architecture** | React SPA ↔ Laravel 12 API (Sanctum, role + enrollment middleware) ↔ MySQL-compatible DB; payment-gateway abstraction; SPA build committed into the Laravel public directory |
 
 The version is the end-of-day state of 2026-01-07: it includes the large feature commit `3e8cb40` (07:56 UTC) and the two

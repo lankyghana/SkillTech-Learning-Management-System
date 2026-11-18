@@ -2,10 +2,10 @@
 
 Prepared for the DCIT 321 *Software Evolution* assignment. This folder contains **findings, measurements and evidence only**; it is not the written assignment.
 
-* Repository studied: `https://github.com/lankyghana/Cohort-Enrollment-System-CES-.git` (existing local clone; not re-cloned).
-* History covered: 2025-11-15 → 2026-07-20 (246 days, 140 commits across all refs, 137 on the mainline). **No Git tags or releases exist**; the six "versions" are analyst-selected commits.
+* Repository studied: existing local clone, not re-cloned. `origin` is now `https://github.com/lankyghana/SkillTech-Learning-Management-System.git`; the analysis was run against the previous location `.../Cohort-Enrollment-System-CES-.git` (same history; `ls-remote` on 2026-11-18 showed `main` = `19bd7d3`).
+* History covered: 2025-11-15 → 2026-07-20 (247 calendar-date days, 140 commits across all refs, 137 on the mainline). **No Git tags or releases existed during the analysis**; the six "versions" are analyst-selected commits. (A single annotated tag `v1.0.0` on `19bd7d3` was created afterwards at the repository owner's request; it is not one of the six versions and no measurement depends on it.)
 * Nothing in the application was modified. No checkout, worktree, fetch, tag or branch was created; all analysis reads Git objects directly (`ls-tree`, `cat-file`, `show`, `log`, `diff`, `diff-tree`, `grep`, plus one read-only `ls-remote`).
-  Everything under `software-evolution-research/` is new and untracked/uncommitted.
+  Everything under `software-evolution-research/` was added in separate documentation/script commits after the analysis (no application file changed).
 
 ## The six versions
 
@@ -15,7 +15,7 @@ Prepared for the DCIT 321 *Software Evolution* assignment. This folder contains 
 | V2 | `0810cd1` | 2025-11-20 | End of Supabase era: instructor role, curriculum, assignments, Paystack inline checkout, 9,440 LOC |
 | V3 | `ecff53f` | 2025-11-25 | Laravel API replaces Supabase (largest architectural change); partially migrated, 10,428 LOC |
 | V4 | `e81f273` | 2026-01-07 | Payments/balances/certificates/sessions, MySQL fixes, 17 tests, 18,879 LOC |
-| V5 | `5822bb0` | 2026-06-09 | After 141-day gap: slug URLs, cPanel file, rate limiting, payment webhook - **but `src/App.tsx` is empty**, 19,004 LOC |
+| V5 | `5822bb0` | 2026-06-09 | After 141-day gap: slug URLs, cPanel file, rate limiting, payment webhook - **but `src/App.tsx` is an empty file in the source tree**, 19,004 LOC |
 | V6 | `19bd7d3` | 2026-07-20 | HEAD: router restored, enrollment-fee setting, payments index, cPanel copy step, 19,299 LOC |
 
 Selection rationale and rejected candidates: [`evidence/SELECTED_COMMITS.md`](evidence/SELECTED_COMMITS.md).
@@ -37,10 +37,10 @@ Selection rationale and rejected candidates: [`evidence/SELECTED_COMMITS.md`](ev
 
 ## Headline findings (details and caveats are in the files)
 
-* Size grew **7.0×** (2,750 → 19,299 non-blank source LOC), but ~97% of the net growth had happened by 2026-01-07; after V4 growth was +2.2% in 193 days.
+* Size grew **7.0×** (2,750 → 19,299 non-blank source LOC), but ~97% of the net growth had happened by 2026-01-07; after V4 growth was +2.2% (+420 LOC) in 194 days.
 * One architectural break: **Supabase → Laravel** at V3 (Supabase references 28 → 0 files). V3 was a partial migration (10 frontend endpoint families without backend routes; stubbed services).
 * Activity is bursty: 104 of 137 mainline commits are in Nov 2025 (89 on a single day, generated per-file commits); no commits Dec 2025 or Feb-May 2026; **none since 2026-07-20** (121 days at 2026-11-18; remote `main` unchanged).
-* Notable defects found in history: public registration accepted `role=admin` at V3 (fixed `3e8cb40`); `src/App.tsx` empty for 45 days (`a7cd864` → `1674d35`); several commit messages do not describe their content.
+* Notable defects found in history: public registration accepted `role=admin` at V3 (fixed `3e8cb40`); `src/App.tsx` empty in the source tree for 45 days (`a7cd864` → `1674d35`; the committed V5 build nevertheless contains the routes, so the build came from a non-empty copy that was never committed); several commit messages do not describe their content.
 * Lehman: **Continuing Change** - partially supported (strong until Jan 2026, weak afterwards); **Increasing Complexity** - supported V1→V4, flat after (proxies are crude); **Continuing Growth** - supported V1→V4, not after.
 * Stage: **late evolution → early, low-activity servicing, currently inactive** (moderate-low confidence; single author, short history, no usage/issue data).
 
@@ -73,3 +73,4 @@ The scripts were validated by recomputing frontend LOC (V1, V6), backend LOC (V6
 * History starts from an imported 55-file baseline; earlier work is unavailable. One dominant author identity.
 * The six-version selection is a judgement; alternatives are discussed in `evidence/SELECTED_COMMITS.md`.
 * Machine date used for "days since last commit": 2026-11-18.
+* Day counts are **differences of UTC calendar dates** (V1→V6 = 247 days; 248 if both end dates are counted). Elapsed-time floors differ by one day for some spans (see `evidence/METHODOLOGY.md`).

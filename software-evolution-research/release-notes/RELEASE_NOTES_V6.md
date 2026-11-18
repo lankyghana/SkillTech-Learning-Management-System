@@ -9,7 +9,7 @@
 | **Commit** | `19bd7d3eb373a0a791e48799bd7b59b313699c4b` (`19bd7d3`) |
 | **Author date** | 2026-07-20 00:37:08 UTC, author `lankyghana` |
 | **Subject** | chore: update deployment configuration |
-| **Previous version** | V5 `5822bb0` (40 calendar days; 9 mainline commits on 4 active days) |
+| **Previous version** | V5 `5822bb0` (41 calendar days; 9 mainline commits on 4 active days) |
 | **Next version** | none - no commits after this one in the local repo or on `origin/main` as of 2026-11-18 (121 days) |
 | **Architecture** | React SPA ↔ Laravel 12 API ↔ MySQL-compatible DB; compiled SPA committed under `backend/public/app`; cPanel copy step now defined |
 
@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|---|---|---|
 | 19,299 (+295 vs V5, +1.6%) | 11,550 (+235) | 7,352 (+60) | 397 | 250 (+1) | 53 | 52 (+1) | 36 (+1) | 17 (unchanged) |
 
-Since V4 (2026-01-07) total source LOC has grown by only 420 lines (+2.2%) in 193 days. Of the 9 commits of this span, **three commits (`ceea53e`, `44b6d4a`, `19bd7d3`) touch no
+Since V4 (2026-01-07) total source LOC has grown by only 420 lines (+2.2%) in 194 days. Of the 9 commits of this span, **three commits (`ceea53e`, `44b6d4a`, `19bd7d3`) touch no
 counted source lines at all**, and `10ccfc6` touches only dependency/config files.
 
 ## Features available (verified from `src/App.tsx`, `backend/routes/api.php`)
@@ -55,7 +55,7 @@ five within 96 seconds of each other (00:08:44 → 00:10:20) - consistent with a
 * The payment webhook, rate limiter and slug features from V5 are unchanged.
 
 ## Frontend
-* +235 LOC, almost entirely the restored `App.tsx` (194 lines) and the gateway-settings page (+63).
+* Net +235 LOC. The restored `App.tsx` (+194) and the gateway-settings page (+63) account for +257 gross; the difference is deletions/edits elsewhere in `src/`.
 * The three source files with "needs to be rewritten for Laravel API / stubbed" header comments (V3) are down to two (`useAdminMetrics.ts`, `services/assignments.ts`); both are
   non-empty (70 and 72 lines), so the comments may be stale (not verified).
 

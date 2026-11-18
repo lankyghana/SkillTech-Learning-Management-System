@@ -7,7 +7,7 @@ becomes progressively less satisfactory.
 It cannot show user satisfaction, requirements, incident reports or the state of the environment (browsers, hosts, payment APIs). So
 the law is assessed through (a) continuity of change over time, (b) whether the changes are adaptive to external pressure, and (c) whether change
 slowed. Data: `metrics/raw/COMMIT_SERIES.csv` (137 mainline commits), `metrics/GROWTH_ANALYSIS.md`, `evidence/GIT_HISTORY.md`.
-Observation window: **2025-11-15 → 2026-07-20 (246 days)**, a single repository, one dominant committer account.
+Observation window: **2025-11-15 → 2026-07-20 (247 calendar-date days)**, a single repository, one dominant committer account.
 
 ## Verdict
 **Partially supported - strongly during the first 7 weeks, weakly afterwards.** Adaptation was intense and externally driven until V4 (Jan 2026), then became sporadic and small
@@ -31,8 +31,8 @@ and has been absent for 121 days (as of 2026-11-18). The history is too short, a
 
 | # | Evidence | Commits / data | Why it matters |
 |---|---|---|---|
-| 1 | **Long dormancy** | gap `5cb9cf3` (2026-01-15) → `a7cd864` (2026-06-05) = **141 days**; also 36 days (`b73e14b` → `bf04492`) and 27 days (`7fe4b79` → `10ccfc6`) | Months Dec 2025 and Feb-May 2026 have **zero** commits; commits fall on only **17 of 247 calendar days (6.9%)**. |
-| 2 | **Change intensity collapses** after V4 | span churn per calendar day: V1→V2 ≈ 2,221; V2→V3 ≈ 2,456; V3→V4 ≈ 307; V4→V5 ≈ 4.1; V5→V6 ≈ 8.9 | Since V4 only 981 source lines were added/deleted in 193 days. |
+| 1 | **Long dormancy** | gap `5cb9cf3` (2026-01-15) → `a7cd864` (2026-06-05) = **141 days**; also 36 days (`b73e14b` → `bf04492`) and 27 days (`7fe4b79` → `10ccfc6`) | Months Dec 2025 and Feb-May 2026 have **zero** commits; commits fall on only **17 of 248 calendar dates (6.9%; both end dates counted)**. |
+| 2 | **Change intensity collapses** after V4 | span churn per calendar day: V1→V2 ≈ 2,221; V2→V3 ≈ 1,965; V3→V4 ≈ 307; V4→V5 ≈ 4.1; V5→V6 ≈ 8.6 (gross churn ÷ calendar-date days of 5, 5, 43, 153, 41) | Since V4 only 981 source lines were added/deleted in 194 days. |
 | 3 | **No ongoing change now** | `origin/main` = `19bd7d3` (via `git ls-remote`, 2026-11-18); last commit 2026-07-20 | 121 days without a commit; the last three commits (`ceea53e`, `44b6d4a`, `19bd7d3`) change no counted source. |
 | 4 | Dependency base is not adapted | package ranges across V1…V6 | Between the six versions no existing dependency's version range was changed (only additions: 27 net). React 18.2 / Vite 5 / Tailwind 3 ranges, `date-fns`/`jspdf`/`recharts` unreferenced since V1. (Checked on the six versions, not on every commit.) |
 | 5 | Defects were not corrected promptly | `a7cd864` empties `src/App.tsx`; restored in `1674d35` after **45 days** | A "less satisfactory" state persisted in the source for six weeks with no visible reaction (user impact unavailable). |

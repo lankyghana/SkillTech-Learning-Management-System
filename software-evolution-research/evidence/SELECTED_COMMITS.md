@@ -1,6 +1,6 @@
 # Selected commits
 
-Repository: `https://github.com/lankyghana/Cohort-Enrollment-System-CES-.git` (remote `origin`).
+Repository: `https://github.com/lankyghana/SkillTech-Learning-Management-System.git` (remote `origin` now; analysed when it pointed at `.../Cohort-Enrollment-System-CES-.git`).
 No Git tags exist, so **the six versions below are analyst-selected snapshots of real commits, not published
 releases.** "V1"-"V6" are labels used only in this research folder.
 
@@ -50,7 +50,7 @@ Falls after a 141-day gap in commits (`5cb9cf3` 2026-01-15 → `a7cd864` 2026-06
 (`.cpanel.yml`), a code-split production build (`manualChunks` in `vite.config.ts`; per-page chunks committed in
 `backend/public/app/assets/`), image optimization script, a Paystack webhook handler and payment-verification changes. The slug-based course URLs of 2026-01-14/15 (`ded2205`...`5cb9cf3`) fall in the V4→V5 span.
 **Defect note:** `src/App.tsx` is an empty file in this commit (emptied by `a7cd864`, restored by `1674d35`), so V5's
-*source* cannot render the app, although its committed build in `backend/public/app/` is from the same period.
+*source* would not compile as it stands (`main.tsx` imports a default export from a 0-byte module; the V5 `tsconfig` has `isolatedModules` and `noEmit`, and the build script is `tsc && vite build`; **no build was run**). The committed build in `backend/public/app/` of the same commit nevertheless contains the route strings (`/select-course`, `/pay-balance`, `/admin/payment-gateway`, `/courses/:slug`, ...) in 67 JS chunks, so it was evidently built from a non-empty `App.tsx` that never reached Git.
 This is kept as a selection (rather than swapped for `5cb9cf3`) because it is genuine evidence about the project's
 quality control; the supplementary row for `5cb9cf3` is given in `metrics/VERSION_COMPARISON.md`.
 
@@ -92,5 +92,5 @@ three commits (`ceea53e`, `44b6d4a`, `19bd7d3`) touch no counted source lines (`
 
 * A different analyst could reasonably pick `80e3129` or `cf2768e` instead of `0810cd1`, or `5cb9cf3` instead
   of `5822bb0`. The scripts are parameterised for that (`metrics/versions.tsv`).
-* Roughly 75% of all commits (104 of 137 on the mainline) fall in November 2025, 89 of them on a single day, so
+* About 76% of all mainline commits (104 of 137 = 75.9%) fall in November 2025, 89 of them on a single day, so
   *commit-based* spacing of milestones is meaningless; selection was by structural change.

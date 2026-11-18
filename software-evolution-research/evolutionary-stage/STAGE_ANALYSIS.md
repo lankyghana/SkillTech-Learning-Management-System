@@ -10,7 +10,7 @@ The model is a classification aid; the repository contains no statement of the o
 ## Conclusion (summary)
 
 > **The application left its *evolution* stage around V4 (2026-01-07 / 2026-01-15) and is best described as being in an early, low-activity ***servicing*** stage - and for the last 121 days effectively
-> *inactive* (no commits since 2026-07-20).** Confidence: **moderate-low** - the history is only 246 days long, has one dominant author identity, and has no release, issue or usage data. Phase-out and
+> *inactive* (no commits since 2026-07-20).** Confidence: **moderate-low** - the history is only 247 days long, has one dominant author identity, and has no release, issue or usage data. Phase-out and
 > closedown are **not evidenced** (there is no announcement, deprecation or archival; the repository is not archived as far as Git can show).
 
 An honest alternative reading, which the data cannot exclude: the project is **still in evolution but stalled** (paused by its sole developer) rather than deliberately serviced.
@@ -45,7 +45,7 @@ Two of the 13 "perfective" commits (`a7cd864`, `1674d35`) also carry a regressio
 | Indicator | Evidence | Points toward |
 |---|---|---|
 | Recency of activity | last commit 2026-07-20; 121 days with no push; 14 commits in the last ~180 days (Jun-Jul 2026 only) | servicing / inactivity |
-| Rate of growth | +2.2% LOC (+420) in 193 days after V4 vs +601% in 246 days overall (`GROWTH_ANALYSIS.md`) | servicing |
+| Rate of growth | +2.2% LOC (+420) in 194 days after V4 vs +601.8% in 247 days overall (`GROWTH_ANALYSIS.md`) | servicing |
 | Size of changes | median post-V4 commit touches 1 source file; the largest post-V4 commit is +265 net LOC | servicing |
 | Architectural change | none after V3 (`ecff53f`); only payment-gateway strategy and SPA-hosting arrangements at V4 | servicing |
 | Commit mix | after V4: 13 perfective / 6 corrective / 6 adaptive / 4 non-functional (above) | servicing (mixed) |
@@ -67,7 +67,7 @@ Two of the 13 "perfective" commits (`a7cd864`, `1674d35`) also carry a regressio
 * There is no statement of decommissioning. A 121-day silence could be a quiet period in a seasonal product, a stalled project, or the end of a student project - **unavailable** from Git.
 
 ## Threats to validity and unavailable evidence
-* **History length:** 246 days and 8 months of history is too short to observe a full life cycle; stage models are normally applied to multi-year histories.
+* **History length:** 247 days and 8 months of history is too short to observe a full life cycle; stage models are normally applied to multi-year histories.
 * **Imported baseline:** the repository starts with a 55-file import, so "initial development" before 2025-11-15 is invisible; V1-V3 may not be the true beginning.
 * **Single developer and possible academic/cohort context:** activity may follow personal or academic calendars; a cohort-specific product (the landing page says "SkillTech Cohort 2026") may be
   deliberately frozen after launch.

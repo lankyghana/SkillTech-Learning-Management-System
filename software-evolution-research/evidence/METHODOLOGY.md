@@ -13,11 +13,11 @@
 
 ## 2. Repository identity
 
-* Remote `origin`: `https://github.com/lankyghana/Cohort-Enrollment-System-CES-.git`
+* Remote `origin` today: `https://github.com/lankyghana/SkillTech-Learning-Management-System.git`. The analysed clone previously pointed at `https://github.com/lankyghana/Cohort-Enrollment-System-CES-.git` (the repository was moved/renamed; history unchanged, `main` = `19bd7d3` on `ls-remote`).
 * Branches: local `main` (= `origin/main`), `origin/copilot/update-github-actions-workflow`.
   `git ls-remote origin` (run 2026-11-18T12:19Z) shows `refs/heads/main` still at `19bd7d3`, plus `refs/pull/1/head`
   (= the Copilot branch tip `d9ec09b`). The Copilot branch was never merged into `main`.
-* Tags: none. 140 commits reachable from all refs; 138 on `main`; 137 on the first-parent mainline.
+* Tags: none during the analysis (a single annotated `v1.0.0` on `19bd7d3` was created later at the owner's request and is not used here). 140 commits reachable from all refs; 138 on `main`; 137 on the first-parent mainline.
 * Authors (as recorded): `lankyghana` 137, `copilot-swe-agent[bot]` 2, `Daniel Kwadwo Takyi` 1.
   Whether these identities are the same person is **unavailable** from Git.
 * The root commit (`c0fe1e1`, 2025-11-15) already contains 55 source files and 11,662 inserted lines;
@@ -31,7 +31,7 @@
    a role/feature family, first tests, big migration batches, deployment-model changes, dormancy gaps.
 3. Reject commits that only look big: the 89 commits of 2025-11-20 are tiny per-file commits; `a7cd864` is mostly
    committed build output; the final four commits of 2026-07-20 are build/deploy housekeeping.
-4. Select six, covering the whole 246-day history. The candidate table and reasons are in
+4. Select six, covering the whole 247-day (calendar-date difference) history. The candidate table and reasons are in
    [`SELECTED_COMMITS.md`](SELECTED_COMMITS.md).
 
 Selection is a judgement; other defensible sets exist (alternatives are listed in `SELECTED_COMMITS.md`).
@@ -97,6 +97,7 @@ Python 3.8+ and `git` on `PATH` are the only requirements; nothing is installed 
 * Frontend LOC at V1 (2,219) and V6 (11,550), Laravel backend LOC at V6 (7,352), Supabase LOC at V1 (455) and the
   test-case counts at V6 (3 JS + 14 PHP) were recomputed independently with `git archive` + `grep -c` and matched
   the script exactly.
+* **Day counts** are differences of UTC calendar dates (`date(later) - date(earlier)`), not floors of elapsed time. Spans V1→V6: 5, 5, 43, 153, 41 days (total 247; V4→V6 194). Elapsed-time floors would give 5, 4, 43, 152, 40. Per-day rates divide by these calendar-date days. "17 active days" are 17 of 248 dates when both end dates are counted.
 * The first-parent mainline (137 commits) is used for time series because the topological order interleaves a
   side-line commit (`bac56fc`, a licence-text change dated 2025-11-16 on the pre-merge lineage), which would create
   an artificial LOC dip-and-recovery at the merge `c5e210c`.

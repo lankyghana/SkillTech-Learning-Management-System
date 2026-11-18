@@ -9,7 +9,7 @@
 | **Author date** | 2025-11-20 18:40:37 UTC, author `lankyghana` |
 | **Subject** | docs: remove duplicate content from README |
 | **Previous version** | V1 `c0fe1e1` (5 calendar days, 98 mainline commits, 4 active days) |
-| **Next version** | V3 `ecff53f` (4 days later) |
+| **Next version** | V3 `ecff53f` (5 days later) |
 | **Architecture** | React SPA + Supabase (BaaS) + Supabase edge functions - **last state before the Laravel rewrite** |
 
 The commit is a documentation touch-up; it was chosen because it is the final state of the Supabase-era code.

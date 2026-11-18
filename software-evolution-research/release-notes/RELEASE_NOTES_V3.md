@@ -8,7 +8,7 @@
 | **Commit** | `ecff53f820e6fc93b27b40f9e08790acfa0908d8` (`ecff53f`) |
 | **Author date** | 2025-11-25 04:53:15 UTC, author `lankyghana` |
 | **Subject** | feat: complete Laravel backend implementation with CSRF protection, file uploads, and user management |
-| **Previous version** | V2 `0810cd1` (4 calendar days; this version is a **single commit**: 203 files, +6,100/−4,152 lines incl. docs) |
+| **Previous version** | V2 `0810cd1` (5 calendar days; this version is a **single commit**: 203 files, +6,100/−4,152 lines incl. docs) |
 | **Next version** | V4 `e81f273` (43 days later) |
 | **Architecture** | React SPA + **Laravel 12 REST API** (Sanctum) - Supabase removed entirely |
 

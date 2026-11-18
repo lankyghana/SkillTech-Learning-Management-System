@@ -8,16 +8,15 @@
 | **Commit** | `5822bb08b0eb18711417d30f1fe727df7eb20d57` (`5822bb0`) |
 | **Author date** | 2026-06-09 01:12:28 UTC, author `lankyghana` |
 | **Subject** | add payment webhook handling |
-| **Previous version** | V4 `e81f273` (152 calendar days; 20 mainline commits on only 5 active days, with **no commits at all between 2026-01-15 and 2026-06-05** - 141 days) |
-| **Next version** | V6 `19bd7d3` (40 days later) |
+| **Previous version** | V4 `e81f273` (153 calendar days; 20 mainline commits on only 5 active days, with **no commits at all between 2026-01-15 and 2026-06-05** - 141 days) |
+| **Next version** | V6 `19bd7d3` (41 days later) |
 | **Architecture** | unchanged from V4 (React SPA ↔ Laravel API ↔ MySQL-compatible DB), plus webhook endpoint, API rate limiting and cPanel-based deployment |
 
 > ### ⚠ Defect window - read before using V5's source numbers
 > `src/App.tsx` (the router/root component) is a **0-byte file** in this commit. It was emptied by `a7cd864` (2026-06-05, −187 lines, hidden
 > inside a commit titled "Update cohort website assets, refactor pages, and optimize images") and restored only by `1674d35` (2026-07-20, +194 lines,
-> titled "feat: improve payment gateway settings"). `src/main.tsx` still does `import App from './App.tsx'`, so the **source at V5 cannot be built into
-> a working SPA**. The compiled bundle committed in `backend/public/app/` at the same time was produced from a different (non-empty) local copy; what users
-> actually saw at V5 is **unavailable** from Git. All V5 frontend metrics reflect the empty file (frontend routes measured as 0; −132 frontend LOC vs V4).
+> titled "feat: improve payment gateway settings"). `src/main.tsx` still does `import App from './App.tsx'`, so the **source at V5 would not compile
+> as committed** (an empty module has no default export; V5's `tsconfig` has `isolatedModules` and `noEmit`; the build script is `tsc && vite build`; this was inferred from the files, **nothing was built or run**). The compiled bundle committed in `backend/public/app/` in the same commit has 67 JS chunks and contains the route strings `/select-course`, `/pay-balance`, `/admin/payment-gateway`, `/course-starts-soon`, `/courses/:slug` and `/courses/:id`, so it was evidently produced from a non-empty `App.tsx` that was never committed. What users actually saw at V5 is **unavailable** from Git. All V5 frontend metrics reflect the empty file (frontend routes measured as 0; −132 frontend LOC vs V4).
 
 ## Snapshot metrics (see `metrics/VERSION_METRICS.csv`)
 
