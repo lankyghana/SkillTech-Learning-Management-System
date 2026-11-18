@@ -1,0 +1,7 @@
+label,sha,mean_file_loc,median_file_loc,max_file_loc,max_file,files_over_300,fe_branch_tokens_per_kloc,be_branch_tokens_per_kloc,fe_imports_per_file,be_use_per_file,fe_routes,api_routes,db_tables_declared
+V1,c0fe1e1,50.8,25.5,455,supabase/schema.sql,1,48.6,0,2.71,0,24,0,10
+V2,0810cd1,84.1,48.0,1252,src/types/database.ts,2,89.7,0,4.12,0,41,0,14
+V3,ecff53f,58.4,38,350,src/pages/admin/UserManagement.tsx,1,92.5,40.2,3.97,2.79,42,28,22
+V4,e81f273,78.2,46.0,809,src/pages/public/LandingPage.tsx,7,119.8,138.8,4.47,3.68,50,59,26
+V5,5822bb0,77.4,46.0,834,src/pages/public/LandingPage.tsx,7,121.9,143.6,3.95,3.79,0,60,26
+V6,19bd7d3,78.3,46,834,src/pages/public/LandingPage.tsx,8,120.5,143.3,4.06,3.81,51,61,26
