@@ -66,7 +66,7 @@ class PaymentController extends Controller
     {
         // Payments are admin-only for this management view.
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $limit = (int) $request->query('limit', 100);
@@ -83,6 +83,24 @@ class PaymentController extends Controller
         return response()->json([
             'data' => $payments,
         ]);
+    }
+
+    public function studentIndex(Request $request)
+    {
+        $payments = Payment::query()
+            ->where('student_id', $request->user()->id)
+            ->latest()
+            ->get([
+                'id',
+                'course_id',
+                'amount',
+                'currency',
+                'status',
+                'payment_type',
+                'created_at',
+            ]);
+
+        return response()->json($payments);
     }
 
     public function initiate(Request $request)
@@ -109,10 +127,13 @@ class PaymentController extends Controller
 
                 /** @var User $user */
                 $user = User::query()->findOrFail($intent->user_id);
+                if (! $user->isStudent()) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException();
+                }
             } else {
                 $user = $request->user();
-                if (! $user) {
-                    return response()->json(['message' => 'Unauthorized'], 401);
+                if (! $user || ! $user->isStudent()) {
+                    throw new \Illuminate\Auth\Access\AuthorizationException();
                 }
 
                 // If there's an enrollment row for this course, lock it as a mutex for payment initiation.
@@ -329,15 +350,15 @@ class PaymentController extends Controller
             ->first();
 
         if (! $payment) {
-            return response()->json(['message' => 'Payment reference not found.'], 404);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         // Ownership & anti-token-minting guard.
         /** @var User|null $authUser */
         $authUser = $request->user();
         if ($authUser) {
-            if ((int) $authUser->id !== (int) $payment->student_id) {
-                return response()->json(['message' => 'Unauthorized'], 403);
+            if (! $authUser->isStudent() || (int) $authUser->id !== (int) $payment->student_id) {
+                throw new \Illuminate\Auth\Access\AuthorizationException();
             }
         } else {
             $state = (string) ($validated['state'] ?? '');
@@ -345,7 +366,7 @@ class PaymentController extends Controller
             // New flow: require state token and ensure it's not reused.
             if (! empty($payment->verify_token_hash)) {
                 if ($state === '' || ! hash_equals((string) $payment->verify_token_hash, hash('sha256', $state))) {
-                    return response()->json(['message' => 'Unauthorized'], 403);
+                    throw new \Illuminate\Auth\Access\AuthorizationException();
                 }
 
                 if (! empty($payment->verify_token_used_at)) {
@@ -358,14 +379,14 @@ class PaymentController extends Controller
                 // Legacy fallback: allow verification only if caller proves knowledge of the enrollment intent.
                 $intentId = (string) ($validated['enrollment_intent_id'] ?? '');
                 if ($intentId === '') {
-                    return response()->json(['message' => 'Unauthorized'], 403);
+                    throw new \Illuminate\Auth\Access\AuthorizationException();
                 }
 
                 /** @var EnrollmentIntent $intent */
                 $intent = EnrollmentIntent::query()->findOrFail($intentId);
                 $intentMatches = (int) $intent->user_id === (int) $payment->student_id && (string) $intent->reference === (string) $reference;
                 if (! $intentMatches) {
-                    return response()->json(['message' => 'Unauthorized'], 403);
+                    throw new \Illuminate\Auth\Access\AuthorizationException();
                 }
             }
         }
@@ -430,8 +451,8 @@ class PaymentController extends Controller
         }
 
         $user = User::query()->find($payment->student_id);
-        if (! $user) {
-            return response()->json(['message' => 'User not found for payment.'], 404);
+        if (! $user || ! $user->isStudent()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $course = Course::query()->find($payment->course_id);

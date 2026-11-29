@@ -38,11 +38,11 @@ class SessionsApiTest extends TestCase
         ]);
     }
 
-    private function makePublishedCourse(int $instructorId): Course
+    private function makePublishedCourse(int $instructorId, string $title = 'Test Course'): Course
     {
         return Course::create([
             'id' => (string) Str::uuid(),
-            'title' => 'Test Course',
+            'title' => $title,
             'description' => 'Test description',
             'instructor_id' => $instructorId,
             'price' => 100,
@@ -147,7 +147,7 @@ class SessionsApiTest extends TestCase
     {
         $instructor = $this->makeInstructor();
         $courseA = $this->makePublishedCourse($instructor->id);
-        $courseB = $this->makePublishedCourse($instructor->id);
+        $courseB = $this->makePublishedCourse($instructor->id, 'Other Course');
         $student = $this->makeActiveStudent('noleak@example.com');
 
         DB::table('enrollments')->insert([

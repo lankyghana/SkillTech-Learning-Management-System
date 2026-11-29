@@ -106,9 +106,6 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // Ensure env-admin identity is enforced.
-        $this->syncEnvAdmin($user);
-
         // HARD STOP ON ROLE MISMATCH (before any token issuance)
         if ((string) $request->login_as !== (string) $user->role) {
             return response()->json([
@@ -167,11 +164,7 @@ class AuthController extends Controller
 
     public function checkAdmin()
     {
-        $adminEmails = User::adminEmailAllowlist();
-        $adminExists = User::where('role', 'admin')->exists()
-            || (! empty($adminEmails) && User::whereIn('email', $adminEmails)->exists());
-        
-        return response()->json(['exists' => $adminExists]);
+        return response()->json(['exists' => User::where('role', 'admin')->exists()]);
     }
 
     public function requestPasswordReset(Request $request)

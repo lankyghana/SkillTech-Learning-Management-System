@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
@@ -27,10 +29,14 @@ class RoleMiddleware
             ->values()
             ->all();
 
+        foreach ($allowed as $role) {
+            if (! in_array($role, config('rbac.roles', []), true)) {
+                throw new InvalidArgumentException("Unknown RBAC role [{$role}].");
+            }
+        }
+
         if (! in_array($userRole, $allowed, true)) {
-            return response()->json([
-                'message' => 'Forbidden.',
-            ], 403);
+            throw new AuthorizationException();
         }
 
         return $next($request);
