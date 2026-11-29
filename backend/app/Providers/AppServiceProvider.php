@@ -11,10 +11,14 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use App\Models\Assignment;
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Submission;
 use App\Policies\AssignmentPolicy;
 use App\Policies\CoursePolicy;
+use App\Policies\EnrollmentPolicy;
 use App\Policies\SubmissionPolicy;
+use App\Support\EnrollmentAccess\InstallmentEligibilityContract;
+use App\Support\EnrollmentAccess\NoInstallmentRestrictions;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(InstallmentEligibilityContract::class, NoInstallmentRestrictions::class);
     }
 
     /**
@@ -38,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Course::class, CoursePolicy::class);
         Gate::policy(Assignment::class, AssignmentPolicy::class);
         Gate::policy(Submission::class, SubmissionPolicy::class);
+        Gate::policy(Enrollment::class, EnrollmentPolicy::class);
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
