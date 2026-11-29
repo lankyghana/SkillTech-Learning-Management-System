@@ -28,6 +28,7 @@ const AdminLogin = lazy(() => import('@/pages/auth/AdminLogin').then((m) => ({ d
 const InstructorLogin = lazy(() => import('@/pages/auth/InstructorLogin').then((m) => ({ default: m.InstructorLogin })))
 const VerifyEmail = lazy(() => import('@/pages/auth/VerifyEmail').then((m) => ({ default: m.VerifyEmail })))
 const ResetPassword = lazy(() => import('@/pages/auth/ResetPassword').then((m) => ({ default: m.ResetPassword })))
+const ActivateAdmin = lazy(() => import('@/pages/auth/ActivateAdmin').then((m) => ({ default: m.ActivateAdmin })))
 const PrivacyPolicy = lazy(() => import('@/pages/public/PrivacyPolicy').then((m) => ({ default: m.PrivacyPolicy })))
 const About = lazy(() => import('@/pages/public/About').then((m) => ({ default: m.About })))
 const HelpCenter = lazy(() => import('@/pages/public/HelpCenter').then((m) => ({ default: m.HelpCenter })))
@@ -108,6 +109,7 @@ function App() {
               <Route path="/enrollment-success" element={<EnrollmentSuccess />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/activate-admin" element={<ActivateAdmin />} />
               <Route path="/creator" element={<Creator />} />
             </Route>
 
