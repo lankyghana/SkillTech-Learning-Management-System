@@ -49,7 +49,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('auth', function (Request $request) {
-            $identity = strtolower((string) $request->input('email')) . '|' . $request->ip();
+            // This runs before validation, so the email may be missing or not be text.
+            $email = $request->input('email');
+            $identity = (is_string($email) ? strtolower($email) : '') . '|' . $request->ip();
 
             return Limit::perMinute(5)->by($identity);
         });

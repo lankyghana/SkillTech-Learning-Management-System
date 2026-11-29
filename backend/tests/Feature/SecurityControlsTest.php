@@ -23,6 +23,12 @@ class SecurityControlsTest extends TestCase
         $this->postJson('/api/login', $payload)->assertStatus(429);
     }
 
+    public function test_auth_limiter_rejects_a_non_text_email_without_a_server_error(): void
+    {
+        $this->postJson('/api/login', ['email' => ['nobody@example.com'], 'password' => 'password', 'login_as' => 'student'])
+            ->assertStatus(422);
+    }
+
     public function test_authentication_and_payment_routes_declare_limiters(): void
     {
         $routes = [
