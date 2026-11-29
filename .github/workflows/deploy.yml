@@ -1,39 +1,117 @@
 name: Deploy
 
+# Manual only: merging or pushing must not release to production.
+#
+# This file alone does not protect the deployment secrets: anyone who can push a branch can edit
+# it there. Protection comes from GitHub settings that a repository administrator must configure
+# BEFORE this workflow is used (see docs/implementation/PHASE_2_7_AUTHENTICATION_AND_ADMIN_SECURITY.md):
+#   - an environment named "production", limited to the main branch;
+#   - VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID stored as secrets of that environment,
+#     and removed from the repository secrets;
+#   - the environment variable PRODUCTION_ENVIRONMENT_PROTECTED set to "true" once that is done.
+#
+# To deploy, after the release has been reviewed and approved:
+#   1. Actions tab > Deploy > Run workflow, with the branch set to main.
+#   2. Check that the run succeeded and that the site works.
+#
+# This workflow only deploys to Vercel. It does not deploy the Laravel backend, and it does not
+# control deployments made by hosting integrations (Vercel, Railway, cPanel).
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One production deployment at a time; a running one is not cancelled part way.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
 
 jobs:
+  # Uses no environment and no secrets. It fails, rather than skips, so that a run which
+  # deployed nothing is not green.
+  check-branch:
+    name: Check branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the main branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production is deployed from main only. Nothing was deployed."
+          exit 1
+
   deploy:
     name: Deploy to Production
+    needs: check-branch
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 30
+    # GitHub releases this environment's secrets only to runs its protection rules allow.
+    environment: production
+
     steps:
+      # GitHub creates a missing environment without any protection, so stop unless an
+      # administrator has marked this one as configured.
+      - name: Require the protected environment
+        env:
+          PROTECTED: ${{ vars.PRODUCTION_ENVIRONMENT_PROTECTED }}
+        run: |
+          if [ "$PROTECTED" != "true" ]; then
+            echo "::error::The production environment is not marked as protected. Nothing was deployed."
+            exit 1
+          fi
+
+      - name: Require the deployment secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          missing=""
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing environment secrets:$missing. Nothing was deployed."
+            exit 1
+          fi
+
+      # Actions are pinned to commits: a tag can be moved to different code.
       - name: Checkout code
-        uses: actions/checkout@v4
-      
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '18'
           cache: 'npm'
-      
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Build application
         run: npm run build
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
           VITE_APP_URL: ${{ secrets.VITE_APP_URL }}
           VITE_APP_NAME: Cohort Enrollment Platform
-      
+
       - name: Deploy to Vercel
-        uses: amondnet/vercel-action@v25
+        id: vercel
+        uses: amondnet/vercel-action@16e87c0a08142b0d0d33b76aeaf20823c381b9b9 # v25
         with:
           vercel-token: ${{ secrets.VERCEL_TOKEN }}
           vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: '--prod'
 
+      - name: Require a deployment address
+        env:
+          DEPLOYMENT_URL: ${{ steps.vercel.outputs.preview-url }}
+        run: |
+          if [ -z "$DEPLOYMENT_URL" ]; then
+            echo "::error::Vercel returned no deployment address. Check the Vercel dashboard before retrying."
+            exit 1
+          fi
