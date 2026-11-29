@@ -42,7 +42,8 @@ class SessionsApiTest extends TestCase
     {
         return Course::create([
             'id' => (string) Str::uuid(),
-            'title' => 'Test Course',
+            // Unique per call: duplicate titles collide on the unique slug (known defect BUG-04).
+            'title' => 'Test Course ' . Str::random(8),
             'description' => 'Test description',
             'instructor_id' => $instructorId,
             'price' => 100,
