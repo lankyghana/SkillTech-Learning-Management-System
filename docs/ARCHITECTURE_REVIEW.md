@@ -144,12 +144,12 @@ The chain should remain the outer gate, but installment eligibility and per-enro
 
 ## Required follow-up work
 
-The following work is required by these decisions and is tracked as issues linked from the decision record:
+The following work is required by these decisions. Existing issues were updated with the relevant decisions; #119 and #120 were raised for gaps not already tracked.
 
-1. Retire the backend frontend toolchain and correct composer/setup scripts (ADR-002).
-2. Remove the Vercel/static deployment path, align CI, and make single-origin deployment reproducible (ADR-003, ADR-004).
-3. Build and publish the SPA artifact in CI, then remove `backend/public/app` from Git and ignore it (ADR-004).
-4. Complete the gateway seam and extract shared payment verification/fulfillment; keep Bulkclix disabled (ADR-005).
-5. Add the installment plan domain model and server-authoritative schedule; update API/docs/tests (ADR-001, ADR-005).
-6. Consolidate restriction middleware into one service and close the dashboard coverage gap (ADR-006).
-7. Update `ARCHITECTURE.md`, `DEPLOYMENT.md`, and the technical debt register to match the decisions (all ADRs).
+1. Retire the backend frontend toolchain and correct composer/setup scripts (ADR-002) — #101.
+2. Remove the Vercel/static deployment path and align CI tests (ADR-003) — #25.
+3. Build and publish the SPA artifact in CI, then remove `backend/public/app` from Git and ignore it (ADR-004) — #101 and #25.
+4. Complete the gateway seam and extract shared payment verification/fulfillment; keep Bulkclix disabled (ADR-005) — #119, coordinated with #45 and #99.
+5. Add the installment plan domain model and server-authoritative schedule (ADR-001, ADR-005) — #18, #42 and #43.
+6. Consolidate restriction middleware into one service and close the dashboard coverage gap (ADR-006) — #120, coordinated with #47 and #48.
+7. Update `ARCHITECTURE.md`, `DEPLOYMENT.md`, and the technical debt register to match the decisions (all ADRs) — #113 and #96.
