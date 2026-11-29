@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AuditTrail;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +29,10 @@ class RoleMiddleware
             ->all();
 
         if (! in_array($userRole, $allowed, true)) {
+            if ($allowed === ['admin'] && $request->is('api/users', 'api/users/*')) {
+                AuditTrail::recordRefusal('admin.access_refused', $user, null, ['actor_role' => $userRole]);
+            }
+
             return response()->json([
                 'message' => 'Forbidden.',
             ], 403);

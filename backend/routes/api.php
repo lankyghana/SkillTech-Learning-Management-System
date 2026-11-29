@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AdminActivationController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\UserController;
@@ -29,6 +30,8 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/admin/check', [AuthController::class, 'checkAdmin']);
 Route::post('/password/reset-request', [AuthController::class, 'requestPasswordReset']);
+Route::post('/admin-invitations/accept', [AdminActivationController::class, 'accept'])
+    ->middleware('throttle:account-links');
 
 // Public course listing
 Route::get('/courses', [CourseController::class, 'index']);
@@ -122,6 +125,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/users/bulk-role', [UserController::class, 'bulkRole']);
         Route::get('/users/{id}/enrollments', [UserController::class, 'enrollments']);
         Route::delete('/users/{id}', [UserController::class, 'destroy']);
+        Route::post('/users/{id}/deactivate', [UserController::class, 'deactivate']);
+        Route::post('/users/{id}/reactivate', [UserController::class, 'reactivate']);
+        Route::delete('/users/{id}/admin-invitation', [UserController::class, 'cancelInvitation']);
 
         // Admin course views & curriculum upsert
         Route::get('/admin/courses', [CourseController::class, 'adminIndex']);

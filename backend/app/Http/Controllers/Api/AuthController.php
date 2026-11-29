@@ -11,32 +11,6 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    private function syncEnvAdmin(User $user): void
-    {
-        if (! $user->isEnvAdmin()) {
-            return;
-        }
-
-        // Env admins must always be active admins.
-        $dirty = false;
-        if ($user->role !== 'admin') {
-            $user->role = 'admin';
-            $dirty = true;
-        }
-        if (($user->status ?? null) !== 'active') {
-            $user->status = 'active';
-            $dirty = true;
-        }
-        if (($user->has_active_enrollment ?? null) !== true) {
-            $user->has_active_enrollment = true;
-            $dirty = true;
-        }
-
-        if ($dirty) {
-            $user->save();
-        }
-    }
-
     public function register(Request $request)
     {
         $validated = $request->validate([
@@ -54,8 +28,8 @@ class AuthController extends Controller
             ]);
         }
 
-        // Public registration always creates student accounts.
-        // Instructor/admin roles must be assigned by an admin (or via env-admin allowlist).
+        // Public registration always creates student accounts. Instructor/admin roles are assigned
+        // by an existing admin, or with `php artisan app:bootstrap-admin` for the first one.
         $role = 'student';
         $isStudent = true;
 
@@ -69,8 +43,6 @@ class AuthController extends Controller
             'status' => $isStudent ? 'pending' : 'active',
             'has_active_enrollment' => $isStudent ? false : true,
         ]);
-
-        $this->syncEnvAdmin($user);
 
         $nextStep = $user->isStudent() ? 'select-course' : 'login';
 
@@ -106,8 +78,13 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // Ensure env-admin identity is enforced.
-        $this->syncEnvAdmin($user);
+        // Checked after the password, so account state is only disclosed to its owner.
+        if ($user->isAccountRestricted()) {
+            return response()->json([
+                'message' => 'This account is restricted. Please contact an administrator.',
+                'code' => 'ACCOUNT_RESTRICTED',
+            ], 403);
+        }
 
         // HARD STOP ON ROLE MISMATCH (before any token issuance)
         if ((string) $request->login_as !== (string) $user->role) {
@@ -167,11 +144,7 @@ class AuthController extends Controller
 
     public function checkAdmin()
     {
-        $adminEmails = User::adminEmailAllowlist();
-        $adminExists = User::where('role', 'admin')->exists()
-            || (! empty($adminEmails) && User::whereIn('email', $adminEmails)->exists());
-        
-        return response()->json(['exists' => $adminExists]);
+        return response()->json(['exists' => User::where('role', 'admin')->exists()]);
     }
 
     public function requestPasswordReset(Request $request)
