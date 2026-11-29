@@ -16,7 +16,7 @@ class PaymentGatewayController extends Controller
     public function show(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $active = GatewaySettings::activeGateway();
@@ -39,7 +39,7 @@ class PaymentGatewayController extends Controller
     public function update(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $validated = $request->validate([

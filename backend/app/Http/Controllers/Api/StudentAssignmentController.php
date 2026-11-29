@@ -42,17 +42,13 @@ class StudentAssignmentController extends Controller
     {
         $user = $request->user();
 
-        $assignment = Assignment::with(['creator:id,name,email', 'course:id,title'])
-            ->findOrFail($id);
-
-        $enrolled = DB::table('enrollments')
+        $courseIds = DB::table('enrollments')
             ->where('student_id', $user->id)
-            ->where('course_id', $assignment->course_id)
-            ->exists();
+            ->pluck('course_id');
 
-        if (!$enrolled && !$user->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        $assignment = Assignment::with(['creator:id,name,email', 'course:id,title'])
+            ->whereIn('course_id', $courseIds)
+            ->findOrFail($id);
 
         return response()->json($assignment);
     }

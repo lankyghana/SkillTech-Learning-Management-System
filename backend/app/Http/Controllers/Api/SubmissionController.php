@@ -17,24 +17,12 @@ class SubmissionController extends Controller
      */
     public function store(Request $request, string $assignmentId)
     {
-        // Only students (or admins) can submit assignments.
-        if (!$request->user()->isStudent() && !$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
-
-        $assignment = Assignment::findOrFail($assignmentId);
-
-        // Ensure student is enrolled in the assignment's course (admin bypass).
-        if ($request->user()->isStudent()) {
-            $enrolled = DB::table('enrollments')
-                ->where('student_id', $request->user()->id)
-                ->where('course_id', $assignment->course_id)
-                ->exists();
-
-            if (!$enrolled) {
-                return response()->json(['message' => 'Unauthorized'], 403);
-            }
-        }
+        $courseIds = DB::table('enrollments')
+            ->where('student_id', $request->user()->id)
+            ->pluck('course_id');
+        $assignment = Assignment::query()
+            ->whereIn('course_id', $courseIds)
+            ->findOrFail($assignmentId);
 
         $validated = $request->validate([
             'body' => 'nullable|string',
@@ -61,12 +49,16 @@ class SubmissionController extends Controller
      */
     public function grade(Request $request, string $submissionId)
     {
-        // Only instructors (or admins) can grade.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        $query = Submission::query()->with('assignment.course');
+        if (! $request->user()->isAdmin()) {
+            $query->whereHas('assignment', function ($assignment) use ($request) {
+                $assignment->where(function ($owned) use ($request) {
+                    $owned->whereNull('course_id')->where('created_by', $request->user()->id);
+                })->orWhereHas('course', fn ($course) => $course->where('instructor_id', $request->user()->id));
+            });
         }
-
-        $submission = Submission::findOrFail($submissionId);
+        $submission = $query->findOrFail($submissionId);
+        \Illuminate\Support\Facades\Gate::authorize('grade', $submission);
 
         $validated = $request->validate([
             'score' => 'required|numeric|min:0',
@@ -92,10 +84,12 @@ class SubmissionController extends Controller
     /**
      * Get a specific submission.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
-        $submission = Submission::with(['assignment', 'user:id,name,email', 'grade'])
+        $submission = Submission::with(['assignment.course', 'user:id,name,email', 'grade'])
+            ->where('user_id', $request->user()->id)
             ->findOrFail($id);
+        \Illuminate\Support\Facades\Gate::authorize('view', $submission);
 
         return response()->json($submission);
     }

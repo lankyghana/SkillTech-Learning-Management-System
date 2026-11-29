@@ -66,7 +66,7 @@ class PlatformSettingsController extends Controller
     public function updateCurrency(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $validated = $request->validate([
@@ -99,7 +99,7 @@ class PlatformSettingsController extends Controller
     public function updateEnrollmentFee(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $validated = $request->validate([

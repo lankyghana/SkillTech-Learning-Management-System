@@ -16,17 +16,14 @@ class CertificateController extends Controller
         $user = $request->user();
         if (! $user) return false;
 
-        if (method_exists($user, 'isAdmin') && $user->isAdmin()) return true;
-        if (method_exists($user, 'isInstructor') && $user->isInstructor()) return true;
-
-        return false;
+        return $user->isAdmin();
     }
 
     public function studentIndex(Request $request)
     {
         $user = $request->user();
         if (! $user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $certs = Certificate::query()
@@ -50,7 +47,7 @@ class CertificateController extends Controller
     public function adminIndex(Request $request)
     {
         if (! $this->canManage($request)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $certs = Certificate::query()
@@ -78,7 +75,7 @@ class CertificateController extends Controller
     public function issue(Request $request)
     {
         if (! $this->canManage($request)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $validated = $request->validate([
@@ -121,16 +118,13 @@ class CertificateController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $certificate = Certificate::query()
             ->with(['course', 'student'])
+            ->where('student_id', $user->id)
             ->findOrFail($id);
-
-        if ((string) $certificate->student_id !== (string) $user->id) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
 
         return $this->renderPdf($certificate);
     }
@@ -138,7 +132,7 @@ class CertificateController extends Controller
     public function downloadAdmin(Request $request, string $id)
     {
         if (! $this->canManage($request)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $certificate = Certificate::query()

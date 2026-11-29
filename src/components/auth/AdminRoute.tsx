@@ -8,7 +8,7 @@ interface AdminRouteProps {
 }
 
 export const AdminRoute = ({ children }: AdminRouteProps) => {
-  const { user, loading, isAdmin, initialized, initialize } = useAuth()
+  const { user, loading, isAdmin, isInstructor, initialized, initialize } = useAuth()
 
   useEffect(() => {
     if (!initialized) {
@@ -25,7 +25,7 @@ export const AdminRoute = ({ children }: AdminRouteProps) => {
   }
 
   if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={isInstructor ? '/instructor' : '/dashboard'} replace />
   }
 
   return <>{children}</>

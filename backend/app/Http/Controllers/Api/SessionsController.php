@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -28,13 +29,16 @@ class SessionsController extends Controller
             return response()->json(['message' => 'Session not found.'], 404);
         }
 
-        $canAccess = $user->isAdmin() || $user->isInstructor() || DB::table('enrollments')
+        $course = Course::query()->find($row->course_id);
+        $canAccess = $course && ($user->isAdmin()
+            || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id)
+            || DB::table('enrollments')
             ->where('student_id', $user->id)
             ->where('course_id', (string) $row->course_id)
-            ->exists();
+            ->exists());
 
         if (! $canAccess) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         return response()->json([

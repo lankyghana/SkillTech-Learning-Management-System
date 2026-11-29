@@ -15,7 +15,7 @@ class UserController extends Controller
     {
         // Only admins can list all users
         if (!$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $query = User::query();
@@ -43,7 +43,7 @@ class UserController extends Controller
     {
         // Only admins can create users
         if (!$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $validated = $request->validate([
@@ -73,7 +73,7 @@ class UserController extends Controller
     {
         // Only admins can view user details
         if (!$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $user = User::findOrFail($id);
@@ -85,7 +85,7 @@ class UserController extends Controller
     {
         // Only admins can update users
         if (!$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $user = User::findOrFail($id);
@@ -114,7 +114,7 @@ class UserController extends Controller
     {
         // Only admins can delete users
         if (!$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $user = User::findOrFail($id);
@@ -132,7 +132,7 @@ class UserController extends Controller
     public function updateRole(Request $request, string $id)
     {
         if (! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $validated = $request->validate([
@@ -152,7 +152,7 @@ class UserController extends Controller
     public function bulkRole(Request $request)
     {
         if (! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $validated = $request->validate([
@@ -179,7 +179,7 @@ class UserController extends Controller
     public function enrollments(Request $request, string $id)
     {
         if (! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $student = User::find($id);
