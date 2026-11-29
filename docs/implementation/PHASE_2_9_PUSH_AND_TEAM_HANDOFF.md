@@ -2,13 +2,13 @@
 
 Date: 2026-11-29
 
-**Push status: not pushed when this report was written.** No issue had been updated.
+**Push status: pushed on 2026-11-29** to `feature/phase-2-security-and-stability`: the commits up to `bdeef3f`, followed by the commit that updates this report. Comments were added to 12 issues (section 2). None was closed.
 
 **This work is not production-ready.** Independent reviews, migration approval, a frontend rebuild and the release blockers below are all open.
 
 ## 0. Combined with `feature/sys-02-rbac`
 
-`feature/sys-02-rbac` (commit `90d0877`, "Implement role-based access control", by Asiedu-Messiah) was pushed on 2026-11-29. It conflicted with this branch in 17 files. It is now merged into this branch (merge commit `b049a38`). That branch itself and `main` were not changed.
+`feature/sys-02-rbac` (commit `90d0877`, "Implement role-based access control", by Asiedu-Messiah) was pushed on 2026-11-29. It conflicted with this branch in 17 files. It is merged into this branch (merge commit `b049a38`). That merge changed neither that branch nor `main`.
 
 ### Team decisions applied
 
@@ -34,13 +34,22 @@ Date: 2026-11-29
 
 Tests changed to match: in the other branch's `RoleAccessTest`, three instructor cases now expect 403 instead of 404, and its `RbacMatrixTest` now checks `signed_routes`. Here, `PaymentVerificationTest` expects 403 for the non-student link, and `InstructorOwnershipTest` follows the new assignment rule.
 
-### Merge order
+### Changes on GitHub just before the push
 
-On `main` today, the Deploy workflow runs on every push to `main` and deploys the frontend to Vercel with `--prod`. Commit `8224b53` makes it manual. **Merging `feature/sys-02-rbac` into `main` on its own would start that workflow.** This branch now contains both pieces of work.
+- Pull request #116 merged `feature/sys-02-rbac` into `main` (merge commit `e45ac7b`, 09:06 UTC, by the lankyghana account). `main` then had the same files as `90d0877`, which this branch already contains. A trial merge of the new `main` into this branch changed no file.
+- Until this branch is merged, `main` does not have the three team decisions as combined here: it returns 404 to another instructor, and lets a course's instructor delete the course. It also lacks the Phase 2 fixes.
+
+### Open pull request #117 conflicts
+
+`chore/qd-01-coding-standards` (pull request #117, Asiedu-Messiah) was open at the time of the push. A trial merge with this branch reports conflicts in 16 files: in `backend/app/Http/Controllers/Api/`, `AssignmentController`, `AuthController`, `CertificateController`, `CourseController`, `CourseResourcesController`, `PaymentController`, `StudentAssignmentController`, `SubmissionController`, `UploadController`, `UserController` and `WebhookController`; also `HandleCors.php`, `EnvEditor.php` (deleted on this branch), `routes/api.php`, `routes/console.php` and `SessionsApiTest.php`. **Agree the merge order before merging either.**
+
+### Deploy workflow
+
+The workflow on `main` still deploys the frontend to Vercel with `--prod` on every push to `main`. The push created by #116 produced a failed run entry with no jobs, so it did not run then. Commit `8224b53` makes it manual once this branch is merged. **Merging this branch before other work would close that path first.**
 
 ## 1. Branch
 
-`feature/phase-2-security-and-stability`, created from `main` at `d7ac41c` (equal to `origin/main` when checked on 2026-11-29). It did not exist locally or remotely before. Before the commit that adds this report, it was 22 commits ahead of `origin/main`: 21 by lankyghana and 1 by Asiedu-Messiah.
+`feature/phase-2-security-and-stability`, created from `main` at `d7ac41c`. It did not exist locally or remotely before. At `bdeef3f` it held 23 commits beyond `d7ac41c`: 22 by lankyghana (including the first version of this report) and 1 by Asiedu-Messiah. `main` has since moved to `e45ac7b` (section 0).
 
 ## 2. GitHub issues inspected and matched
 
@@ -62,6 +71,8 @@ Every match is **partial**. None should be closed.
 | #44 | Lost-payment fix; totals recomputed | No installments; earlier damaged data not repaired; no refund handling. Co-assigned: Dadzie15 |
 | #45 | Server-side verification, constant-time webhook signature check, amount and currency mismatch rejected | Mismatches are not logged; canonical verify path not settled; no Paystack test-mode run |
 | #78 | Instructor ownership with tests; the instructor screens' services call no admin-only routes. Co-assigned: Asiedu-Messiah | Quality lead sign-off pending; not checked in a browser |
+
+Comments posted: [#3](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/3#issuecomment-7253635248), [#4](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/4#issuecomment-7253636894), [#8](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/8#issuecomment-7253638508), [#9](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/9#issuecomment-7253640220), [#11](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/11#issuecomment-7253641075), [#30](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/30#issuecomment-7253642229), [#31](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/31#issuecomment-7253642953), [#33](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/33#issuecomment-7253643903), [#41](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/41#issuecomment-7253644698), [#44](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/44#issuecomment-7253645442), [#45](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/45#issuecomment-7253646347), [#78](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/78#issuecomment-7253647811).
 
 Not matched: #98 (CORS not consolidated), #99 (behaviour changed, so not a refactor), #47 and #48 (only related: overdue status is derived per request, without audit), #63 (no UI).
 
@@ -96,7 +107,7 @@ Commit 3 also relates to #3. The numbered commits have lankyghana as both author
 
 ## 4. Changes
 
-Not yet pushed when this was written. Each item passes its targeted tests and is **awaiting independent review**:
+Pushed. Each item passes its targeted tests and is **awaiting independent review**:
 
 - Payments: server-side verification, concurrency-safe settlement, validated gateway settings.
 - Sign-in and accounts: session expiry, sign-in limits including accented email addresses, password reset, invitation-based administrator activation, account protection, audit records.
@@ -107,7 +118,7 @@ Not yet pushed when this was written. Each item passes its targeted tests and is
 
 ## 5. Tests
 
-### On the combined code (`b049a38`)
+### On the combined code (`b049a38`; the backend suite was rerun on `bdeef3f` with the same result)
 
 | Check | Result |
 |---|---|
@@ -133,7 +144,7 @@ Not run: a build, browser tests, security scans, dependency audit, Paystack in t
 
 ## 6. Files changed
 
-227 files differ from `main`, including the rebuilt frontend assets. See the appendix, grouped by commit.
+227 files differ from `d7ac41c`, including the rebuilt frontend assets. See the appendix, grouped by commit.
 
 ## 7. Database migrations
 
@@ -202,6 +213,7 @@ Not committed:
 - `git-history.txt` (unrelated).
 - `docs/implementation/PHASE_1_BACKEND_ASSESSMENT.md` (Phase 1, outside this scope). Some Phase 2 reports link to it, so that link is broken on this branch.
 - A new frontend build from the combined source.
+- Resolving the conflicts with pull request #117.
 
 Not built or not settled:
 
@@ -214,7 +226,9 @@ The Phase 2 reports describe the branch before the merge. Where they differ from
 
 ## 14. Deployment confirmation
 
-No deployment was run, no migration was applied to a shared or production database, and no production data was changed by this work. When this was written, nothing had been pushed, no pull request had been opened and `main` had not been changed. The only merge was the one in section 0, into this branch.
+**This work ran no deployment**, applied no migration to a shared or production database, changed no production data, opened no pull request and did not change `main`. The only merge it made was the one in section 0, into this branch.
+
+The push created a failed workflow run entry with no jobs. The newest deployment recorded on GitHub when checked was dated 2026-01-02. Hosting services configured outside GitHub were not checked.
 
 ## Appendix: files changed by commit
 
