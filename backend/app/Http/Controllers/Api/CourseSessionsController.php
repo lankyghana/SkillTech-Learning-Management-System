@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Support\CourseAccess;
+use App\Support\LessonFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -12,14 +15,13 @@ class CourseSessionsController extends Controller
     {
         $user = $request->user();
 
-        $canAccess = $user->isAdmin() || $user->isInstructor() || DB::table('enrollments')
-            ->where('student_id', $user->id)
-            ->where('course_id', $courseId)
-            ->exists();
-
-        if (! $canAccess) {
+        if (! CourseAccess::isParticipant($user, $courseId)) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
+
+        $course = Course::query()->find($courseId);
+        // A recording we host is course material; one on another site is passed through.
+        $entitled = $course !== null && CourseAccess::contentAccess($user, $course)['allowed'];
 
         $sessions = DB::table('course_sessions')
             ->where('course_id', $courseId)
@@ -34,7 +36,7 @@ class CourseSessionsController extends Controller
                 'status',
                 'recording_url',
             ])
-            ->map(function ($row) {
+            ->map(function ($row) use ($course, $user, $entitled) {
                 return [
                     'id' => (string) $row->id,
                     'title' => $row->title,
@@ -43,7 +45,7 @@ class CourseSessionsController extends Controller
                     'scheduled_at' => (string) $row->scheduled_at,
                     'duration_minutes' => (int) $row->duration_minutes,
                     'status' => $row->status,
-                    'recording_url' => $row->recording_url,
+                    'recording_url' => LessonFiles::address($row->recording_url, $course, $user, $entitled),
                 ];
             })
             ->values();

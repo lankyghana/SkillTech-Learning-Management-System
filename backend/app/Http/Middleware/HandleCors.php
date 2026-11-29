@@ -47,7 +47,8 @@ class HandleCors
         $response = $next($request);
         foreach($headers as $key => $value)
         {
-            $response->header($key, $value);
+            // Works for file responses too, which have no header() helper.
+            $response->headers->set($key, $value);
         }
 
         return $response;

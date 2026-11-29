@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Support\Currency;
+use App\Support\UploadRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
@@ -140,10 +141,7 @@ class CourseController extends Controller
             $published = ($status === 'published');
         }
 
-        $thumbnailPath = $validated['thumbnail_path'] ?? null;
-        if ($request->hasFile('thumbnail')) {
-            $thumbnailPath = $request->file('thumbnail')->store('uploads', 'public');
-        }
+        $thumbnailPath = $this->storeThumbnail($request) ?? $validated['thumbnail_path'] ?? null;
 
         $course = Course::create([
             'id' => Str::uuid(),
@@ -251,9 +249,10 @@ class CourseController extends Controller
             }
         }
 
-        if ($request->hasFile('thumbnail')) {
-            $validated['thumbnail_path'] = $request->file('thumbnail')->store('uploads', 'public');
-            $validated['thumbnail_url'] = $validated['thumbnail_path'];
+        $uploadedThumbnail = $this->storeThumbnail($request);
+        if ($uploadedThumbnail !== null) {
+            $validated['thumbnail_path'] = $uploadedThumbnail;
+            $validated['thumbnail_url'] = $uploadedThumbnail;
         }
 
         if (! $request->user()->isAdmin()) {
@@ -301,5 +300,23 @@ class CourseController extends Controller
         $course->delete();
 
         return response()->json(['message' => 'Course deleted successfully']);
+    }
+
+    /**
+     * Store an uploaded thumbnail, if there is one. The public disk is served directly by the
+     * web server, so only real images may be written to it.
+     */
+    private function storeThumbnail(Request $request): ?string
+    {
+        if (! $request->hasFile('thumbnail')) {
+            return null;
+        }
+
+        $request->validate(
+            ['thumbnail' => UploadRules::for(UploadRules::THUMBNAIL)],
+            UploadRules::messages(UploadRules::THUMBNAIL, 'thumbnail'),
+        );
+
+        return $request->file('thumbnail')->store('uploads', 'public');
     }
 }

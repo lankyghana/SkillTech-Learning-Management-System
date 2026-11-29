@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\PlatformSettingsController;
 use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\CourseResourcesController;
+use App\Http\Controllers\Api\CourseFileController;
 use App\Http\Controllers\Api\CourseSessionsController;
 use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
@@ -52,6 +53,21 @@ Route::post('/payments/initiate', [PaymentController::class, 'initiate']);
 Route::post('/payments/verify', [PaymentController::class, 'verify']);
 Route::post('/webhooks/paystack', [WebhookController::class, 'paystack']);
 
+// Private files. Not public: each controller requires a bearer token or a signed link and checks
+// the user's entitlement on every request. They have their own rate limit.
+Route::withoutMiddleware('throttle:api')->middleware('throttle:downloads')->group(function () {
+    Route::get('/resources/{resourceId}/download', [CourseResourcesController::class, 'download'])
+        ->whereUuid('resourceId')
+        ->name('resources.download');
+    Route::get('/course-files/{courseId}/legacy/{path}', [CourseFileController::class, 'legacy'])
+        ->whereUuid('courseId')
+        ->where('path', 'uploads/.+')
+        ->name('course-files.legacy');
+    Route::get('/course-files/{courseId}/{name}', [CourseFileController::class, 'show'])
+        ->whereUuid('courseId')
+        ->name('course-files.show');
+});
+
 // Ending a session is allowed whatever the state of the account.
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
@@ -60,6 +76,11 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     // Auth routes
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/user/profile', [UserProfileController::class, 'update']);
+
+    // Course resources: enrolled students, the course instructor and administrators.
+    Route::get('/courses/{courseId}/resources', [CourseResourcesController::class, 'index'])
+        ->middleware('course.started:courseId')
+        ->middleware('course.balance:courseId');
 
     Route::middleware(['role:student'])->group(function () {
         // Dashboards
@@ -76,11 +97,6 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
 
         // Balance summary (for pay-balance screen)
         Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary']);
-
-        // Course resources (student access)
-        Route::get('/courses/{courseId}/resources', [CourseResourcesController::class, 'index'])
-            ->middleware('course.started:courseId')
-            ->middleware('course.balance:courseId');
 
         // Course sessions (student access)
         Route::get('/courses/{courseId}/sessions', [CourseSessionsController::class, 'index'])

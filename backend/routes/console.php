@@ -9,10 +9,61 @@ use App\Models\User;
 use App\Support\AdminInvitations;
 use App\Support\AdminPassword;
 use App\Support\AuditTrail;
+use App\Support\LessonFiles;
+use App\Support\ResourceFiles;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('resources:secure-files {--apply : Move the files. Without this option nothing is changed.}', function () {
+    $apply = (bool) $this->option('apply');
+
+    // Files used by course resources, and older uploads referenced by protected course material
+    // (lessons, assignments and session recordings).
+    $paths = DB::table('resources')->get(['url', 'storage_path'])
+        ->flatMap(fn (object $resource) => ResourceFiles::referencedPaths($resource))
+        ->merge(LessonFiles::olderUploadsInUse())
+        ->unique()
+        ->values();
+
+    $movable = 0;
+    $leftPublic = 0;
+    $alreadyPrivate = 0;
+    $missing = 0;
+
+    foreach ($paths as $path) {
+        if (! ResourceFiles::isOnPublicDisk($path)) {
+            if (ResourceFiles::isOnPrivateDisk($path)) {
+                $alreadyPrivate++;
+            } else {
+                $this->warn("Missing, referenced but not on either disk: {$path}");
+                $missing++;
+            }
+        } elseif (ResourceFiles::isPubliclyReferenced($path) || LessonFiles::hasUnhandledReference($path)) {
+            $this->warn("Skipped, also used by a public page, profile or a link that cannot be rewritten: {$path}");
+            $leftPublic++;
+        } elseif (ResourceFiles::conflictsWithPrivateCopy($path)) {
+            $this->error("Conflict, a different private file has this name: {$path}");
+            $leftPublic++;
+        } elseif (! $apply) {
+            $this->line("Would move: {$path}");
+            $movable++;
+        } elseif (ResourceFiles::makePrivate($path)) {
+            $this->line("Moved: {$path}");
+            $movable++;
+        } else {
+            $this->error("Not moved, the copy could not be verified: {$path}");
+            $leftPublic++;
+        }
+    }
+
+    $summary = ($apply ? "Moved {$movable} file(s)." : "Dry run: {$movable} file(s) to move. Re-run with --apply.")
+        . " Still public and needing attention: {$leftPublic}. Already private: {$alreadyPrivate}. Missing: {$missing}.";
+    $this->info($summary);
+
+    return $apply && $leftPublic > 0 ? 1 : 0;
+})->purpose('Move course material files off the public disk');
 
 Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--force}', function () {
     $email = (string) ($this->option('email') ?: config('admin.bootstrap.email') ?: '');
