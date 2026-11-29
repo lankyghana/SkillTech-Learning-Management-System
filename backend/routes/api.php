@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AdminActivationController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\UserController;
@@ -29,7 +30,10 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/admin/check', [AuthController::class, 'checkAdmin']);
-Route::post('/password/reset-request', [AuthController::class, 'requestPasswordReset']);
+Route::post('/password/reset-request', [PasswordResetController::class, 'sendLink'])
+    ->middleware('throttle:reset-requests');
+Route::post('/password/reset', [PasswordResetController::class, 'reset'])
+    ->middleware('throttle:account-links');
 Route::post('/admin-invitations/accept', [AdminActivationController::class, 'accept'])
     ->middleware('throttle:account-links');
 

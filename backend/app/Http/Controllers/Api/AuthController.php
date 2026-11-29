@@ -174,15 +174,4 @@ class AuthController extends Controller
     {
         return response()->json(['exists' => User::where('role', 'admin')->exists()]);
     }
-
-    public function requestPasswordReset(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email',
-        ]);
-
-        return response()->json([
-            'message' => 'Password reset link sent to your email'
-        ]);
-    }
 }
