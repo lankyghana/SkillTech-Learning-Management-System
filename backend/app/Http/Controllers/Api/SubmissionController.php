@@ -16,6 +16,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -167,17 +168,10 @@ class SubmissionController extends Controller
      */
     public function grade(Request $request, string $submissionId)
     {
-        // Only instructors (or admins) can grade.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
-
         $submission = Submission::findOrFail($submissionId);
 
-        // Admins, or the instructor of the assignment's course.
-        if (! $submission->assignment || $request->user()->cannot('grade', $submission->assignment)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        // Admins, or the instructor of the assignment's course. Anyone else gets 403.
+        Gate::authorize('grade', $submission);
 
         $validated = $request->validate([
             'score' => 'required|numeric|min:0',
@@ -222,10 +216,12 @@ class SubmissionController extends Controller
     /**
      * Get a specific submission.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $submission = Submission::with(['assignment', 'user:id,name,email', 'grade'])
+            ->where('user_id', $request->user()->id)
             ->findOrFail($id);
+        Gate::authorize('view', $submission);
 
         return response()->json($submission);
     }

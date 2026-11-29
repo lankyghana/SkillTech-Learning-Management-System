@@ -8,6 +8,30 @@ Authentication is handled via Laravel Sanctum. The client must send a bearer tok
 
 `Authorization: Bearer <api-token>`
 
+## Authorization
+
+Protected API operations use server-side role permissions and resource policies. Students can access only their own enrollment, payment, submission, and grade records; instructors can manage only their courses and cannot read student financial records; administrative operations are restricted to admins. See the [permissions matrix](./RBAC.md) for the complete, test-checked role model.
+
+The machine-checkable route-to-permission mapping lives in `backend/config/rbac.php` and is verified by `backend/tests/Feature/RbacMatrixTest.php`.
+
+Authorization denials return HTTP 403:
+
+```json
+{
+  "code": "FORBIDDEN",
+  "message": "Forbidden."
+}
+```
+
+An instructor who requests another instructor's course, assignment or submission receives this 403. Requests for a missing resource, or by a student for another student's record, return HTTP 404 so the existence of another student's data is not disclosed:
+
+```json
+{
+  "code": "NOT_FOUND",
+  "message": "Resource not found."
+}
+```
+
 ## Endpoints
 
 ### `POST /api/verify-paystack`

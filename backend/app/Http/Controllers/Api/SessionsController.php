@@ -32,7 +32,7 @@ class SessionsController extends Controller
         }
 
         if (! CourseAccess::isParticipant($user, (string) $row->course_id)) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $course = Course::query()->find($row->course_id);

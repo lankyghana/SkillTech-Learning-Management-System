@@ -72,7 +72,7 @@ class CurriculumController extends Controller
     public function upsert(Request $request, string $id)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $course = Course::query()->findOrFail($id);

@@ -21,7 +21,6 @@ const CurriculumEditor = lazy(() => import('@/components/instructor/CurriculumEd
 const LandingPage = lazy(() => import('@/pages/public/LandingPage').then((m) => ({ default: m.LandingPage })))
 const CourseCatalog = lazy(() => import('@/pages/public/CourseCatalog').then((m) => ({ default: m.CourseCatalog })))
 const CourseDetails = lazy(() => import('@/pages/public/CourseDetails').then((m) => ({ default: m.CourseDetails })))
-const Creator = lazy(() => import('@/pages/creator/Creator').then((m) => ({ default: m.Creator })))
 const Login = lazy(() => import('@/pages/auth/Login').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('@/pages/auth/Register').then((m) => ({ default: m.Register })))
 const AdminLogin = lazy(() => import('@/pages/auth/AdminLogin').then((m) => ({ default: m.AdminLogin })))
@@ -110,7 +109,6 @@ function App() {
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/activate-admin" element={<ActivateAdmin />} />
-              <Route path="/creator" element={<Creator />} />
             </Route>
 
             {/* Student Dashboard Routes */}
@@ -155,7 +153,7 @@ function App() {
               <Route path="/admin/certificates" element={<CertificateManagement />} />
             </Route>
 
-            {/* Instructor Dashboard Routes (instructors handle admin duties except payments) */}
+            {/* Instructor dashboard routes */}
             <Route
               element={
                 <ProtectedInstructorRoute>
@@ -168,9 +166,6 @@ function App() {
               <Route path="/instructor/courses/create" element={<CourseCreate />} />
               <Route path="/instructor/courses/:id/edit" element={<CourseEdit />} />
               <Route path="/instructor/courses/:id/curriculum" element={<CurriculumEditorWrapper />} />
-              <Route path="/instructor/students" element={<StudentManagement />} />
-              <Route path="/instructor/schedule" element={<ScheduleManagement />} />
-              <Route path="/instructor/certificates" element={<CertificateManagement />} />
               <Route path="/instructor/assignments" element={<InstructorAssignments />} />
               <Route path="/instructor/assignments/new" element={<NewAssignment />} />
               <Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} />

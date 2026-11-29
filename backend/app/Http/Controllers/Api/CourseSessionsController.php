@@ -14,9 +14,10 @@ class CourseSessionsController extends Controller
     public function index(Request $request, string $courseId)
     {
         $user = $request->user();
+        $course = Course::query()->find($courseId);
 
         if (! CourseAccess::isParticipant($user, $courseId)) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $course = Course::query()->find($courseId);

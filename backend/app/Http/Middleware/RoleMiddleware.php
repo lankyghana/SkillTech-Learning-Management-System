@@ -2,9 +2,10 @@
 
 namespace App\Http\Middleware;
 
-use App\Support\AuditTrail;
 use Closure;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
@@ -28,14 +29,14 @@ class RoleMiddleware
             ->values()
             ->all();
 
-        if (! in_array($userRole, $allowed, true)) {
-            if ($allowed === ['admin'] && $request->is('api/users', 'api/users/*')) {
-                AuditTrail::recordRefusal('admin.access_refused', $user, null, ['actor_role' => $userRole]);
+        foreach ($allowed as $role) {
+            if (! in_array($role, config('rbac.roles', []), true)) {
+                throw new InvalidArgumentException("Unknown RBAC role [{$role}].");
             }
+        }
 
-            return response()->json([
-                'message' => 'Forbidden.',
-            ], 403);
+        if (! in_array($userRole, $allowed, true)) {
+            throw new AuthorizationException();
         }
 
         return $next($request);

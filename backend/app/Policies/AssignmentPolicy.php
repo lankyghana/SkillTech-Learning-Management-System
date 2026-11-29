@@ -8,6 +8,16 @@ use App\Models\User;
 
 class AssignmentPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->isInstructor() || $user->isAdmin();
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->isInstructor() || $user->isAdmin();
+    }
+
     /**
      * Read the assignment and its submissions.
      */

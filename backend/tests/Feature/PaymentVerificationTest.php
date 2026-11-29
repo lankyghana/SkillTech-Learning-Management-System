@@ -232,9 +232,11 @@ class PaymentVerificationTest extends TestCase
         $student->forceFill(['role' => 'admin'])->save();
 
         $this->asGuest()->postJson(self::URL, ['reference' => $payment->reference, 'state' => 'state-abc'])
-            ->assertOk()
-            ->assertJsonPath('token', null);
+            ->assertForbidden()
+            ->assertJsonMissingPath('user')
+            ->assertJsonMissingPath('token');
 
+        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => 'successful']);
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
 }

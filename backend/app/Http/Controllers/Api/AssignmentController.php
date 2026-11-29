@@ -8,9 +8,11 @@ use App\Models\Course;
 use App\Models\Submission;
 use App\Support\AssignmentFiles;
 use App\Support\Submissions;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class AssignmentController extends Controller
@@ -20,6 +22,8 @@ class AssignmentController extends Controller
      */
     public function index(Request $request)
     {
+        Gate::authorize('viewAny', Assignment::class);
+
         $query = Assignment::with(['creator:id,name,email', 'course:id,title']);
 
         // Instructors see their own courses' assignments, plus their own ones that have no course.
@@ -54,10 +58,7 @@ class AssignmentController extends Controller
      */
     public function store(Request $request)
     {
-        // Only instructors or admins can create assignments.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        Gate::authorize('create', Assignment::class);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -68,7 +69,7 @@ class AssignmentController extends Controller
         ]);
 
         if (! $this->mayUseCourse($request, $validated['course_id'] ?? null)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new AuthorizationException();
         }
 
         $assignment = Assignment::create([
@@ -89,7 +90,7 @@ class AssignmentController extends Controller
             ->findOrFail($id);
 
         if ($request->user()->cannot('view', $assignment)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new AuthorizationException();
         }
 
         return $this->respond($assignment, $request);
@@ -104,7 +105,7 @@ class AssignmentController extends Controller
 
         // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('update', $assignment)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new AuthorizationException();
         }
 
         $validated = $request->validate([
@@ -117,7 +118,7 @@ class AssignmentController extends Controller
 
         // An assignment can only be moved into a course the user teaches.
         if (! $this->mayUseCourse($request, $validated['course_id'] ?? null)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new AuthorizationException();
         }
 
         $assignment->update(AssignmentFiles::prepare($validated, $assignment, $request->user()));
@@ -134,7 +135,7 @@ class AssignmentController extends Controller
 
         // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('delete', $assignment)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new AuthorizationException();
         }
 
         return DB::transaction(function () use ($assignment) {
@@ -172,7 +173,7 @@ class AssignmentController extends Controller
 
         // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('view', $assignment)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new AuthorizationException();
         }
 
         $submissions = $assignment->submissions()

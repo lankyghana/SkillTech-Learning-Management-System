@@ -24,7 +24,7 @@ class CourseResourcesController extends Controller
         );
 
         if (! $allowed) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException();
         }
 
         $resources = DB::table('resources')

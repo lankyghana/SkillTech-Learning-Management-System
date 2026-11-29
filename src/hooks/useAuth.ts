@@ -25,7 +25,7 @@ export const useAuth = () => {
     isAuthenticated: !!user,
     isAdmin: role === 'admin',
     isInstructor: role === 'instructor',
-    isStudent: !role || role === 'student',
+    isStudent: role === 'student',
   }
 }
 

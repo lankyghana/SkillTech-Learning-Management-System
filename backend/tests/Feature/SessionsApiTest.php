@@ -38,12 +38,12 @@ class SessionsApiTest extends TestCase
         ]);
     }
 
-    private function makePublishedCourse(int $instructorId): Course
+    private function makePublishedCourse(int $instructorId, ?string $title = null): Course
     {
         return Course::create([
             'id' => (string) Str::uuid(),
-            // Unique per call: duplicate titles collide on the unique slug (known defect BUG-04).
-            'title' => 'Test Course ' . Str::random(8),
+            // Unique unless a title is given: duplicate titles collide on the unique slug (BUG-04).
+            'title' => $title ?? 'Test Course ' . Str::random(8),
             'description' => 'Test description',
             'instructor_id' => $instructorId,
             'price' => 100,
@@ -148,7 +148,7 @@ class SessionsApiTest extends TestCase
     {
         $instructor = $this->makeInstructor();
         $courseA = $this->makePublishedCourse($instructor->id);
-        $courseB = $this->makePublishedCourse($instructor->id);
+        $courseB = $this->makePublishedCourse($instructor->id, 'Other Course');
         $student = $this->makeActiveStudent('noleak@example.com');
 
         DB::table('enrollments')->insert([

@@ -14,7 +14,8 @@ export const ProtectedInstructorRoute = ({ children }: Props) => {
 
   if (loading || !initialized) return <Loading fullScreen text="Loading..." />
   if (!user) return <Navigate to="/instructor-login" replace />
-  if (!(isInstructor || isAdmin)) return <Navigate to="/dashboard" replace />
+  if (isAdmin) return <Navigate to="/admin" replace />
+  if (!isInstructor) return <Navigate to="/dashboard" replace />
   return <>{children}</>
 }
 
