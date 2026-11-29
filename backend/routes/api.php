@@ -78,7 +78,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/student/courses', [StudentCoursesController::class, 'index'])
             ->middleware('permission:course.content.read');
         Route::get('/student/courses/{courseId}/dashboard', [StudentCoursesController::class, 'dashboard'])
-            ->middleware(['permission:course.content.read', 'course.started:courseId']);
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
 
         // Balance summary (for pay-balance screen)
         Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary'])
@@ -86,13 +86,13 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
 
         // Course resources (student access)
         Route::get('/courses/{courseId}/resources', [CourseResourcesController::class, 'index'])
-            ->middleware(['permission:course.content.read', 'course.started:courseId', 'course.balance:courseId']);
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
 
         // Course sessions (student access)
         Route::get('/courses/{courseId}/sessions', [CourseSessionsController::class, 'index'])
-            ->middleware(['permission:course.content.read', 'course.started:courseId', 'course.balance:courseId']);
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
         Route::get('/sessions/{sessionId}', [SessionsController::class, 'show'])
-            ->middleware(['permission:course.content.read', 'session.course.started:sessionId', 'session.course.balance:sessionId']);
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:session,sessionId']);
 
         // Certificates
         Route::get('/student/certificates', [CertificateController::class, 'studentIndex'])
