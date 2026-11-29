@@ -7,9 +7,13 @@ use App\Models\Setting;
 class GatewaySettings
 {
     public const KEY_ACTIVE_GATEWAY = 'payment_active_gateway';
+
     public const KEY_PAYSTACK_PUBLIC = 'paystack_public_key';
+
     public const KEY_PAYSTACK_SECRET = 'paystack_secret_key';
+
     public const KEY_BULKCLIX_BASE_URL = 'bulkclix_base_url';
+
     public const KEY_BULKCLIX_API_KEY = 'bulkclix_api_key';
 
     public static function activeGateway(): string

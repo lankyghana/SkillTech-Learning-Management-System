@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 class PlatformSettingsController extends Controller
 {
     private const KEY_CURRENCY = 'platform_currency';
+
     private const KEY_ENROLLMENT_FEE = 'enrollment_fee';
 
     /**

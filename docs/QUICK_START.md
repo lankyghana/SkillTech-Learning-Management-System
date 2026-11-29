@@ -53,7 +53,7 @@ Visit `http://localhost:5173`
 
 - Read [Full Setup Guide](./SETUP.md) for detailed instructions
 - Review [Architecture](./ARCHITECTURE.md) to understand the system
-- Check [Development Guidelines](./DEVELOPMENT.md) for coding standards
+- Check [Coding Standards](./DEVELOPMENT.md) for coding standards
 
 ## Common Commands
 

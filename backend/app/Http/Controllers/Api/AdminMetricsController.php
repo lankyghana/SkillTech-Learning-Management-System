@@ -78,7 +78,7 @@ class AdminMetricsController extends Controller
             ->select([
                 'enrollments.id',
                 'enrollments.student_id',
-                DB::raw("COALESCE(users.full_name, users.name) as student_name"),
+                DB::raw('COALESCE(users.full_name, users.name) as student_name'),
                 'users.email as student_email',
                 'enrollments.course_id',
                 'courses.title as course_title',

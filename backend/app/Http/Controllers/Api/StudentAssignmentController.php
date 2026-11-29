@@ -50,7 +50,7 @@ class StudentAssignmentController extends Controller
             ->where('course_id', $assignment->course_id)
             ->exists();
 
-        if (!$enrolled && !$user->isAdmin()) {
+        if (! $enrolled && ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

@@ -14,7 +14,7 @@ class UserController extends Controller
     public function index(Request $request)
     {
         // Only admins can list all users
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -30,7 +30,7 @@ class UserController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -42,7 +42,7 @@ class UserController extends Controller
     public function store(Request $request)
     {
         // Only admins can create users
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -72,7 +72,7 @@ class UserController extends Controller
     public function show(Request $request, string $id)
     {
         // Only admins can view user details
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -84,7 +84,7 @@ class UserController extends Controller
     public function update(Request $request, string $id)
     {
         // Only admins can update users
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -113,7 +113,7 @@ class UserController extends Controller
     public function destroy(Request $request, string $id)
     {
         // Only admins can delete users
-        if (!$request->user()->isAdmin()) {
+        if (! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

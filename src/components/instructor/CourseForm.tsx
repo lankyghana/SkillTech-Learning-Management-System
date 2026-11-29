@@ -187,7 +187,7 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
         setSaving(false)
       }
     },
-    [setValue, thumbnailPreview]
+    [platformCurrency, setValue, thumbnailPreview]
   )
 
   const scheduleAutosave = useCallback(

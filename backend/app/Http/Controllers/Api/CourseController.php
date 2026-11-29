@@ -6,9 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Support\Currency;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class CourseController extends Controller
 {
@@ -60,6 +59,7 @@ class CourseController extends Controller
         $pageSize = (int) ($request->query('pageSize') ?? $request->query('per_page') ?? 0);
         if ($pageSize > 0) {
             $pageSize = max(1, min($pageSize, 100));
+
             return response()->json($query->latest()->paginate($pageSize));
         }
 
@@ -93,7 +93,7 @@ class CourseController extends Controller
     public function store(Request $request)
     {
         // Only instructors or admins can create courses.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
+        if (! $request->user()->isInstructor() && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -203,7 +203,7 @@ class CourseController extends Controller
     {
         $course = Course::findOrFail($id);
 
-        if ($course->instructor_id !== $request->user()->id && !$request->user()->isAdmin()) {
+        if ($course->instructor_id !== $request->user()->id && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -290,7 +290,7 @@ class CourseController extends Controller
     {
         $course = Course::findOrFail($id);
 
-        if ($course->instructor_id !== request()->user()->id && !request()->user()->isAdmin()) {
+        if ($course->instructor_id !== request()->user()->id && ! request()->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

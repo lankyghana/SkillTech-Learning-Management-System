@@ -14,10 +14,16 @@ class CertificateController extends Controller
     private function canManage(Request $request): bool
     {
         $user = $request->user();
-        if (! $user) return false;
+        if (! $user) {
+            return false;
+        }
 
-        if (method_exists($user, 'isAdmin') && $user->isAdmin()) return true;
-        if (method_exists($user, 'isInstructor') && $user->isInstructor()) return true;
+        if (method_exists($user, 'isAdmin') && $user->isAdmin()) {
+            return true;
+        }
+        if (method_exists($user, 'isInstructor') && $user->isInstructor()) {
+            return true;
+        }
 
         return false;
     }

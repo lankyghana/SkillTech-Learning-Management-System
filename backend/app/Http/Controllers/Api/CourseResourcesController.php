@@ -17,7 +17,7 @@ class CourseResourcesController extends Controller
             ->where('course_id', $courseId)
             ->exists();
 
-        if (!$canAccess) {
+        if (! $canAccess) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
@@ -28,9 +28,9 @@ class CourseResourcesController extends Controller
             ->map(function ($row) {
                 $fileUrl = null;
 
-                if (!empty($row->url)) {
+                if (! empty($row->url)) {
                     $fileUrl = $row->url;
-                } elseif (!empty($row->storage_path)) {
+                } elseif (! empty($row->storage_path)) {
                     $fileUrl = asset('storage/' . ltrim((string) $row->storage_path, '/'));
                 }
 

@@ -1,27 +1,27 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\CourseController;
-use App\Http\Controllers\Api\EnrollmentController;
-use App\Http\Controllers\Api\UserController;
-use App\Http\Controllers\Api\AssignmentController;
-use App\Http\Controllers\Api\SubmissionController;
-use App\Http\Controllers\Api\StudentDashboardController;
-use App\Http\Controllers\Api\PaymentController;
-use App\Http\Controllers\Api\WebhookController;
-use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\AdminMetricsController;
+use App\Http\Controllers\Api\AssignmentController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BalanceController;
 use App\Http\Controllers\Api\CertificateController;
-use App\Http\Controllers\Api\CurriculumController;
-use App\Http\Controllers\Api\PlatformSettingsController;
-use App\Http\Controllers\Api\StudentCoursesController;
+use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\CourseResourcesController;
 use App\Http\Controllers\Api\CourseSessionsController;
-use App\Http\Controllers\Api\SessionsController;
+use App\Http\Controllers\Api\CurriculumController;
+use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
-use App\Http\Controllers\Api\BalanceController;
+use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PaymentGatewayController;
+use App\Http\Controllers\Api\PlatformSettingsController;
+use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
+use App\Http\Controllers\Api\StudentCoursesController;
+use App\Http\Controllers\Api\StudentDashboardController;
+use App\Http\Controllers\Api\SubmissionController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserProfileController;
+use App\Http\Controllers\Api\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes

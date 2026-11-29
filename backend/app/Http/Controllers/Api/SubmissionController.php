@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Submission;
 use App\Models\Assignment;
 use App\Models\Grade;
+use App\Models\Submission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -18,7 +18,7 @@ class SubmissionController extends Controller
     public function store(Request $request, string $assignmentId)
     {
         // Only students (or admins) can submit assignments.
-        if (!$request->user()->isStudent() && !$request->user()->isAdmin()) {
+        if (! $request->user()->isStudent() && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -31,7 +31,7 @@ class SubmissionController extends Controller
                 ->where('course_id', $assignment->course_id)
                 ->exists();
 
-            if (!$enrolled) {
+            if (! $enrolled) {
                 return response()->json(['message' => 'Unauthorized'], 403);
             }
         }
@@ -62,7 +62,7 @@ class SubmissionController extends Controller
     public function grade(Request $request, string $submissionId)
     {
         // Only instructors (or admins) can grade.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
+        if (! $request->user()->isInstructor() && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

@@ -71,7 +71,7 @@ export const EnrollmentSuccess = () => {
     }
 
     run()
-  }, [navigate, reference, setEnrollmentIntentId, setToken, setUser])
+  }, [existingToken, enrollmentIntentId, navigate, reference, state, setEnrollmentIntentId, setToken, setUser])
 
   return (
     <div className="container-custom py-16">

@@ -38,11 +38,11 @@ class SessionsApiTest extends TestCase
         ]);
     }
 
-    private function makePublishedCourse(int $instructorId): Course
+    private function makePublishedCourse(int $instructorId, string $title = 'Test Course'): Course
     {
         return Course::create([
             'id' => (string) Str::uuid(),
-            'title' => 'Test Course',
+            'title' => $title,
             'description' => 'Test description',
             'instructor_id' => $instructorId,
             'price' => 100,
@@ -146,8 +146,8 @@ class SessionsApiTest extends TestCase
     public function test_sessions_do_not_leak_across_courses(): void
     {
         $instructor = $this->makeInstructor();
-        $courseA = $this->makePublishedCourse($instructor->id);
-        $courseB = $this->makePublishedCourse($instructor->id);
+        $courseA = $this->makePublishedCourse($instructor->id, 'Course A');
+        $courseB = $this->makePublishedCourse($instructor->id, 'Course B');
         $student = $this->makeActiveStudent('noleak@example.com');
 
         DB::table('enrollments')->insert([

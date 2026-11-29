@@ -37,7 +37,7 @@ class AssignmentController extends Controller
     public function store(Request $request)
     {
         // Only instructors or admins can create assignments.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
+        if (! $request->user()->isInstructor() && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -76,12 +76,12 @@ class AssignmentController extends Controller
         $assignment = Assignment::findOrFail($id);
 
         // Only instructors or admins can update assignments.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
+        if (! $request->user()->isInstructor() && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         // Only creator or admin can update
-        if ($assignment->created_by !== $request->user()->id && !$request->user()->isAdmin()) {
+        if ($assignment->created_by !== $request->user()->id && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -105,12 +105,12 @@ class AssignmentController extends Controller
         $assignment = Assignment::findOrFail($id);
 
         // Only instructors or admins can delete assignments.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
+        if (! $request->user()->isInstructor() && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         // Only creator or admin can delete
-        if ($assignment->created_by !== $request->user()->id && !$request->user()->isAdmin()) {
+        if ($assignment->created_by !== $request->user()->id && ! $request->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -127,7 +127,7 @@ class AssignmentController extends Controller
         $assignment = Assignment::findOrFail($id);
 
         // Only instructors or admins can view submissions.
-        if (!request()->user()->isInstructor() && !request()->user()->isAdmin()) {
+        if (! request()->user()->isInstructor() && ! request()->user()->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

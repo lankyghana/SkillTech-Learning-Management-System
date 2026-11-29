@@ -46,6 +46,7 @@ class Currency
         }
 
         $aliases = self::aliases();
+
         return $aliases[$c] ?? $c;
     }
 

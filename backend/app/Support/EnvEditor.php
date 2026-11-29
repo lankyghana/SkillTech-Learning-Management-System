@@ -35,14 +35,14 @@ class EnvEditor
                 continue;
             }
 
-            $line = $key.'='.self::formatValue($value);
-            $pattern = '/^'.preg_quote($key, '/').'=.*/m';
+            $line = $key . '=' . self::formatValue($value);
+            $pattern = '/^' . preg_quote($key, '/') . '=.*/m';
 
             if (preg_match($pattern, $contents) === 1) {
                 $contents = preg_replace($pattern, $line, $contents) ?? $contents;
             } else {
                 $contents = rtrim($contents, "\n");
-                $contents .= "\n".$line."\n";
+                $contents .= "\n" . $line . "\n";
             }
         }
 
@@ -69,6 +69,6 @@ class EnvEditor
 
         $escaped = str_replace('"', '\\"', $value);
 
-        return '"'.$escaped.'"';
+        return '"' . $escaped . '"';
     }
 }

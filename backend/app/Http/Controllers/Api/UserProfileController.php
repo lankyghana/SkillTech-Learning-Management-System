@@ -59,17 +59,25 @@ class UserProfileController extends Controller
 
     private function deleteAvatarIfStoredLocally(?string $avatarUrl): void
     {
-        if (!$avatarUrl) return;
+        if (! $avatarUrl) {
+            return;
+        }
 
         // Expected format: https://host/storage/<path>
         $pos = strpos($avatarUrl, '/storage/');
-        if ($pos === false) return;
+        if ($pos === false) {
+            return;
+        }
 
         $relative = substr($avatarUrl, $pos + strlen('/storage/'));
-        if (!$relative) return;
+        if (! $relative) {
+            return;
+        }
 
         // Only delete files in our avatars folder.
-        if (!str_starts_with($relative, 'avatars/')) return;
+        if (! str_starts_with($relative, 'avatars/')) {
+            return;
+        }
 
         try {
             Storage::disk('public')->delete($relative);

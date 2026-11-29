@@ -170,7 +170,7 @@ class AuthController extends Controller
         $adminEmails = User::adminEmailAllowlist();
         $adminExists = User::where('role', 'admin')->exists()
             || (! empty($adminEmails) && User::whereIn('email', $adminEmails)->exists());
-        
+
         return response()->json(['exists' => $adminExists]);
     }
 
@@ -181,7 +181,7 @@ class AuthController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Password reset link sent to your email'
+            'message' => 'Password reset link sent to your email',
         ]);
     }
 }

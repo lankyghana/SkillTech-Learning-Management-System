@@ -1,9 +1,9 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -17,6 +17,7 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
 
     if ($email === '') {
         $this->error('Admin email is required. Pass --email=... or set DEFAULT_ADMIN_EMAIL in .env');
+
         return 1;
     }
 
@@ -25,11 +26,13 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
 
     if ($isNew && $password === '') {
         $this->error('Admin password is required when creating a new admin. Pass --password=... or set DEFAULT_ADMIN_PASSWORD in .env');
+
         return 1;
     }
 
     if (! $isNew && ! $force) {
         $this->info('User already exists. Use --force to update role/status (and password if provided).');
+
         return 0;
     }
 
@@ -57,5 +60,6 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
     }
 
     $this->info('Admin bootstrapped: ' . $user->email);
+
     return 0;
 })->purpose('Create/update an admin user (for first-time production setup)');

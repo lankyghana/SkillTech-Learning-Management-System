@@ -68,7 +68,7 @@ class PaymentBalanceTest extends TestCase
         $course = $this->makePublishedCourse($instructor->id);
         $student = $this->makeStudentPending();
 
-        $payment1 = new Payment();
+        $payment1 = new Payment;
         $payment1->id = (string) Str::uuid();
         $payment1->student_id = $student->id;
         $payment1->course_id = (string) $course->id;
@@ -112,7 +112,7 @@ class PaymentBalanceTest extends TestCase
 
         Mail::assertQueued(EnrollmentConfirmed::class, 1);
 
-        $payment2 = new Payment();
+        $payment2 = new Payment;
         $payment2->id = (string) Str::uuid();
         $payment2->student_id = $student->id;
         $payment2->course_id = (string) $course->id;
