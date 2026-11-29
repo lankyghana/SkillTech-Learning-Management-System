@@ -16,6 +16,7 @@ class AdminUserSeeder extends Seeder
 
         if (! $email || ! $password) {
             $this->command?->warn('DEFAULT_ADMIN_EMAIL / DEFAULT_ADMIN_PASSWORD not set; skipping admin user seed.');
+
             return;
         }
 

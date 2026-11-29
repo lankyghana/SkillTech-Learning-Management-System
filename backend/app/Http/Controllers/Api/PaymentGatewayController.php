@@ -23,7 +23,7 @@ class PaymentGatewayController extends Controller
     public function show(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $public = GatewaySettings::paystackPublicKey();
@@ -42,7 +42,7 @@ class PaymentGatewayController extends Controller
     public function update(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([

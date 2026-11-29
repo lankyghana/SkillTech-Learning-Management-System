@@ -30,9 +30,10 @@ export const CertificateManagement = () => {
         const { data } = await apiClient.get<CertificateRow[]>('/api/admin/certificates')
         if (!mounted) return
         setItems(Array.isArray(data) ? data : [])
-      } catch (e: any) {
+      } catch (e) {
         if (!mounted) return
-        setError(e?.response?.data?.message || 'Failed to load certificates')
+        const apiError = e as { response?: { data?: { message?: string } } }
+        setError(apiError.response?.data?.message || 'Failed to load certificates')
         setItems([])
       } finally {
         if (mounted) setLoading(false)

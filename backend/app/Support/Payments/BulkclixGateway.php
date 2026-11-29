@@ -9,8 +9,7 @@ class BulkclixGateway implements PaymentGatewayContract
     public function __construct(
         private readonly string $baseUrl,
         private readonly string $apiKey,
-    ) {
-    }
+    ) {}
 
     public function initialize(array $payload): array
     {

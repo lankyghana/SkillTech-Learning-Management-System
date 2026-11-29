@@ -2,13 +2,6 @@
 
 namespace App\Providers;
 
-use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\ServiceProvider;
 use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -19,6 +12,13 @@ use App\Policies\EnrollmentPolicy;
 use App\Policies\SubmissionPolicy;
 use App\Support\EnrollmentAccess\InstallmentEligibilityContract;
 use App\Support\EnrollmentAccess\NoInstallmentRestrictions;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {

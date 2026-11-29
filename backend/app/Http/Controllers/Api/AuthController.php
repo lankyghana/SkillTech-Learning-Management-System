@@ -174,7 +174,7 @@ class AuthController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Password reset link sent to your email'
+            'message' => 'Password reset link sent to your email',
         ]);
     }
 }

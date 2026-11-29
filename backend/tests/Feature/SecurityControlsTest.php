@@ -106,7 +106,7 @@ class SecurityControlsTest extends TestCase
 
     public function test_payment_serialization_hides_sensitive_fields(): void
     {
-        $payment = new Payment();
+        $payment = new Payment;
         $payment->paystack_response = ['secret' => 'hidden'];
         $payment->verify_token_hash = hash('sha256', 'hidden');
         $payment->payment_url = 'https://pay.example/session';

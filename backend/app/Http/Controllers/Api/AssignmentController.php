@@ -52,7 +52,7 @@ class AssignmentController extends Controller
                 ->where('instructor_id', $request->user()->id)
                 ->exists();
             if (! $ownsCourse) {
-                throw new \Illuminate\Auth\Access\AuthorizationException();
+                throw new \Illuminate\Auth\Access\AuthorizationException;
             }
         }
 
@@ -103,7 +103,7 @@ class AssignmentController extends Controller
                 ->where('instructor_id', $request->user()->id)
                 ->exists();
             if (! $ownsCourse) {
-                throw new \Illuminate\Auth\Access\AuthorizationException();
+                throw new \Illuminate\Auth\Access\AuthorizationException;
             }
         }
 

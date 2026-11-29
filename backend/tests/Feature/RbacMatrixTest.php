@@ -70,12 +70,13 @@ class RbacMatrixTest extends TestCase
                 continue;
             }
 
-            $key = $route->methods()[0].' '.$uri;
+            $key = $route->methods()[0] . ' ' . $uri;
             $middleware = $route->gatherMiddleware();
 
             if (in_array($key, $publicRoutes, true)) {
                 $this->assertNotContains('auth:sanctum', $middleware, "Public route [{$key}] must not require auth.");
                 $this->assertSame([], $this->permissionMiddleware($middleware), "Public route [{$key}] must not require a permission.");
+
                 continue;
             }
 
