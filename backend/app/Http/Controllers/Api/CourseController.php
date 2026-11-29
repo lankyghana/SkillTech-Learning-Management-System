@@ -8,6 +8,7 @@ use App\Support\Currency;
 use App\Support\UploadRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
 
@@ -285,21 +286,40 @@ class CourseController extends Controller
         return response()->json($course->fresh('instructor'));
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
-        $course = Course::findOrFail($id);
-
-        if ($course->instructor_id !== request()->user()->id && !request()->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if (! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Only administrators can delete courses.'], 403);
         }
 
-        if (! request()->user()->isAdmin() && ! $course->published) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        return DB::transaction(function () use ($id) {
+            $course = Course::query()->lockForUpdate()->findOrFail($id);
 
-        $course->delete();
+            // Deleting a course cascades to these tables, so any such record blocks it.
+            $records = [
+                'announcements' => DB::table('announcements')->where('course_id', $course->id)->count(),
+                'messages' => DB::table('messages')->where('course_id', $course->id)->count(),
+                'enrollments' => DB::table('enrollments')->where('course_id', $course->id)->count(),
+                'payments' => DB::table('payments')->where('course_id', $course->id)->count(),
+                'certificates' => DB::table('certificates')->where('course_id', $course->id)->count(),
+                'submissions' => DB::table('submissions')
+                    ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')
+                    ->where('assignments.course_id', $course->id)
+                    ->count(),
+            ];
 
-        return response()->json(['message' => 'Course deleted successfully']);
+            if (array_sum($records) > 0) {
+                return response()->json([
+                    'message' => 'This course has enrollment, payment, certificate, submission, announcement or message records and cannot be deleted. Archive it instead.',
+                    'code' => 'COURSE_HAS_RECORDS',
+                    'records' => $records,
+                ], 409);
+            }
+
+            $course->delete();
+
+            return response()->json(['message' => 'Course deleted successfully']);
+        });
     }
 
     /**
