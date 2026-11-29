@@ -4,6 +4,8 @@
 
 The Cohort Enrollment Platform is built with a modern architecture using React on the frontend and Laravel as the backend API.
 
+Architectural decisions are recorded in [`ARCHITECTURE_REVIEW.md`](./ARCHITECTURE_REVIEW.md). That document is authoritative where this overview and the implemented configuration disagree during the transition to the agreed build and deployment model.
+
 ## System Architecture
 
 ```
@@ -48,12 +50,14 @@ The Cohort Enrollment Platform is built with a modern architecture using React o
 
 ### Frontend
 
+The root toolchain is the single frontend toolchain. The backend Vite/Tailwind package is retired for the application SPA (ADR-002).
+
 - **React 18** - UI library
-- **TypeScript** - Type safety
-- **Vite** - Build tool and dev server
+- **TypeScript** - Type safety with strict checking
+- **Vite 5** - Canonical build tool and dev server
 - **React Router v6** - Client-side routing
 - **Zustand** - Lightweight state management
-- **Tailwind CSS** - Utility-first CSS framework
+- **Tailwind CSS 3** - Utility-first CSS framework via PostCSS
 - **React Hook Form** - Form handling and validation
 - **Recharts** - Data visualization for dashboards
 - **jsPDF** - PDF generation for certificates
@@ -223,18 +227,23 @@ try {
 
 ## Deployment Architecture
 
-### Frontend Deployment (Vercel)
+### Single-origin application (ADR-003)
 
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Node Version:** 18+
-- **Environment Variables:** Set in Vercel dashboard
+Laravel serves the SPA shell, hashed assets under `/app/`, and `/api/*` from the same origin. cPanel/shared hosting is the current concrete target; any other host must preserve this origin and asset contract.
+
+- **Canonical build command:** `npm run build` from the repository root.
+- **Generated output:** `backend/public/app` with base path `/app/`.
+- **Build output in Git:** No. The output is a CI-generated deployment artifact (ADR-004).
+- **SPA fallback:** Laravel route catch-all excludes `api`, `storage`, and static asset paths.
+- **Environment variables:** Supplied by the host or CI; the frontend reads `VITE_*` values from `backend/.env` during the build.
+
+The standalone Vercel/static deployment and `dist` output directory are retired. See [`ARCHITECTURE_REVIEW.md`](./ARCHITECTURE_REVIEW.md) for rationale and transition consequences.
 
 ### Backend (Laravel)
 
-- Deployed to a server (e.g., DigitalOcean, AWS) with a web server (Nginx, Apache).
-- Managed via Forge, Envoyer, or manually.
-- Database hosted on the same server or a managed service.
+- Deploy the Laravel application with a web server (Nginx or Apache).
+- Run migrations and queue workers as part of the release process.
+- Use a managed database or a database hosted with the application server.
 
 ## Performance Optimizations
 
