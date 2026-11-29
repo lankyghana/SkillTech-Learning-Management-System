@@ -29,10 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'active.enrollment' => \App\Http\Middleware\EnsureActiveEnrollment::class,
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'permission' => \App\Http\Middleware\PermissionMiddleware::class,
-            'course.started' => \App\Http\Middleware\EnsureCourseHasStarted::class,
-            'session.course.started' => \App\Http\Middleware\EnsureSessionCourseHasStarted::class,
-            'course.balance' => \App\Http\Middleware\EnsureEnrollmentBalanceCleared::class,
-            'session.course.balance' => \App\Http\Middleware\EnsureSessionEnrollmentBalanceCleared::class,
+            'enrollment.content.access' => \App\Http\Middleware\EnsureEnrollmentContentAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
