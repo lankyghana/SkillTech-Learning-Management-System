@@ -23,7 +23,7 @@ class WebhookController extends Controller
         $signature = $request->header('x-paystack-signature');
         $payload = $request->getContent();
 
-        if (!$signature || $signature !== hash_hmac('sha512', $payload, $secretKey)) {
+        if (!$signature || ! hash_equals(hash_hmac('sha512', $payload, $secretKey), $signature)) {
             Log::warning('Invalid Paystack webhook signature.', ['ip' => $request->ip()]);
             return response()->json(['message' => 'Invalid signature'], 401);
         }

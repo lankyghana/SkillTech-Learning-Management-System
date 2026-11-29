@@ -25,10 +25,10 @@ use App\Http\Controllers\Api\UserProfileController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
 Route::get('/admin/check', [AuthController::class, 'checkAdmin']);
-Route::post('/password/reset-request', [AuthController::class, 'requestPasswordReset']);
+Route::post('/password/reset-request', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:auth');
 
 // Public course listing
 Route::get('/courses', [CourseController::class, 'index']);
@@ -41,9 +41,9 @@ Route::get('/platform-settings', [PlatformSettingsController::class, 'show']);
 
 // Onboarding payments
 Route::post('/enrollment/quote', [EnrollmentPricingController::class, 'quote']);
-Route::post('/payments/initiate', [PaymentController::class, 'initiate']);
-Route::post('/payments/verify', [PaymentController::class, 'verify']);
-Route::post('/webhooks/paystack', [WebhookController::class, 'paystack']);
+Route::post('/payments/initiate', [PaymentController::class, 'initiate'])->middleware('throttle:payments');
+Route::post('/payments/verify', [PaymentController::class, 'verify'])->middleware('throttle:payments');
+Route::post('/webhooks/paystack', [WebhookController::class, 'paystack'])->middleware('throttle:webhooks');
 
 // Protected routes
 Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {

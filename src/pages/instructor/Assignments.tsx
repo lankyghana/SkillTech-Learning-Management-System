@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { assignmentsService } from '@/services/assignments'
 import { Link } from 'react-router-dom'
-import DOMPurify from 'dompurify'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import type { Assignment } from '@/types'
@@ -57,10 +56,7 @@ export default function InstructorAssignments() {
                 <div>
                   <h3 className="text-lg font-medium">{a.title}</h3>
                   {a.instructions && (
-                    <div
-                      className="text-sm text-text-light mt-2 prose max-w-none"
-                      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(a.instructions) }}
-                    />
+                    <p className="text-sm text-text-light mt-2 whitespace-pre-wrap">{a.instructions}</p>
                   )}
                 </div>
                 <div className="text-sm text-text-light whitespace-nowrap">

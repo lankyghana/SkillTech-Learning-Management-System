@@ -101,7 +101,7 @@ enrollments (1) ──< (many) certificates
 
 ## Security Architecture
 
-Access control is defined by the role and permission matrix in [`RBAC.md`](./RBAC.md), with named Laravel middleware protecting API routes and policies enforcing resource ownership.
+Access control is defined by the role and permission matrix in [`RBAC.md`](./RBAC.md), with named Laravel middleware protecting API routes and policies enforcing resource ownership. The implemented security controls are recorded in [`SECURITY_CONTROLS.md`](./SECURITY_CONTROLS.md).
 
 ### Authentication Flow
 

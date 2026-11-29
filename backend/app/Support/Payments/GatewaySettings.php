@@ -14,53 +14,33 @@ class GatewaySettings
 
     public static function activeGateway(): string
     {
-        $fromDb = Setting::getValue(self::KEY_ACTIVE_GATEWAY);
-        $fromDb = is_string($fromDb) ? trim($fromDb) : '';
-
-        if ($fromDb !== '') {
-            return $fromDb;
-        }
-
-        return (string) env('PAYMENT_GATEWAY', 'paystack');
+        return self::value(self::KEY_ACTIVE_GATEWAY, 'payments.gateway');
     }
 
     public static function paystackPublicKey(): string
     {
-        $fromDb = Setting::getValue(self::KEY_PAYSTACK_PUBLIC);
-        if (is_string($fromDb) && trim($fromDb) !== '') {
-            return trim($fromDb);
-        }
-
-        return (string) env('PAYSTACK_PUBLIC_KEY', '');
+        return self::value(self::KEY_PAYSTACK_PUBLIC, 'payments.paystack.public_key');
     }
 
     public static function paystackSecretKey(): string
     {
-        $fromDb = Setting::getValue(self::KEY_PAYSTACK_SECRET);
-        if (is_string($fromDb) && trim($fromDb) !== '') {
-            return trim($fromDb);
-        }
-
-        return (string) env('PAYSTACK_SECRET_KEY', '');
+        return self::value(self::KEY_PAYSTACK_SECRET, 'payments.paystack.secret_key');
     }
 
     public static function bulkclixBaseUrl(): string
     {
-        $fromDb = Setting::getValue(self::KEY_BULKCLIX_BASE_URL);
-        if (is_string($fromDb) && trim($fromDb) !== '') {
-            return trim($fromDb);
-        }
-
-        return (string) env('BULKCLIX_BASE_URL', 'https://api.bulkclix.com');
+        return self::value(self::KEY_BULKCLIX_BASE_URL, 'payments.bulkclix.base_url');
     }
 
     public static function bulkclixApiKey(): string
     {
-        $fromDb = Setting::getValue(self::KEY_BULKCLIX_API_KEY);
-        if (is_string($fromDb) && trim($fromDb) !== '') {
-            return trim($fromDb);
-        }
+        return self::value(self::KEY_BULKCLIX_API_KEY, 'payments.bulkclix.api_key');
+    }
 
-        return (string) env('BULKCLIX_API_KEY', '');
+    private static function value(string $setting, string $configKey): string
+    {
+        $saved = trim((string) Setting::getValue($setting));
+
+        return $saved !== '' ? $saved : trim((string) config($configKey));
     }
 }
