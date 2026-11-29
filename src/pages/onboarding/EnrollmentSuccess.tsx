@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/store/authStore'
 import type { User as AppUser } from '@/types'
+import axios from 'axios'
 
 export const EnrollmentSuccess = () => {
   const navigate = useNavigate()
@@ -12,10 +13,20 @@ export const EnrollmentSuccess = () => {
   const reference = params.get('reference')
   const state = params.get('state')
 
-  const { token: existingToken, enrollmentIntentId, setToken, setUser, setEnrollmentIntentId } = useAuthStore()
+  const { token: existingToken, enrollmentIntentId, setToken, setUser, setEnrollmentIntentId, signOut } = useAuthStore()
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [otherAccount, setOtherAccount] = useState(false)
+
+  // The payment belongs to someone else than the account signed in here.
+  const signOutAndConfirm = async () => {
+    setLoading(true)
+    await signOut()
+    // Signing out forgets the enrollment, which this confirmation may still need.
+    setEnrollmentIntentId(enrollmentIntentId)
+    window.location.reload()
+  }
 
   useEffect(() => {
     const run = async () => {
@@ -63,6 +74,11 @@ export const EnrollmentSuccess = () => {
           }
         }
       } catch (err) {
+        if (axios.isAxiosError(err) && (err.response?.data as { code?: unknown } | undefined)?.code === 'ACCOUNT_MISMATCH') {
+          setOtherAccount(true)
+          setError('This payment belongs to a different account from the one signed in here.')
+          return
+        }
         const msg = err instanceof Error ? err.message : String(err)
         setError(msg || 'Payment verification failed')
       } finally {
@@ -93,9 +109,15 @@ export const EnrollmentSuccess = () => {
           <Button variant="outline" onClick={() => navigate('/select-course')} disabled={loading}>
             Back
           </Button>
-          <Button onClick={() => window.location.reload()} disabled={loading || !reference}>
-            Retry
-          </Button>
+          {otherAccount ? (
+            <Button onClick={signOutAndConfirm} disabled={loading}>
+              Sign out and confirm payment
+            </Button>
+          ) : (
+            <Button onClick={() => window.location.reload()} disabled={loading || !reference}>
+              Retry
+            </Button>
+          )}
         </div>
       </Card>
     </div>
