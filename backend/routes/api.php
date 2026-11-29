@@ -66,6 +66,9 @@ Route::withoutMiddleware('throttle:api')->middleware('throttle:downloads')->grou
     Route::get('/course-files/{courseId}/{name}', [CourseFileController::class, 'show'])
         ->whereUuid('courseId')
         ->name('course-files.show');
+    Route::get('/submission-files/{fileId}/download', [SubmissionController::class, 'download'])
+        ->whereUuid('fileId')
+        ->name('submission-files.download');
 });
 
 // Ending a session is allowed whatever the state of the account.

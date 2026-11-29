@@ -16,6 +16,7 @@ class Assignment extends Model
         'course_id',
         'title',
         'instructions',
+        'attachment_url',
         'due_at',
         'created_by',
     ];

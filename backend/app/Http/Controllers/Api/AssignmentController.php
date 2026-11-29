@@ -4,7 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
+use App\Models\Course;
+use App\Models\Submission;
+use App\Support\AssignmentFiles;
+use App\Support\Submissions;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class AssignmentController extends Controller
@@ -15,6 +21,17 @@ class AssignmentController extends Controller
     public function index(Request $request)
     {
         $query = Assignment::with(['creator:id,name,email', 'course:id,title']);
+
+        // Instructors see their own courses' assignments, plus their own ones that have no course.
+        $user = $request->user();
+        if (! $user->isAdmin()) {
+            $query->where(function ($visible) use ($user) {
+                $visible->whereIn('course_id', Course::query()->where('instructor_id', $user->id)->select('id'))
+                    ->orWhere(function ($own) use ($user) {
+                        $own->whereNull('course_id')->where('created_by', $user->id);
+                    });
+            });
+        }
 
         // Filter by mine_only for instructors
         if ($request->has('mine_only') && $request->mine_only) {
@@ -27,6 +44,7 @@ class AssignmentController extends Controller
         }
 
         $assignments = $query->latest()->get();
+        AssignmentFiles::present($assignments, $user);
 
         return response()->json($assignments);
     }
@@ -46,26 +64,35 @@ class AssignmentController extends Controller
             'instructions' => 'nullable|string',
             'due_at' => 'nullable|date',
             'course_id' => 'nullable|uuid|exists:courses,id',
+            'attachment_url' => 'nullable|string|max:2000',
         ]);
+
+        if (! $this->mayUseCourse($request, $validated['course_id'] ?? null)) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
 
         $assignment = Assignment::create([
             'id' => Str::uuid(),
             'created_by' => $request->user()->id,
-            ...$validated,
+            ...AssignmentFiles::prepare($validated, null, $request->user()),
         ]);
 
-        return response()->json($assignment->load(['creator', 'course']), 201);
+        return $this->respond($assignment->load(['creator', 'course']), $request, 201);
     }
 
     /**
      * Display the specified assignment.
      */
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
         $assignment = Assignment::with(['creator:id,name,email', 'course:id,title'])
             ->findOrFail($id);
 
-        return response()->json($assignment);
+        if ($request->user()->cannot('view', $assignment)) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        return $this->respond($assignment, $request);
     }
 
     /**
@@ -75,13 +102,8 @@ class AssignmentController extends Controller
     {
         $assignment = Assignment::findOrFail($id);
 
-        // Only instructors or admins can update assignments.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
-
-        // Only creator or admin can update
-        if ($assignment->created_by !== $request->user()->id && !$request->user()->isAdmin()) {
+        // Admins, or the creator while still teaching the course.
+        if ($request->user()->cannot('update', $assignment)) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
@@ -90,11 +112,17 @@ class AssignmentController extends Controller
             'instructions' => 'nullable|string',
             'due_at' => 'nullable|date',
             'course_id' => 'nullable|uuid|exists:courses,id',
+            'attachment_url' => 'nullable|string|max:2000',
         ]);
 
-        $assignment->update($validated);
+        // An assignment can only be moved into a course the user teaches.
+        if (! $this->mayUseCourse($request, $validated['course_id'] ?? null)) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
 
-        return response()->json($assignment->fresh(['creator', 'course']));
+        $assignment->update(AssignmentFiles::prepare($validated, $assignment, $request->user()));
+
+        return $this->respond($assignment->fresh(['creator', 'course']), $request);
     }
 
     /**
@@ -104,38 +132,77 @@ class AssignmentController extends Controller
     {
         $assignment = Assignment::findOrFail($id);
 
-        // Only instructors or admins can delete assignments.
-        if (!$request->user()->isInstructor() && !$request->user()->isAdmin()) {
+        // Admins, or the creator while still teaching the course.
+        if ($request->user()->cannot('delete', $assignment)) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
-        // Only creator or admin can delete
-        if ($assignment->created_by !== $request->user()->id && !$request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        return DB::transaction(function () use ($assignment) {
+            // Holds the row so no submission can arrive between the check and the delete.
+            $locked = Assignment::query()->lockForUpdate()->findOrFail($assignment->id);
 
-        $assignment->delete();
+            // Deleting an assignment cascades to submissions, and from them to grades and files.
+            $submissionIds = $locked->submissions()->select('id');
+            $records = [
+                'submissions' => $locked->submissions()->count(),
+                'grades' => DB::table('grades')->whereIn('submission_id', $submissionIds)->count(),
+                'files' => DB::table('submission_files')->whereIn('submission_id', $submissionIds)->count(),
+            ];
 
-        return response()->json(['message' => 'Assignment deleted successfully']);
+            if ($records['submissions'] > 0) {
+                return response()->json([
+                    'message' => 'This assignment cannot be deleted because students have submitted work for it. The submissions, grades and feedback have been kept.',
+                    'code' => 'ASSIGNMENT_HAS_SUBMISSIONS',
+                    'records' => $records,
+                ], 409);
+            }
+
+            $locked->delete();
+
+            return response()->json(['message' => 'Assignment deleted successfully']);
+        });
     }
 
     /**
      * Get all submissions for a specific assignment.
      */
-    public function submissions(string $id)
+    public function submissions(Request $request, string $id)
     {
         $assignment = Assignment::findOrFail($id);
 
-        // Only instructors or admins can view submissions.
-        if (!request()->user()->isInstructor() && !request()->user()->isAdmin()) {
+        // Admins, or the instructor of the assignment's course.
+        if ($request->user()->cannot('view', $assignment)) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
         $submissions = $assignment->submissions()
             ->with(['user:id,name,email', 'grade'])
             ->latest('submitted_at')
-            ->get();
+            ->get()
+            ->each(function (Submission $submission) use ($request) {
+                Submissions::withFileLinks($submission, $request->user());
+
+                // True when the work was resubmitted after it was graded.
+                $grade = $submission->grade;
+                $submission->setAttribute(
+                    'grade_outdated',
+                    $grade !== null && $submission->submitted_at?->gt($grade->updated_at) === true,
+                );
+            });
 
         return response()->json($submissions);
+    }
+
+    private function respond(Assignment $assignment, Request $request, int $status = 200): JsonResponse
+    {
+        AssignmentFiles::present([$assignment], $request->user());
+
+        return response()->json($assignment, $status);
+    }
+
+    private function mayUseCourse(Request $request, ?string $courseId): bool
+    {
+        return $courseId === null
+            || $request->user()->can('teach', Course::findOrFail($courseId));
     }
 }

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Submission extends Model
@@ -36,5 +37,11 @@ class Submission extends Model
     public function grade(): HasOne
     {
         return $this->hasOne(Grade::class);
+    }
+
+    /** Serialised as `submission_files`, the name the frontend types use. */
+    public function submissionFiles(): HasMany
+    {
+        return $this->hasMany(SubmissionFile::class)->latest();
     }
 }
