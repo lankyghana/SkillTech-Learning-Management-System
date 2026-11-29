@@ -7,7 +7,7 @@ This guide covers deploying the Cohort Enrollment Platform to production.
 - Completed development setup
 - Production Laravel backend
 - Production Paystack account
-- Vercel account (or alternative hosting)
+- cPanel hosting account
 - Domain name (optional but recommended)
 
 ## Pre-Deployment Checklist
@@ -42,45 +42,34 @@ This guide covers deploying the Cohort Enrollment Platform to production.
 3. Configure webhook URL in your Paystack dashboard to point to your Laravel backend's webhook route (e.g., `https://your-api.com/api/paystack/webhook`).
 4. Test webhook integration.
 
-## Step 3: Deploy to Vercel
+## Step 3: Release to cPanel
 
-### 3.1 Connect Repository
+Production runs on cPanel. cPanel does not pull from GitHub by itself, and no GitHub workflow deploys the application, so merging into `main` does not change the live site. Releases are made by hand.
 
-1. Push code to GitHub/GitLab/Bitbucket
-2. Go to [Vercel Dashboard](https://vercel.com)
-3. Click "New Project"
-4. Import your repository
+### 3.1 Build the Frontend
 
-### 3.2 Configure Build Settings
+The server does not build the frontend. It serves the build committed in `backend/public/app`. After a frontend change:
 
-- **Framework Preset:** Vite
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Install Command:** `npm install`
+1. Set the `VITE_*` values in `backend/.env`. The build reads them from there.
+2. Run `npm run build` from the repository root. This replaces the contents of `backend/public/app`.
+3. Check the built site, then commit `backend/public/app`.
 
-### 3.3 Set Environment Variables
+### 3.2 Update the Server
 
-Add the following in Vercel dashboard:
+1. Back up the database.
+2. Copy the new code to the server.
+3. In `backend`, run `composer install --no-dev --optimize-autoloader`.
+4. Run `php artisan migrate --force`.
+5. Rebuild the caches: `php artisan config:cache`, `php artisan route:cache` and `php artisan view:cache`.
+6. Publish the frontend. The tasks in `.cpanel.yml` copy `backend/public/app` to `/home/skilltec/public_html/app`. They do nothing else.
 
-```env
-VITE_API_BASE_URL=https://your-laravel-api-domain.com
-VITE_APP_URL=https://yourdomain.com
-VITE_APP_NAME=Cohort Enrollment Platform
-NODE_ENV=production
-```
+The repository does not record how the code is copied to the server (step 2). Add it here.
 
-### 3.4 Deploy
+## Step 4: Configure the Domain
 
-1. Click "Deploy"
-2. Wait for build to complete
-3. Verify deployment at the provided URL
-
-## Step 4: Configure Custom Domain (Optional)
-
-1. In Vercel dashboard, go to **Settings** → **Domains**
-2. Add your custom domain
-3. Configure DNS records as instructed
-4. Wait for SSL certificate provisioning (automatic)
+1. Add the domain in cPanel.
+2. Point its DNS records to the hosting account.
+3. Enable an SSL certificate for it.
 
 ## Step 5: Set Up Monitoring
 
@@ -139,27 +128,11 @@ NODE_ENV=production
 - [ ] CORS configured correctly
 - [ ] Rate limiting on API
 
-## Step 7: Set Up CI/CD
+## Step 7: Continuous Integration
 
-The project includes GitHub Actions workflows:
+The GitHub Actions workflow `ci.yml` runs on pushes and pull requests to `main` and `develop`. It lints, type checks and builds the frontend, and runs the backend style check and tests.
 
-- **CI Workflow** (`ci.yml`) - Runs on every PR
-- **Deploy Workflow** (`deploy.yml`) - Deploys on merge to main
-
-### Configure GitHub Secrets
-
-Add the following secrets in GitHub repository settings for your backend repository:
-
-- `DB_CONNECTION`, `DB_HOST`, etc.
-- `PAYSTACK_SECRET_KEY`
-- `SANCTUM_STATEFUL_DOMAINS`
-
-For the frontend repository:
-- `VITE_API_BASE_URL`
-- `VITE_APP_URL`
-- `VERCEL_TOKEN`
-- `VERCEL_ORG_ID`
-- `VERCEL_PROJECT_ID`
+No workflow deploys the application. The frontend build job reads an optional `VITE_API_URL` repository secret.
 
 ## Environment-Specific Configuration
 
@@ -186,12 +159,11 @@ NODE_ENV=production
 
 ## Rollback Procedure
 
-If deployment fails:
+If a release fails:
 
-1. Go to Vercel dashboard
-2. Navigate to **Deployments**
-3. Find the last working deployment
-4. Click "..." → "Promote to Production"
+1. Copy the last working release back to the server.
+2. Repeat the dependency, cache and frontend steps in [3.2](#32-update-the-server).
+3. Migrations are not undone by restoring the code. If a migration has to be reverted, restore the database backup taken before the release. Data written after the backup will be lost.
 
 ## Backup Strategy
 
@@ -227,7 +199,7 @@ If deployment fails:
 
 ### Build Fails
 
-- Check build logs in Vercel
+- Check the output of `npm run build`
 - Verify all environment variables are set
 - Ensure dependencies are compatible
 
@@ -238,7 +210,6 @@ If deployment fails:
 
 ### Performance Issues
 
-- Review Vercel analytics
 - Check database query performance
 - Optimize images and assets
 - Enable caching where appropriate
@@ -246,7 +217,7 @@ If deployment fails:
 ## Support
 
 For deployment issues:
-1. Check Vercel documentation
+1. Check the cPanel and Laravel documentation
 2. Review server and application logs
 3. Check project logs
 4. Contact support if needed
