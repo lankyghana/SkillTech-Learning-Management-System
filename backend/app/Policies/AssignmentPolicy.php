@@ -39,12 +39,12 @@ class AssignmentPolicy
     }
 
     /**
-     * Instructors change only assignments they created, in a course they still teach.
+     * Whoever may read an assignment may also change it: any administrator, or the course's
+     * current instructor. Without a course, that is the instructor who created it.
      */
     public function update(User $user, Assignment $assignment): bool
     {
-        return $user->isAdmin()
-            || ($this->view($user, $assignment) && $this->created($user, $assignment));
+        return $this->view($user, $assignment);
     }
 
     public function delete(User $user, Assignment $assignment): bool

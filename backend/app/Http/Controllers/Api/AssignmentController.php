@@ -102,7 +102,7 @@ class AssignmentController extends Controller
     {
         $assignment = Assignment::findOrFail($id);
 
-        // Admins, or the creator while still teaching the course.
+        // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('update', $assignment)) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
@@ -132,7 +132,7 @@ class AssignmentController extends Controller
     {
         $assignment = Assignment::findOrFail($id);
 
-        // Admins, or the creator while still teaching the course.
+        // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('delete', $assignment)) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }

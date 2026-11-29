@@ -105,7 +105,7 @@ See section 6. The instructor delete button and `AdminRegister.tsx` will misbeha
 | View assignment and submissions, grade | Teaches the assignment's course |
 | List | Only those courses' assignments |
 | Create, or move into a course | Teaches the target course |
-| Update, delete | Created it **and** still teaches the course |
+| Update, delete | Teaches the assignment's course (changed on 2026-11-29 by team decision; before, only its creator while still teaching the course) |
 | Assignment with no course | Creator only |
 
 ### Task 5: Manual restrictions (SEC-08, part of SEC-06)

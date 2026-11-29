@@ -81,7 +81,7 @@ class AssignmentDeletionTest extends TestCase
         $this->assertDatabaseCount('submissions', 1);
     }
 
-    public function test_the_creator_and_an_administrator_can_delete_an_assignment_without_submissions(): void
+    public function test_the_course_instructor_and_an_administrator_can_delete_an_assignment_without_submissions(): void
     {
         $second = $this->makeAssignment($this->assignment->course, $this->instructor);
 

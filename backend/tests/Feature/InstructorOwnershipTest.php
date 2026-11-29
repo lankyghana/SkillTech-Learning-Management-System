@@ -90,9 +90,22 @@ class InstructorOwnershipTest extends TestCase
         $this->withBearer($this->owner)->putJson("/api/assignments/{$id}", ['title' => 'x'])->assertForbidden();
         $this->withBearer($this->owner)->deleteJson("/api/assignments/{$id}")->assertForbidden();
 
-        // The new instructor can read and grade, but may not edit work someone else created.
+        // The new instructor takes over, including work someone else created.
         $this->withBearer($this->intruder)->getJson("/api/assignments/{$id}/submissions")->assertOk();
-        $this->withBearer($this->intruder)->putJson("/api/assignments/{$id}", ['title' => 'x'])->assertForbidden();
+        $this->withBearer($this->intruder)->putJson("/api/assignments/{$id}", ['title' => 'x'])->assertOk();
+    }
+
+    public function test_course_instructor_can_edit_and_delete_an_assignment_created_by_an_administrator(): void
+    {
+        $assignment = $this->makeAssignment($this->course, $this->makeUser('admin'));
+        $url = "/api/assignments/{$assignment->id}";
+
+        $this->withBearer($this->intruder)->putJson($url, ['title' => 'x'])->assertForbidden();
+        $this->withBearer($this->intruder)->deleteJson($url)->assertForbidden();
+
+        $this->withBearer($this->owner)->putJson($url, ['title' => 'Taken over'])->assertOk();
+        $this->withBearer($this->owner)->deleteJson($url)->assertOk();
+        $this->assertDatabaseMissing('assignments', ['id' => $assignment->id]);
     }
 
     public function test_assignment_without_a_course_is_private_to_its_creator(): void
