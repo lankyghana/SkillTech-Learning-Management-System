@@ -67,5 +67,5 @@ The following known issues were found during the issue #12 audit and must be tra
 
 - Run backend tests with `& "C:\xampp\php\php.exe" artisan test` from `backend`.
 - Run frontend checks with `npm run lint`, `npx tsc --noEmit` and `npm run test:run`.
-- `npm run lint` currently fails on the pre-existing `src/components/ui/Tabs.tsx` rule error for `jsx-a11y/no-redundant-roles` and reports three pre-existing warnings in `CourseForm.tsx`, `CertificateManagement.tsx` and `EnrollmentSuccess.tsx`.
-- `npm run test:run` currently has two pre-existing failures unrelated to issue #12: `LoginForm.test.tsx` ambiguous `/password/i` query and `LandingPage.test.tsx` missing `window.matchMedia` stub.
+- Run the backend style check with `composer lint` from `backend`.
+- The earlier lint error, lint warnings and two frontend test failures recorded here were fixed with the coding standards work (#93).
