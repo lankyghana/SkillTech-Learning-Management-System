@@ -40,7 +40,7 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin' || $this->isEnvAdmin();
+        return $this->role === 'admin';
     }
 
     /**

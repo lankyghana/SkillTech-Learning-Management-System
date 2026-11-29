@@ -101,14 +101,7 @@ enrollments (1) ──< (many) certificates
 
 ## Security Architecture
 
-Access control is handled by Laravel's middleware and policies.
-
-- **Users** can only view/update their own profile.
-- **Admins** have full access via policies.
-- **Instructors** can manage their own courses.
-- **Enrollments** are only visible to the student, instructor, and admins.
-- **Payments** are only visible to the student and admins.
-- **Resources** are only accessible to enrolled students.
+Access control is defined by the role and permission matrix in [`RBAC.md`](./RBAC.md), with named Laravel middleware protecting API routes and policies enforcing resource ownership.
 
 ### Authentication Flow
 
@@ -160,6 +153,14 @@ Access control is handled by Laravel's middleware and policies.
 - `/dashboard/courses/:id/resources` - Resources
 - `/dashboard/certificates` - Certificates
 - `/dashboard/profile` - Profile settings
+
+### Protected Routes (Instructor)
+- `/instructor` - Instructor dashboard
+- `/instructor/courses` - Own course management
+- `/instructor/courses/:id/curriculum` - Own course curriculum
+- `/instructor/assignments` - Assignments for taught courses
+
+These routes mirror the `portal.instructor` / `teaching.manage` permissions; instructor pages do not call administrative APIs.
 
 ### Protected Routes (Admin)
 - `/admin` - Admin dashboard

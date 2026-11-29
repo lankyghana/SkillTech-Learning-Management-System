@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -11,14 +12,17 @@ class CourseResourcesController extends Controller
     public function index(Request $request, string $courseId)
     {
         $user = $request->user();
+        $course = Course::query()->find($courseId);
 
-        $canAccess = $user->isAdmin() || $user->isInstructor() || DB::table('enrollments')
-            ->where('student_id', $user->id)
-            ->where('course_id', $courseId)
-            ->exists();
+        $canAccess = $course && ($user->isAdmin()
+            || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id)
+            || DB::table('enrollments')
+                ->where('student_id', $user->id)
+                ->where('course_id', $courseId)
+                ->exists());
 
         if (! $canAccess) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $resources = DB::table('resources')

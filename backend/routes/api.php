@@ -48,45 +48,60 @@ Route::post('/webhooks/paystack', [WebhookController::class, 'paystack']);
 // Protected routes
 Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     // Auth routes
-    Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/user', [AuthController::class, 'user']);
-    Route::post('/user/profile', [UserProfileController::class, 'update']);
+    Route::middleware('permission:account.self')->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/user', [AuthController::class, 'user']);
+        Route::post('/user/profile', [UserProfileController::class, 'update']);
+    });
 
-    Route::middleware(['role:student'])->group(function () {
+    Route::middleware(['permission:portal.student'])->group(function () {
         // Dashboards
         Route::get('/student/dashboard', StudentDashboardController::class);
+        Route::get('/enrollment-status/{courseId}', [EnrollmentController::class, 'status'])
+            ->middleware('permission:enrollment.read.self');
+        Route::get('/student/enrollments', [EnrollmentController::class, 'studentIndex'])
+            ->middleware('permission:enrollment.read.self');
+        Route::get('/student/payments', [PaymentController::class, 'studentIndex'])
+            ->middleware('permission:financial.read.self');
+        Route::get('/student/submissions/{id}', [SubmissionController::class, 'show'])
+            ->middleware('permission:submission.read.self');
 
         // Assignments (student access)
-        Route::get('/student/assignments', [StudentAssignmentController::class, 'index']);
-        Route::get('/student/assignments/{id}', [StudentAssignmentController::class, 'show']);
-        Route::post('/student/assignments/{assignmentId}/submissions', [SubmissionController::class, 'store']);
+        Route::get('/student/assignments', [StudentAssignmentController::class, 'index'])
+            ->middleware('permission:assignment.read.self');
+        Route::get('/student/assignments/{id}', [StudentAssignmentController::class, 'show'])
+            ->middleware('permission:assignment.read.self');
+        Route::post('/student/assignments/{assignmentId}/submissions', [SubmissionController::class, 'store'])
+            ->middleware('permission:submission.create.self');
 
         // Student courses
-        Route::get('/student/courses', [StudentCoursesController::class, 'index']);
-        Route::get('/student/courses/{courseId}/dashboard', [StudentCoursesController::class, 'dashboard'])->middleware('course.started:courseId');
+        Route::get('/student/courses', [StudentCoursesController::class, 'index'])
+            ->middleware('permission:course.content.read');
+        Route::get('/student/courses/{courseId}/dashboard', [StudentCoursesController::class, 'dashboard'])
+            ->middleware(['permission:course.content.read', 'course.started:courseId']);
 
         // Balance summary (for pay-balance screen)
-        Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary']);
+        Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary'])
+            ->middleware('permission:financial.read.self');
 
         // Course resources (student access)
         Route::get('/courses/{courseId}/resources', [CourseResourcesController::class, 'index'])
-            ->middleware('course.started:courseId')
-            ->middleware('course.balance:courseId');
+            ->middleware(['permission:course.content.read', 'course.started:courseId', 'course.balance:courseId']);
 
         // Course sessions (student access)
         Route::get('/courses/{courseId}/sessions', [CourseSessionsController::class, 'index'])
-            ->middleware('course.started:courseId')
-            ->middleware('course.balance:courseId');
+            ->middleware(['permission:course.content.read', 'course.started:courseId', 'course.balance:courseId']);
         Route::get('/sessions/{sessionId}', [SessionsController::class, 'show'])
-            ->middleware('session.course.started:sessionId')
-            ->middleware('session.course.balance:sessionId');
+            ->middleware(['permission:course.content.read', 'session.course.started:sessionId', 'session.course.balance:sessionId']);
 
         // Certificates
-        Route::get('/student/certificates', [CertificateController::class, 'studentIndex']);
-        Route::get('/student/certificates/{id}/pdf', [CertificateController::class, 'downloadStudent']);
+        Route::get('/student/certificates', [CertificateController::class, 'studentIndex'])
+            ->middleware('permission:certificate.read.self');
+        Route::get('/student/certificates/{id}/pdf', [CertificateController::class, 'downloadStudent'])
+            ->middleware('permission:certificate.read.self');
     });
 
-    Route::middleware(['role:instructor,admin'])->group(function () {
+    Route::middleware(['permission:teaching.manage'])->group(function () {
         // File uploads (images, attachments)
         Route::post('/uploads', [\App\Http\Controllers\Api\UploadController::class, 'store']);
 
@@ -107,7 +122,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/submissions/{id}/grade', [SubmissionController::class, 'grade']);
     });
 
-    Route::middleware(['role:admin'])->group(function () {
+    Route::middleware(['permission:admin.manage'])->group(function () {
         // Certificates
         Route::get('/admin/certificates', [CertificateController::class, 'adminIndex']);
         Route::post('/admin/certificates/issue', [CertificateController::class, 'issue']);
@@ -129,7 +144,6 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/admin/courses/{id}/curriculum', [CurriculumController::class, 'upsert']);
 
         // Enrollment routes (admin oversight)
-        Route::get('/enrollment-status/{courseId}', [EnrollmentController::class, 'status']);
         Route::apiResource('enrollments', EnrollmentController::class);
 
         // Payments (admin management)

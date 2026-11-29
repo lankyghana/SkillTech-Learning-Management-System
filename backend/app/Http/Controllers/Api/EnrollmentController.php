@@ -21,6 +21,24 @@ class EnrollmentController extends Controller
         return response()->json(['isEnrolled' => $isEnrolled]);
     }
 
+    public function studentIndex(Request $request)
+    {
+        $enrollments = DB::table('enrollments')
+            ->join('courses', 'courses.id', '=', 'enrollments.course_id')
+            ->where('enrollments.student_id', $request->user()->id)
+            ->orderByDesc('enrollments.enrolled_at')
+            ->get([
+                'enrollments.id',
+                'enrollments.course_id',
+                'courses.title as course_title',
+                'enrollments.enrolled_at',
+                'enrollments.payment_status',
+                'enrollments.amount_paid',
+            ]);
+
+        return response()->json($enrollments);
+    }
+
     /**
      * Display a listing of the resource.
      */

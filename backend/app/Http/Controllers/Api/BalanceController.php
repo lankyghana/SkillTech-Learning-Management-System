@@ -14,21 +14,27 @@ class BalanceController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            return response()->json(['message' => 'Unauthorized'], 401);
-        }
-
-        $course = Course::query()->find($courseId);
-        if (! $course) {
-            return response()->json(['message' => 'Course not found.'], 404);
+            throw new \Illuminate\Auth\AuthenticationException;
         }
 
         $enrollment = DB::table('enrollments')
             ->where('student_id', $user->id)
-            ->where('course_id', (string) $course->id)
+            ->where('course_id', $courseId)
             ->first(['total_price', 'amount_paid', 'balance_due', 'payment_deadline', 'access_locked']);
 
         if (! $enrollment) {
-            return response()->json(['message' => 'Enrollment not found.'], 404);
+            return response()->json([
+                'code' => 'NOT_FOUND',
+                'message' => 'Resource not found.',
+            ], 404);
+        }
+
+        $course = Course::query()->find($courseId);
+        if (! $course) {
+            return response()->json([
+                'code' => 'NOT_FOUND',
+                'message' => 'Resource not found.',
+            ], 404);
         }
 
         $defaultCurrency = Currency::platform();

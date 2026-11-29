@@ -72,7 +72,7 @@ class CourseController extends Controller
     public function adminIndex(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         return $this->index($request);
@@ -92,10 +92,7 @@ class CourseController extends Controller
 
     public function store(Request $request)
     {
-        // Only instructors or admins can create courses.
-        if (! $request->user()->isInstructor() && ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        \Illuminate\Support\Facades\Gate::authorize('create', Course::class);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -190,7 +187,7 @@ class CourseController extends Controller
     public function adminShow(Request $request, string $id)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $course = Course::with(['instructor:id,name,email,avatar_url,bio'])
@@ -202,13 +199,10 @@ class CourseController extends Controller
     public function update(Request $request, string $id)
     {
         $course = Course::findOrFail($id);
-
-        if ($course->instructor_id !== $request->user()->id && ! $request->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        \Illuminate\Support\Facades\Gate::authorize('update', $course);
 
         if (! $request->user()->isAdmin() && ! $course->published) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([
@@ -289,13 +283,10 @@ class CourseController extends Controller
     public function destroy(string $id)
     {
         $course = Course::findOrFail($id);
-
-        if ($course->instructor_id !== request()->user()->id && ! request()->user()->isAdmin()) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
+        \Illuminate\Support\Facades\Gate::authorize('delete', $course);
 
         if (! request()->user()->isAdmin() && ! $course->published) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $course->delete();

@@ -1,21 +1,15 @@
 import { Link, useLocation } from 'react-router-dom'
 import clsx from 'clsx'
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  Users, 
-  Calendar,
-  Award,
+import {
+  LayoutDashboard,
+  BookOpen,
   ClipboardList,
 } from 'lucide-react'
 
 const navItems = [
   { path: '/instructor', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/instructor/courses', label: 'Courses', icon: BookOpen },
-  { path: '/instructor/students', label: 'Students', icon: Users },
   { path: '/instructor/assignments', label: 'Assignments', icon: ClipboardList },
-  { path: '/instructor/schedule', label: 'Schedule', icon: Calendar },
-  { path: '/instructor/certificates', label: 'Certificates', icon: Award },
 ]
 
 export const InstructorSidebar = () => {

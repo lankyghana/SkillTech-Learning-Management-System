@@ -12,8 +12,8 @@ class AdminMetricsController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        if (! $user || (! $user->isAdmin() && (! method_exists($user, 'isInstructor') || ! $user->isInstructor()))) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if (! $user || ! $user->isAdmin()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $months = (int) $request->query('months', 6);

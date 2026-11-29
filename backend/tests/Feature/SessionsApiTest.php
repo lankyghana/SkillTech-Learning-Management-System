@@ -146,8 +146,8 @@ class SessionsApiTest extends TestCase
     public function test_sessions_do_not_leak_across_courses(): void
     {
         $instructor = $this->makeInstructor();
-        $courseA = $this->makePublishedCourse($instructor->id, 'Course A');
-        $courseB = $this->makePublishedCourse($instructor->id, 'Course B');
+        $courseA = $this->makePublishedCourse($instructor->id);
+        $courseB = $this->makePublishedCourse($instructor->id, 'Other Course');
         $student = $this->makeActiveStudent('noleak@example.com');
 
         DB::table('enrollments')->insert([
