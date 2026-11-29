@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Support\CourseAccess;
 use App\Support\Currency;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,9 @@ class BalanceController extends Controller
             'amount_paid' => (float) ($enrollment->amount_paid ?? 0),
             'balance_due' => (float) ($enrollment->balance_due ?? 0),
             'payment_deadline' => $enrollment->payment_deadline ? (string) $enrollment->payment_deadline : null,
-            'access_locked' => (bool) ($enrollment->access_locked ?? false),
+            // access_locked is the effective state (overdue or manual), matching the content middleware.
+            'access_locked' => CourseAccess::isOverdue($enrollment) || CourseAccess::isManuallyRestricted($enrollment),
+            'manually_restricted' => CourseAccess::isManuallyRestricted($enrollment),
         ]);
     }
 }
