@@ -48,10 +48,12 @@ Route::post('/payments/initiate', [PaymentController::class, 'initiate']);
 Route::post('/payments/verify', [PaymentController::class, 'verify']);
 Route::post('/webhooks/paystack', [WebhookController::class, 'paystack']);
 
+// Ending a session is allowed whatever the state of the account.
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
+
 // Protected routes
 Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     // Auth routes
-    Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/user/profile', [UserProfileController::class, 'update']);
 
