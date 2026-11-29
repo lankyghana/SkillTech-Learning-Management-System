@@ -22,13 +22,21 @@ git checkout -b feat/my-feature
 
 2. Make small, focused changes with clear commit messages (see commit conventions below).
 3. Run tests and linters locally. Ensure `npm run build` succeeds.
-4. Open a pull request against `main` with a clear description and testing notes.
+4. Open a pull request against `main` using [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md), with a clear description, testing notes and the applicable [code review checklist](./docs/CODE_REVIEW.md) completed.
 
 ### Branching & workflow
 
 - Work off `main` and open feature branches named `feat/`, `fix/`, `chore/`, or `docs/`.
 - Rebase or merge `main` before opening a PR to keep changes small and reviewable.
 - PRs should include screenshots or steps to reproduce for UI changes.
+
+### Review and approval
+
+- The substantive review standard is [`docs/CODE_REVIEW.md`](./docs/CODE_REVIEW.md); the pull request mechanism and merge sequencing are tracked in issue #23.
+- Member 3 (Quality & Debt Lead) is the primary reviewer. Member 2 (Configuration Manager) is the named backup so review does not block on one person.
+- Add the `qd-required` label for authentication, permissions, payments, enrollment restrictions, sensitive migrations and deployment/security configuration. Those changes require the Quality & Debt review recorded in `docs/CODE_REVIEW.md`.
+- Reviewers acknowledge requests within one business day and provide initial feedback within two business days. Authors respond to blocking feedback within one business day; unresolved reviews escalate to the Configuration Manager after two business days.
+- A PR may be approved only when blocking comments are resolved, relevant tests and linters pass, documentation is updated and the required review is recorded.
 
 ### Commit message conventions
 

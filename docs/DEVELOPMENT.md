@@ -323,8 +323,8 @@ test: add tests for enrollment service
 2. Make changes and commit
 3. Push to remote
 4. Create PR with description
-5. Request review
-6. Address feedback
+5. Request review using [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md)
+6. Address feedback using the authoritative [code review standard](./CODE_REVIEW.md)
 7. Merge after approval
 
 ## Performance Best Practices
@@ -346,15 +346,7 @@ test: add tests for enrollment service
 
 ## Code Review Checklist
 
-- [ ] Code follows style guidelines
-- [ ] TypeScript types are correct
-- [ ] Error handling is implemented
-- [ ] Loading states are handled
-- [ ] Accessibility considerations
-- [ ] No console.logs in production code
-- [ ] Environment variables are used correctly
-- [ ] Laravel policies are respected
-- [ ] Tests pass (if applicable)
+The authoritative checklist, reviewer roles, mandatory Quality & Debt Lead cases, backup reviewer and turnaround expectations are maintained in [`CODE_REVIEW.md`](./CODE_REVIEW.md). Pull requests must complete [`.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md), which references that checklist.
 
 ## Resources
 
