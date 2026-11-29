@@ -14,8 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(\App\Http\Middleware\EnsureHttps::class);
+        // Configuration is not loaded yet when this runs, so config() cannot be used here.
+        // The trusted addresses are read per request from config/trustedproxy.php.
         $middleware->trustProxies(
-            at: config('security.trusted_proxies') ?: null,
             headers: Request::HEADER_X_FORWARDED_FOR
                 | Request::HEADER_X_FORWARDED_HOST
                 | Request::HEADER_X_FORWARDED_PORT
