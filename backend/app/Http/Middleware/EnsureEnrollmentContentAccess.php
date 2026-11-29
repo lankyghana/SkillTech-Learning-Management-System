@@ -11,9 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class EnsureEnrollmentContentAccess
 {
-    public function __construct(private readonly EnrollmentAccessService $access)
-    {
-    }
+    public function __construct(private readonly EnrollmentAccessService $access) {}
 
     public function handle(Request $request, Closure $next, string $scope = 'course', string $param = 'courseId'): Response
     {

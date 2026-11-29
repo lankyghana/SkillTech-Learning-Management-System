@@ -11,9 +11,7 @@ use Illuminate\Support\Facades\Gate;
 
 final class EnrollmentAccessService
 {
-    public function __construct(private readonly InstallmentEligibilityContract $installmentEligibility)
-    {
-    }
+    public function __construct(private readonly InstallmentEligibilityContract $installmentEligibility) {}
 
     public function decisionFor(?Authenticatable $user, Course $course): EnrollmentAccessDecision
     {

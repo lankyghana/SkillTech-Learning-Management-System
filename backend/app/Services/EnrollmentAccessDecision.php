@@ -8,8 +8,7 @@ final class EnrollmentAccessDecision
         public readonly bool $allowed,
         public readonly int $status,
         public readonly array $payload,
-    ) {
-    }
+    ) {}
 
     public static function allow(): self
     {

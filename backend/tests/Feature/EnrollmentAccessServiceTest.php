@@ -140,7 +140,8 @@ class EnrollmentAccessServiceTest extends TestCase
         $course = $this->makeCourse($instructor->id);
         $this->enroll($student, $course);
 
-        $this->app->bind(InstallmentEligibilityContract::class, static fn () => new class implements InstallmentEligibilityContract {
+        $this->app->bind(InstallmentEligibilityContract::class, static fn () => new class implements InstallmentEligibilityContract
+        {
             public function blockingPayload(Enrollment $enrollment, Course $course): ?array
             {
                 return ['installment_id' => 'installment-1'];
