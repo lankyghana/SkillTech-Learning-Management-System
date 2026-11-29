@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { api } from '@/lib/api'
 import { formatCurrency } from '@/utils/format'
+import { isSafeInternalPath, isValidUrl } from '@/utils/validation'
 import axios from 'axios'
 
 type BalanceSummary = {
@@ -43,8 +44,7 @@ export const PayBalance = () => {
   const nextPath = useMemo(() => {
     const raw = sessionStorage.getItem('balance_next')
     if (!raw) return null
-    if (!raw.startsWith('/')) return null
-    return raw
+    return isSafeInternalPath(raw) ? raw : null
   }, [])
 
   useEffect(() => {
@@ -103,7 +103,7 @@ export const PayBalance = () => {
       })
 
       const url = resp.data.authorization_url || resp.data.payment_url
-      if (!url) throw new Error('Payment URL was not returned')
+      if (!url || !isValidUrl(url)) throw new Error('Payment URL was not returned')
 
       window.location.href = url
     } catch (err) {
@@ -128,7 +128,7 @@ export const PayBalance = () => {
 
           setPendingPaymentMessage(message)
 
-          if (typeof url === 'string' && url.trim()) {
+          if (typeof url === 'string' && isValidUrl(url)) {
             setPendingPaymentUrl(url)
             window.setTimeout(() => {
               window.location.href = url
