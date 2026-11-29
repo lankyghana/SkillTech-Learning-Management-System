@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class Setting extends Model
 {
@@ -32,6 +33,23 @@ class Setting extends Model
             ['value' => $value]
         );
 
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * Saves several settings together: all of them, or none if one cannot be written.
+     *
+     * @param  array<string, string>  $values
+     */
+    public static function setValues(array $values): void
+    {
+        DB::transaction(function () use ($values) {
+            foreach ($values as $key => $value) {
+                self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+            }
+        });
+
+        // Only now: forgetting earlier would let another request cache the old values again.
         Cache::forget(self::CACHE_KEY);
     }
 
