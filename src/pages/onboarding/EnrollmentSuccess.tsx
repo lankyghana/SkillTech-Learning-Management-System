@@ -12,7 +12,7 @@ export const EnrollmentSuccess = () => {
   const reference = params.get('reference')
   const state = params.get('state')
 
-  const { token: existingToken, enrollmentIntentId, setToken, setUser, setEnrollmentIntentId } = useAuthStore()
+  const { setToken, setUser, setEnrollmentIntentId } = useAuthStore()
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -23,6 +23,10 @@ export const EnrollmentSuccess = () => {
         setError('Missing payment reference.')
         return
       }
+
+      // Read these here rather than listing them as dependencies: this effect changes them,
+      // and running it again would verify the payment twice and lose the return page.
+      const { token: existingToken, enrollmentIntentId } = useAuthStore.getState()
 
       try {
         setLoading(true)
@@ -71,7 +75,7 @@ export const EnrollmentSuccess = () => {
     }
 
     run()
-  }, [existingToken, enrollmentIntentId, navigate, reference, state, setEnrollmentIntentId, setToken, setUser])
+  }, [navigate, reference, state, setEnrollmentIntentId, setToken, setUser])
 
   return (
     <div className="container-custom py-16">
