@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class Setting extends Model
 {
@@ -31,6 +32,17 @@ class Setting extends Model
             ['key' => $key],
             ['value' => $value]
         );
+
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    public static function setValues(array $values): void
+    {
+        DB::transaction(function () use ($values) {
+            foreach ($values as $key => $value) {
+                self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+            }
+        });
 
         Cache::forget(self::CACHE_KEY);
     }
