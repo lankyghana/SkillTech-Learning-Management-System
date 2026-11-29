@@ -21,7 +21,8 @@ This document records the controls implemented for issue #12 and the decisions t
 - `config/security.php` exposes `force_https`, driven by `FORCE_HTTPS` and defaulting to enabled in production.
 - `EnsureHttps` redirects HTTP requests to HTTPS when `force_https` is enabled.
 - `URL::forceScheme('https')` keeps generated URLs secure when HTTPS is enforced.
-- Proxy headers are restricted to the configured `TRUSTED_PROXIES` list.
+- Proxy headers are trusted only from the addresses or CIDR ranges in `TRUSTED_PROXIES`, read by `config/trustedproxy.php`. Entries that could trust any caller (`*`, `REMOTE_ADDR`, ranges wider than /8 for IPv4 or /16 for IPv6) are ignored.
+- Where a proxy or load balancer ends TLS in front of the application, `TRUSTED_PROXIES` must list it before HTTPS is forced. Otherwise every request looks like plain HTTP and is redirected again and again. Rate limits would also count all visitors as the proxy's one address.
 - Production should set `SESSION_SECURE_COOKIE=true`; the placeholder is in `backend/.env.example`.
 
 ## CORS
@@ -37,7 +38,7 @@ This document records the controls implemented for issue #12 and the decisions t
 - Payment gateway settings are stored in the `settings` table through transactional `Setting::setValues()` writes.
 - `GatewaySettings` reads saved values first and falls back to server-side environment/config values.
 - Gateway responses expose only `*_set` booleans plus the public key; secret keys are never returned.
-- Secret-key changes are checked against Paystack before being saved; failed writes do not partially apply.
+- Paystack keys are checked for their expected format, and changed keys must be both test keys or both live keys. They are not verified with Paystack. Failed writes do not partially apply.
 - No secret value is embedded in the current client bundle. A historical public test key committed via `VITE_PAYSTACK_PUBLIC_KEY` was removed in `90d0877`.
 - `backend/.env` is ignored and untracked; `backend/.env.example` contains placeholders only.
 
