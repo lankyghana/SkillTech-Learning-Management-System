@@ -7,6 +7,7 @@ import UpcomingSessionCard from '@/components/ui/UpcomingSessionCard'
 import ResourcesTable from '@/components/ui/ResourcesTable'
 import useInView from '@/hooks/useInView'
 import apiClient from '@/services/apiClient'
+import { apiErrorMessage } from '@/lib/apiError'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Award, BookOpen, TrendingUp } from 'lucide-react'
@@ -50,6 +51,8 @@ export const StudentDashboard = () => {
   const [upcoming, setUpcoming] = useState<UpcomingSession[]>([])
   const [resources, setResources] = useState<ResourceRow[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [activeTab, setActiveTab] = useState<'overview' | 'resources' | 'sessions'>('overview')
   const tabsRef = useRef<HTMLDivElement | null>(null)
   const [firstCourseId, setFirstCourseId] = useState<string | null>(null)
@@ -57,6 +60,8 @@ export const StudentDashboard = () => {
   const { ref: metricsRef, inView: metricsInView } = useInView<HTMLDivElement>({ threshold: 0.2 })
 
   const hasEnrollments = summary.totalEnrolled > 0
+  // Only a successful load can tell us the student has no enrollments (#52).
+  const confirmedNotEnrolled = !isLoading && !loadError && !hasEnrollments
 
   const firstName = useMemo(() => {
     const raw = user?.full_name
@@ -117,6 +122,7 @@ export const StudentDashboard = () => {
     const fetchDashboardData = async () => {
       try {
         setIsLoading(true)
+        setLoadError(null)
         const { data } = await apiClient.get('/api/student/dashboard')
         
         const { enrollments, sessions, resources } = data
@@ -141,14 +147,15 @@ export const StudentDashboard = () => {
 
         setResources(resources || [])
       } catch (err) {
-        // swallow — keep UI friendly
+        // A failed request is not the same as having no enrollments (#52): say so, and offer a retry.
+        setLoadError(apiErrorMessage(err, ''))
       } finally {
         setIsLoading(false)
       }
     }
 
     fetchDashboardData()
-  }, [user])
+  }, [user, reloadKey])
 
   const tabs = [
     { key: 'overview', label: 'Overview' },
@@ -204,6 +211,18 @@ export const StudentDashboard = () => {
 
   return (
     <div className="pb-2">
+      {loadError !== null && !isLoading ? (
+        <div className="container-custom mb-4">
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <p className="font-semibold">We couldn’t load your courses.</p>
+            {loadError ? <p className="mt-1">{loadError}</p> : null}
+            <Button type="button" variant="outline" className="mt-3" onClick={() => setReloadKey((k) => k + 1)}>
+              Try again
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Mobile-first dashboard (mobile only) */}
       <div className="lg:hidden">
         <div className="container-custom space-y-4">
@@ -219,8 +238,10 @@ export const StudentDashboard = () => {
                     <span className="inline-block h-4 w-40 animate-pulse rounded bg-slate-200/70" aria-hidden="true" />
                   ) : hasEnrollments ? (
                     `Enrolled in ${summary.totalEnrolled} course${summary.totalEnrolled === 1 ? '' : 's'}`
-                  ) : (
+                  ) : confirmedNotEnrolled ? (
                     'No active enrollment'
+                  ) : (
+                    'Enrollment status unavailable'
                   )}
                 </p>
               </div>
@@ -237,7 +258,7 @@ export const StudentDashboard = () => {
                 <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-primary/10">
                   <div className="h-full rounded-full bg-primary" style={{ width: `${summary.overallProgress}%` }} aria-hidden="true" />
                 </div>
-                {!hasEnrollments ? (
+                {confirmedNotEnrolled ? (
                   <p className="mt-2 text-xs text-text-muted">Progress starts after enrolling in a course.</p>
                 ) : null}
               </div>
@@ -382,7 +403,7 @@ export const StudentDashboard = () => {
                 icon={BookOpen}
                 label="Courses enrolled"
                 value={
-                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : summary.totalEnrolled
+                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : loadError !== null ? '—' : summary.totalEnrolled
                 }
                 to="/dashboard/courses"
               />
@@ -390,7 +411,7 @@ export const StudentDashboard = () => {
                 icon={Award}
                 label="Certificates earned"
                 value={
-                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : summary.totalCompleted
+                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : loadError !== null ? '—' : summary.totalCompleted
                 }
                 to="/dashboard/certificates"
               />
@@ -398,7 +419,7 @@ export const StudentDashboard = () => {
                 icon={TrendingUp}
                 label="Progress %"
                 value={
-                  isLoading ? <span className="inline-block h-8 w-16 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : `${summary.overallProgress}%`
+                  isLoading ? <span className="inline-block h-8 w-16 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : loadError !== null ? '—' : `${summary.overallProgress}%`
                 }
                 to="/dashboard/courses"
               />
@@ -434,9 +455,9 @@ export const StudentDashboard = () => {
                         Welcome back{user?.full_name ? `, ${user.full_name}` : ''}
                       </h1>
                       <p className="mt-2 text-sm text-text-soft">
-                        {hasEnrollments
-                          ? 'Updates appear here as you learn: your overall progress, upcoming sessions, and new resources.'
-                          : 'You’re not enrolled yet. Once you join a cohort, this space will track your progress and show your sessions and resources.'}
+                        {confirmedNotEnrolled
+                          ? 'You’re not enrolled yet. Once you join a cohort, this space will track your progress and show your sessions and resources.'
+                          : 'Updates appear here as you learn: your overall progress, upcoming sessions, and new resources.'}
                       </p>
                     </div>
 
@@ -468,7 +489,7 @@ export const StudentDashboard = () => {
                     <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-primary/10">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${summary.overallProgress}%` }} aria-hidden="true" />
                     </div>
-                    {!hasEnrollments ? (
+                    {confirmedNotEnrolled ? (
                       <p className="mt-2 text-xs text-text-muted">Progress starts after enrolling in a course.</p>
                     ) : null}
                   </div>
@@ -483,10 +504,10 @@ export const StudentDashboard = () => {
                 icon={BookOpen}
                 label="Courses"
                 value={
-                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : summary.totalEnrolled
+                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : loadError !== null ? '—' : summary.totalEnrolled
                 }
                 description={
-                  summary.totalEnrolled === 0
+                  confirmedNotEnrolled
                     ? 'No courses yet — start by browsing the catalog.'
                     : 'Review your enrolled courses and continue learning.'
                 }
@@ -496,7 +517,7 @@ export const StudentDashboard = () => {
                 icon={Award}
                 label="Certificates"
                 value={
-                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : summary.totalCompleted
+                  isLoading ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : loadError !== null ? '—' : summary.totalCompleted
                 }
                 description={
                   summary.totalCompleted === 0
@@ -509,9 +530,9 @@ export const StudentDashboard = () => {
                 icon={TrendingUp}
                 label="Progress"
                 value={
-                  isLoading ? <span className="inline-block h-8 w-16 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : `${summary.overallProgress}%`
+                  isLoading ? <span className="inline-block h-8 w-16 animate-pulse rounded bg-slate-200/70" aria-hidden="true" /> : loadError !== null ? '—' : `${summary.overallProgress}%`
                 }
-                description={!hasEnrollments ? 'Progress starts after enrolling.' : 'Keep going — every lesson counts.'}
+                description={confirmedNotEnrolled ? 'Progress starts after enrolling.' : 'Keep going — every lesson counts.'}
                 to="/dashboard/courses"
               />
             </div>
