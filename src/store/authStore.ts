@@ -84,6 +84,13 @@ const getApiErrorMessage = (error: unknown): string => {
 }
 
 
+// Someone is starting or resuming an enrollment without a sign-in of their own. A token left in
+// this browser belongs to whoever used it before: sent with the checkout, it would be refused.
+const endPreviousSession = () => {
+  useAuthStore.getState().setToken(null)
+  useAuthStore.getState().setUser(null)
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   appUser: null,
@@ -145,6 +152,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           const rawIntentId = (data as { enrollment_intent_id?: unknown }).enrollment_intent_id
           const intentId = typeof rawIntentId === 'string' ? rawIntentId : undefined
 
+          endPreviousSession()
           if (intentId) {
             get().setEnrollmentIntentId(intentId)
           }
@@ -202,6 +210,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             const rawIntentId = (data as { enrollment_intent_id?: unknown }).enrollment_intent_id
             const intentId = typeof rawIntentId === 'string' ? rawIntentId : undefined
 
+            endPreviousSession()
             if (intentId) {
               get().setEnrollmentIntentId(intentId)
             }
@@ -232,6 +241,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // Per spec: do not log user in yet.
       // Students proceed to course selection; admins/instructors proceed to login.
       if (next_step === 'select-course') {
+        endPreviousSession()
         get().setEnrollmentIntentId(enrollment_intent_id)
       } else {
         get().setEnrollmentIntentId(null)

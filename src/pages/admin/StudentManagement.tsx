@@ -6,6 +6,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
+import { apiErrorMessage } from '@/lib/apiError'
 
 
 interface User {
@@ -38,6 +39,7 @@ export const StudentManagement = () => {
   const [selected, setSelected] = useState<Record<string, boolean>>({})
   const [selectAll, setSelectAll] = useState(false)
   const [bulkRole, setBulkRole] = useState<UserRow['role'] | ''>('')
+  const [notice, setNotice] = useState<string | null>(null)
 
   // profile modal
   const [profileUser, setProfileUser] = useState<UserRow | null>(null)
@@ -74,14 +76,22 @@ export const StudentManagement = () => {
   const changeRole = async (id: string, role: UserRow['role']) => {
     if (!confirm(`Change role for this user to ${role}?`)) return
     try {
-      await apiClient.put(`/api/users/${id}/role`, { role })
+      setError(null)
+      setNotice(null)
+      const { data } = await apiClient.put(`/api/users/${id}/role`, { role })
+
+      // An invitation was sent: the account keeps its role until the owner accepts.
+      if (data?.code === 'ADMIN_ACTIVATION_REQUIRED') {
+        setNotice(data.message)
+        return
+      }
+
       setStudents((prev) => prev
         .map((u) => (u.id === id ? { ...u, role } : u))
         .filter((u) => u.role === 'student')
       )
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
-      setError(msg)
+      setError(apiErrorMessage(e, e instanceof Error ? e.message : String(e)))
     }
   }
 
@@ -121,17 +131,22 @@ export const StudentManagement = () => {
     if (!confirm(`Set role for ${selectedIds.length} users to ${bulkRole}?`)) return
   try {
   setLoading(true)
-  await apiClient.post('/api/users/bulk-role', { role: bulkRole, ids: selectedIds })
-      setStudents((prev) => prev
-        .map((u) => (selected[u.id] ? { ...u, role: bulkRole } : u))
-        .filter((u) => u.role === 'student')
-      )
+  setError(null)
+  setNotice(null)
+  const { data } = await apiClient.post('/api/users/bulk-role', { role: bulkRole, ids: selectedIds })
+      if (data?.code === 'ADMIN_ACTIVATION_REQUIRED') {
+        setNotice(data.message)
+      } else {
+        setStudents((prev) => prev
+          .map((u) => (selected[u.id] ? { ...u, role: bulkRole } : u))
+          .filter((u) => u.role === 'student')
+        )
+      }
       setSelected({})
       setSelectAll(false)
       setBulkRole('')
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
-      setError(msg)
+      setError(apiErrorMessage(e, e instanceof Error ? e.message : String(e)))
     } finally {
       setLoading(false)
     }
@@ -225,6 +240,7 @@ export const StudentManagement = () => {
 
       {loading && <div>Loading…</div>}
       {error && <div className="text-red-600">Error: {error}</div>}
+      {notice && <div role="status" className="mb-4 text-blue-700">{notice}</div>}
 
       <div className="space-y-4">
         {filtered.map((s) => (

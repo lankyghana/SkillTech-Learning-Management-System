@@ -77,7 +77,7 @@ class EnrollmentAccessServiceTest extends TestCase
         $this->assertTrue($decision->allowed);
     }
 
-    public function test_manual_lock_returns_standard_outstanding_balance_payload(): void
+    public function test_manual_lock_without_an_overdue_balance_does_not_ask_for_payment(): void
     {
         $instructor = $this->makeUser('instructor', 'instructor@example.com');
         $student = $this->makeUser('student', 'student@example.com');
@@ -88,7 +88,21 @@ class EnrollmentAccessServiceTest extends TestCase
 
         $this->assertFalse($decision->allowed);
         $this->assertSame(403, $decision->status);
+        $this->assertSame('ACCESS_RESTRICTED', $decision->payload['code']);
+        $this->assertArrayNotHasKey('balance_due', $decision->payload);
+    }
+
+    public function test_manual_lock_on_an_overdue_balance_reports_both(): void
+    {
+        $instructor = $this->makeUser('instructor', 'instructor@example.com');
+        $student = $this->makeUser('student', 'student@example.com');
+        $course = $this->makeCourse($instructor->id);
+        $this->enroll($student, $course, 25, now()->subMinute(), true);
+
+        $decision = $this->app->make(EnrollmentAccessService::class)->decisionFor($student, $course);
+
         $this->assertSame('OUTSTANDING_BALANCE', $decision->payload['code']);
+        $this->assertTrue($decision->payload['manually_restricted']);
         $this->assertSame(25.0, $decision->payload['balance_due']);
         $this->assertSame('GHS', $decision->payload['currency']);
     }

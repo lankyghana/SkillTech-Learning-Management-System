@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Support\CourseAccess;
+use App\Support\LessonFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -29,17 +31,13 @@ class SessionsController extends Controller
             return response()->json(['message' => 'Session not found.'], 404);
         }
 
-        $course = Course::query()->find($row->course_id);
-        $canAccess = $course && ($user->isAdmin()
-            || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id)
-            || DB::table('enrollments')
-                ->where('student_id', $user->id)
-                ->where('course_id', (string) $row->course_id)
-                ->exists());
-
-        if (! $canAccess) {
+        if (! CourseAccess::isParticipant($user, (string) $row->course_id)) {
             throw new \Illuminate\Auth\Access\AuthorizationException;
         }
+
+        $course = Course::query()->find($row->course_id);
+        // A recording we host is course material; one on another site is passed through.
+        $entitled = $course !== null && CourseAccess::contentAccess($user, $course)['allowed'];
 
         return response()->json([
             'id' => (string) $row->id,
@@ -49,7 +47,7 @@ class SessionsController extends Controller
             'scheduled_at' => (string) $row->scheduled_at,
             'duration_minutes' => (int) $row->duration_minutes,
             'status' => $row->status,
-            'recording_url' => $row->recording_url,
+            'recording_url' => LessonFiles::address($row->recording_url, $course, $user, $entitled),
         ]);
     }
 }

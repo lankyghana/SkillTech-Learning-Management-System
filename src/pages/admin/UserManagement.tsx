@@ -18,7 +18,8 @@ interface User {
 interface CreateEditUserModalProps {
   user: User | null
   onClose: () => void
-  onSave: () => void
+  /** Receives the API's explanation when an administrator invitation was involved. */
+  onSave: (notice?: string) => void
 }
 
 function CreateEditUserModal({ user, onClose, onSave }: CreateEditUserModalProps) {
@@ -33,6 +34,8 @@ function CreateEditUserModal({ user, onClose, onSave }: CreateEditUserModalProps
   })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // A new administrator sets their own password from the emailed invitation.
+  const invitingNewAdmin = !user && formData.role === 'admin'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -42,25 +45,28 @@ function CreateEditUserModal({ user, onClose, onSave }: CreateEditUserModalProps
     try {
       const payload: Record<string, unknown> = { ...formData }
       
-      // Remove password if not set (for updates)
-      if (user && !payload.password) {
+      // Remove password if not set (for updates), or not used (new administrators)
+      if (invitingNewAdmin || (user && !payload.password)) {
         delete payload.password
       }
 
-      if (user) {
-        await apiClient.put(`/api/users/${user.id}`, payload)
-      } else {
-        await apiClient.post('/api/users', payload)
-      }
+      const { data } = user
+        ? await apiClient.put(`/api/users/${user.id}`, payload)
+        : await apiClient.post('/api/users', payload)
 
-      onSave()
+      onSave(data?.code === 'ADMIN_ACTIVATION_REQUIRED' ? data.message : undefined)
       onClose()
     } catch (err) {
-      if (typeof err === 'object' && err !== null && 'response' in err) {
-        setError((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Failed to save user')
-      } else {
-        setError('Failed to save user')
+      const data = (err as { response?: { data?: { message?: string; code?: string } } })?.response?.data
+
+      // The account was saved but the email failed: show the list, so it is not created twice.
+      if (data?.code === 'INVITATION_NOT_SENT') {
+        onSave(data.message)
+        onClose()
+        return
       }
+
+      setError(data?.message || 'Failed to save user')
     } finally {
       setLoading(false)
     }
@@ -100,11 +106,12 @@ function CreateEditUserModal({ user, onClose, onSave }: CreateEditUserModalProps
 
             <div className="grid grid-cols-2 gap-4">
               <Input
-                label={user ? 'Password (leave blank to keep current)' : 'Password *'}
+                label={user ? 'Password (leave blank to keep current)' : invitingNewAdmin ? 'Password' : 'Password *'}
                 type="password"
-                value={formData.password}
+                value={invitingNewAdmin ? '' : formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                required={!user}
+                required={!user && !invitingNewAdmin}
+                disabled={invitingNewAdmin}
               />
 
               <div>
@@ -123,6 +130,13 @@ function CreateEditUserModal({ user, onClose, onSave }: CreateEditUserModalProps
                 </select>
               </div>
             </div>
+
+            {formData.role === 'admin' && user?.role !== 'admin' && (
+              <p className="text-sm text-text-light">
+                An activation link is emailed to this address. The account becomes an administrator only after the
+                owner uses it to set a new password.
+              </p>
+            )}
 
             <Input
               label="Full Name"
@@ -171,6 +185,7 @@ export default function UserManagement() {
   const [roleFilter, setRoleFilter] = useState<string>('all')
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [showModal, setShowModal] = useState(false)
+  const [notice, setNotice] = useState('')
 
   const loadUsers = async () => {
     try {
@@ -263,6 +278,12 @@ export default function UserManagement() {
           Create User
         </Button>
       </div>
+
+      {notice && (
+        <div role="status" className="bg-blue-50 text-blue-700 p-3 rounded mb-6">
+          {notice}
+        </div>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-4 mb-6">
@@ -388,7 +409,10 @@ export default function UserManagement() {
             setShowModal(false)
             setEditingUser(null)
           }}
-          onSave={loadUsers}
+          onSave={(message) => {
+            setNotice(message ?? '')
+            loadUsers()
+          }}
         />
       )}
     </div>

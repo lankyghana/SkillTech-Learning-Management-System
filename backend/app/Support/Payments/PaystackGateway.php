@@ -2,6 +2,7 @@
 
 namespace App\Support\Payments;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
@@ -41,22 +42,28 @@ class PaystackGateway implements PaymentGatewayContract
             throw new RuntimeException('Paystack is not configured.');
         }
 
-        $resp = Http::withToken($this->secretKey)
-            ->acceptJson()
-            ->get('https://api.paystack.co/transaction/verify/' . urlencode($reference));
+        try {
+            $resp = Http::withToken($this->secretKey)
+                ->acceptJson()
+                ->get('https://api.paystack.co/transaction/verify/' . urlencode($reference));
+        } catch (ConnectionException $e) {
+            throw new GatewayUnavailableException('Unable to reach the payment provider.', 0, $e);
+        }
 
         $data = $resp->json();
-        $ok = $resp->successful() && is_array($data) && ($data['status'] ?? false);
-        $status = $ok ? ($data['data']['status'] ?? null) : null;
+        if (! $resp->successful() || ! is_array($data) || ! ($data['status'] ?? false)) {
+            // Says nothing about the transaction itself, so it must not be read as a failed payment.
+            throw new GatewayUnavailableException('The payment provider could not confirm this transaction.');
+        }
 
-        $amountMinor = $ok ? (int) ($data['data']['amount'] ?? 0) : null;
-        $currency = $ok ? ($data['data']['currency'] ?? null) : null;
+        $status = $data['data']['status'] ?? null;
+        $currency = $data['data']['currency'] ?? null;
 
         return [
-            'status' => is_string($status) ? $status : 'failed',
-            'amount_minor' => is_int($amountMinor) ? $amountMinor : null,
+            'status' => is_string($status) ? $status : 'unknown',
+            'amount_minor' => (int) ($data['data']['amount'] ?? 0),
             'currency' => is_string($currency) ? $currency : null,
-            'raw' => is_array($data) ? $data : null,
+            'raw' => $data,
         ];
     }
 }

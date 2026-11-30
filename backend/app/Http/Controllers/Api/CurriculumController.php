@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseLesson;
 use App\Models\CourseModule;
+use App\Support\CourseAccess;
+use App\Support\LessonFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,28 +22,43 @@ class CurriculumController extends Controller
             ->orWhere('id', $id)
             ->firstOrFail();
 
-        $user = $request->user();
-        $isAdmin = $user && method_exists($user, 'isAdmin') && $user->isAdmin();
-        if (! $isAdmin && ! $course->published) {
+        // Public route: ask the Sanctum guard explicitly so signed-in users are recognised.
+        $user = $request->user('sanctum');
+        if (! $course->published && ! ($user && CourseAccess::isParticipant($user, (string) $course->id))) {
             abort(404);
         }
+
+        // The outline is public; lesson content is paid material.
+        $contentAccess = CourseAccess::contentAccess($user, $course);
 
         return response()->json([
             'course_id' => (string) $course->id,
             'duration_value' => $course->duration_value,
             'duration_unit' => $course->duration_unit,
-            'modules' => $course->modules->map(function (CourseModule $m) {
+            'content_access' => $contentAccess,
+            'modules' => $course->modules->map(function (CourseModule $m) use ($contentAccess, $course, $user) {
+                // Descriptions are public. A private course upload linked in one still needs a
+                // signed link, which only entitled users are given.
+                $describe = fn (?string $text) => $contentAccess['allowed'] && $text !== null
+                    ? LessonFiles::linkUploads($text, $course, $user)
+                    : $text;
+
                 return [
                     'id' => (string) $m->id,
                     'title' => $m->title,
-                    'description' => $m->description,
+                    'description' => $describe($m->description),
                     'order_index' => $m->order_index,
-                    'lessons' => $m->lessons->map(function (CourseLesson $l) {
+                    'lessons' => $m->lessons->map(function (CourseLesson $l) use ($contentAccess, $course, $user, $describe) {
+                        // Files in the text are served through links signed for this user.
+                        $content = $contentAccess['allowed'] && $l->content !== null
+                            ? LessonFiles::link($l->content, $course, $user)
+                            : null;
+
                         return [
                             'id' => (string) $l->id,
                             'title' => $l->title,
-                            'description' => $l->description,
-                            'content' => $l->content,
+                            'description' => $describe($l->description),
+                            'content' => $content,
                             'order_index' => $l->order_index,
                             'topics' => $l->topics ?? [],
                             'learning_outcomes' => $l->learning_outcomes ?? [],
@@ -100,7 +117,7 @@ class CurriculumController extends Controller
                 $module->id = (string) Str::uuid();
                 $module->course_id = (string) $course->id;
                 $module->title = $m['title'];
-                $module->description = $m['description'] ?? null;
+                $module->description = isset($m['description']) ? LessonFiles::canonicalize($m['description']) : null;
                 $module->order_index = array_key_exists('order_index', $m) ? (int) $m['order_index'] : $moduleIndex;
                 $module->save();
 
@@ -110,8 +127,8 @@ class CurriculumController extends Controller
                     $lesson->id = (string) Str::uuid();
                     $lesson->module_id = (string) $module->id;
                     $lesson->title = $l['title'];
-                    $lesson->description = $l['description'] ?? null;
-                    $lesson->content = $l['content'] ?? null;
+                    $lesson->description = isset($l['description']) ? LessonFiles::canonicalize($l['description']) : null;
+                    $lesson->content = isset($l['content']) ? LessonFiles::canonicalize($l['content']) : null;
                     $lesson->order_index = array_key_exists('order_index', $l) ? (int) $l['order_index'] : $lessonIndex;
                     $lesson->topics = $l['topics'] ?? [];
                     $lesson->learning_outcomes = $l['learning_outcomes'] ?? [];

@@ -12,13 +12,25 @@ class CoursePolicy
         return $user->isInstructor() || $user->isAdmin();
     }
 
-    public function update(User $user, Course $course): bool
+    /**
+     * Whether the user runs this course: any administrator, or its assigned instructor.
+     */
+    public function teach(User $user, Course $course): bool
     {
-        return $user->isAdmin() || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id);
+        return $user->isAdmin()
+            || ($user->isInstructor() && (string) $course->instructor_id === (string) $user->id);
     }
 
+    public function update(User $user, Course $course): bool
+    {
+        return $this->teach($user, $course);
+    }
+
+    /**
+     * Only administrators delete courses. An instructor archives their own course instead.
+     */
     public function delete(User $user, Course $course): bool
     {
-        return $this->update($user, $course);
+        return $user->isAdmin();
     }
 }

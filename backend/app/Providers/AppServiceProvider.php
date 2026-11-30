@@ -6,12 +6,17 @@ use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Submission;
+use App\Models\User;
 use App\Policies\AssignmentPolicy;
 use App\Policies\CoursePolicy;
 use App\Policies\EnrollmentPolicy;
 use App\Policies\SubmissionPolicy;
+use App\Support\AccountLinks;
+use App\Support\EmailKey;
 use App\Support\EnrollmentAccess\InstallmentEligibilityContract;
 use App\Support\EnrollmentAccess\NoInstallmentRestrictions;
+use App\Support\SessionPolicy;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +24,8 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -48,6 +55,50 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        RateLimiter::for('downloads', function (Request $request) {
+            $limits = config('downloads.per_minute');
+
+            // A user id in the address counts only when the signature proves we put it there,
+            // so nobody can use up another user's allowance.
+            $userId = $request->query->has('signature')
+                ? ($request->hasValidRelativeSignature() ? $request->query('user') : null)
+                : $request->user('sanctum')?->id;
+
+            // The address limit is last, so requests already refused do not count towards it.
+            return [
+                $userId
+                    ? Limit::perMinute($limits['user'])->by('user:' . $userId)
+                    : Limit::perMinute($limits['anonymous'])->by('anonymous:' . $request->ip()),
+                Limit::perMinute($limits['address'])->by('address:' . $request->ip()),
+            ];
+        });
+
+        // Asking for a reset email is limited by origin and by address, whether or not
+        // an account exists, so nobody's inbox can be flooded.
+        RateLimiter::for('reset-requests', function (Request $request) {
+            $email = $request->input('email');
+
+            return [
+                Limit::perHour(20)->by('address:' . $request->ip()),
+                Limit::perMinutes(15, 3)->by('email:' . EmailKey::for(is_string($email) ? $email : '')),
+            ];
+        });
+
+        // Using an emailed link (password reset, administrator activation).
+        RateLimiter::for('account-links', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // Sign-in sessions expire; applied to every token on every request.
+        Sanctum::authenticateAccessTokensUsing(
+            fn (PersonalAccessToken $token, bool $isValid) => $isValid && SessionPolicy::allows($token)
+        );
+
+        // From configuration, never from the request's Host header.
+        ResetPassword::createUrlUsing(fn (User $user, #[\SensitiveParameter] string $token) => AccountLinks::to(
+            'reset-password',
+            ['token' => $token, 'email' => $user->getEmailForPasswordReset()],
+        ));
+
+        // Registration only. Sign-in is limited by LoginThrottle, and reset requests by 'reset-requests'.
         RateLimiter::for('auth', function (Request $request) {
             // This runs before validation, so the email may be missing or not be text.
             $email = $request->input('email');
@@ -57,7 +108,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('payments', function (Request $request) {
-            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+            // The payment routes are public, so the Sanctum guard has to be asked explicitly.
+            // Without it, every signed-in student behind one address would share the allowance.
+            return Limit::perMinute(10)->by($request->user('sanctum')?->id ?: $request->ip());
         });
 
         RateLimiter::for('webhooks', function (Request $request) {

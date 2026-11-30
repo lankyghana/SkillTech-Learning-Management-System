@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Support\CourseAccess;
+use App\Support\DownloadLinks;
+use App\Support\ResourceFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -14,14 +17,13 @@ class CourseResourcesController extends Controller
         $user = $request->user();
         $course = Course::query()->find($courseId);
 
-        $canAccess = $course && ($user->isAdmin()
-            || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id)
-            || DB::table('enrollments')
-                ->where('student_id', $user->id)
-                ->where('course_id', $courseId)
-                ->exists());
+        // Administrators, the course's instructor, or an enrolled student.
+        $allowed = $course && (
+            $user->can('teach', $course)
+            || ($user->isStudent() && CourseAccess::enrollmentFor($user, $courseId) !== null)
+        );
 
-        if (! $canAccess) {
+        if (! $allowed) {
             throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
@@ -29,13 +31,14 @@ class CourseResourcesController extends Controller
             ->where('course_id', $courseId)
             ->orderByDesc('created_at')
             ->get(['id', 'title', 'description', 'type', 'url', 'storage_path'])
-            ->map(function ($row) {
+            ->map(function ($row) use ($user) {
                 $fileUrl = null;
 
-                if (! empty($row->url)) {
+                if (ResourceFiles::storedPath($row) !== null) {
+                    // Stored files are never linked directly.
+                    $fileUrl = DownloadLinks::make('resources.download', ['resourceId' => (string) $row->id], $user);
+                } elseif (! empty($row->url)) {
                     $fileUrl = $row->url;
-                } elseif (! empty($row->storage_path)) {
-                    $fileUrl = asset('storage/' . ltrim((string) $row->storage_path, '/'));
                 }
 
                 return [
@@ -49,5 +52,47 @@ class CourseResourcesController extends Controller
             ->values();
 
         return response()->json($resources);
+    }
+
+    /**
+     * Stream a stored resource file. Accepts a bearer token or the signed link issued by the
+     * listing. Either way, entitlement is checked now, so a restriction applied after the link
+     * was issued still takes effect.
+     */
+    public function download(Request $request, string $resourceId)
+    {
+        $user = DownloadLinks::viewer($request);
+
+        if (! $user) {
+            return DownloadLinks::refuseAnonymous($request);
+        }
+
+        $resource = DB::table('resources')->where('id', $resourceId)->first(['course_id', 'title', 'url', 'storage_path']);
+        $course = $resource ? Course::query()->find($resource->course_id) : null;
+
+        if (! $course) {
+            return response()->json(['message' => 'Resource not found.'], 404);
+        }
+
+        $access = CourseAccess::contentAccess($user, $course);
+
+        if (! $access['allowed']) {
+            return response()->json([
+                'message' => 'You do not have access to this resource.',
+                'code' => $access['reason'],
+                'course_id' => (string) $course->id,
+            ], 403);
+        }
+
+        $path = ResourceFiles::storedPath($resource);
+        $disk = $path !== null && ResourceFiles::belongsToCourse($path, (string) $course->id)
+            ? ResourceFiles::diskHolding($path)
+            : null;
+
+        if ($disk === null) {
+            return response()->json(['message' => 'File not found.'], 404);
+        }
+
+        return ResourceFiles::response($disk, $path, (string) $resource->title);
     }
 }

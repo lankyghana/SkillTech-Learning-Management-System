@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Public address of the web application, used for payment return links. It falls back to
+    // APP_URL, and deliberately has no localhost default: unset means payments cannot start.
+    'frontend_url' => env('FRONTEND_URL', env('APP_URL')),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

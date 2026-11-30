@@ -10,12 +10,13 @@ use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesPlatformData;
 use Tests\TestCase;
 
 class PaymentGatewaySettingsTest extends TestCase
 {
+    use CreatesPlatformData;
     use RefreshDatabase;
 
     private const PUBLIC_KEY = 'pk_test_saved1111';
@@ -24,26 +25,8 @@ class PaymentGatewaySettingsTest extends TestCase
 
     private User $admin;
 
+    /** @var array<string, string|false> */
     private array $environmentFiles = [];
-
-    private function makeUser(string $role): User
-    {
-        return User::create([
-            'name' => ucfirst($role),
-            'email' => $role . '@example.com',
-            'password' => 'password',
-            'role' => $role,
-            'status' => 'active',
-            'has_active_enrollment' => $role === 'student',
-        ]);
-    }
-
-    private function withBearer(User $user): self
-    {
-        Sanctum::actingAs($user);
-
-        return $this;
-    }
 
     protected function setUp(): void
     {
@@ -63,6 +46,7 @@ class PaymentGatewaySettingsTest extends TestCase
 
     protected function assertPostConditions(): void
     {
+        // Whatever the request did, no environment file was written.
         foreach ($this->environmentFiles as $name => $hash) {
             $this->assertSame($hash, is_file(base_path($name)) ? hash_file('sha256', base_path($name)) : false, $name);
         }
@@ -75,6 +59,7 @@ class PaymentGatewaySettingsTest extends TestCase
         return $this->withBearer($user ?? $this->admin)->putJson('/api/payment-gateway', $body + ['active_gateway' => 'paystack']);
     }
 
+    /** @return array<string, string> what is stored, read from the database itself */
     private function stored(): array
     {
         return DB::table('settings')
@@ -97,6 +82,7 @@ class PaymentGatewaySettingsTest extends TestCase
         $this->assertStringNotContainsString('sk_live_new4444', $shown->getContent());
     }
 
+    /** @return array<string, array{string, mixed}> */
     public static function malformed(): array
     {
         $secret = 'paystack_secret_key';
@@ -134,6 +120,7 @@ class PaymentGatewaySettingsTest extends TestCase
         $response = $this->save([$field => $value])->assertStatus(422)->assertJsonValidationErrors($field);
 
         $this->assertSame($before, $this->stored());
+        // The refused value is not repeated back. (A bare prefix is part of the message itself.)
         if (is_string($value) && $value !== 'sk_live_') {
             $this->assertStringNotContainsString($value, $response->getContent());
         }
@@ -148,6 +135,7 @@ class PaymentGatewaySettingsTest extends TestCase
         $this->assertSame($key, GatewaySettings::bulkclixApiKey());
     }
 
+    /** @return array<string, array{array<string, mixed>}> */
     public static function missing(): array
     {
         return [
@@ -209,6 +197,7 @@ class PaymentGatewaySettingsTest extends TestCase
 
     public function test_a_failed_write_changes_nothing_and_discloses_nothing(): void
     {
+        // The database refuses the second key after the first has been written.
         DB::unprepared("CREATE TRIGGER refuse_secret BEFORE UPDATE ON settings WHEN NEW.key = 'paystack_secret_key'
             BEGIN SELECT RAISE(ABORT, 'refused'); END");
         $before = $this->stored();
@@ -254,8 +243,8 @@ class PaymentGatewaySettingsTest extends TestCase
         $before = $this->stored();
         $body = ['active_gateway' => 'paystack', 'paystack_secret_key' => 'sk_test_intruder'];
 
-        $this->getJson('/api/payment-gateway')->assertUnauthorized();
-        $this->putJson('/api/payment-gateway', $body)->assertUnauthorized();
+        $this->asGuest()->getJson('/api/payment-gateway')->assertUnauthorized();
+        $this->asGuest()->putJson('/api/payment-gateway', $body)->assertUnauthorized();
 
         foreach (['student', 'instructor'] as $role) {
             $user = $this->makeUser($role);

@@ -14,25 +14,13 @@ class SubmissionPolicy
             || $this->grade($user, $submission);
     }
 
+    /**
+     * Whoever may grade the assignment's work. The rule lives in AssignmentPolicy.
+     */
     public function grade(User $user, Submission $submission): bool
     {
-        if ($user->isAdmin()) {
-            return true;
-        }
-
-        if (! $user->isInstructor()) {
-            return false;
-        }
-
         $assignment = $submission->assignment;
-        if (! $assignment) {
-            return false;
-        }
 
-        if ($assignment->course_id) {
-            return (int) $assignment->course?->instructor_id === (int) $user->id;
-        }
-
-        return (int) $assignment->created_by === (int) $user->id;
+        return $assignment !== null && $user->can('grade', $assignment);
     }
 }

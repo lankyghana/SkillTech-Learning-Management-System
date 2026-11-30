@@ -9,9 +9,30 @@ use App\Support\EnrollmentAccess\InstallmentEligibilityContract;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
 
+/**
+ * Decides whether payment, an administrator or the course start date keeps a student out of a course.
+ *
+ * Two independent conditions can block an enrolled student:
+ *  - overdue: a balance is outstanding and the payment deadline has been reached. This is
+ *    derived on every request, so paying the balance lifts it without writing anything.
+ *  - manual: enrollments.access_locked, an administrative decision. Payments never change it.
+ */
 final class EnrollmentAccessService
 {
     public function __construct(private readonly InstallmentEligibilityContract $installmentEligibility) {}
+
+    /** Works on an Enrollment model or a database row. */
+    public static function isOverdue(object $enrollment): bool
+    {
+        return (float) ($enrollment->balance_due ?? 0) > 0
+            && ! empty($enrollment->payment_deadline)
+            && now()->greaterThanOrEqualTo($enrollment->payment_deadline);
+    }
+
+    public static function isManuallyRestricted(object $enrollment): bool
+    {
+        return (bool) ($enrollment->access_locked ?? false);
+    }
 
     public function decisionFor(?Authenticatable $user, Course $course): EnrollmentAccessDecision
     {
@@ -48,9 +69,9 @@ final class EnrollmentAccessService
             ]);
         }
 
-        $balancePayload = $this->balancePayload($enrollment, $course);
-        if ($balancePayload !== null) {
-            return EnrollmentAccessDecision::deny(403, $balancePayload);
+        $restriction = $this->restrictionPayload($enrollment, $course);
+        if ($restriction !== null) {
+            return EnrollmentAccessDecision::deny(403, $restriction);
         }
 
         $installmentPayload = $this->installmentEligibility->blockingPayload($enrollment, $course);
@@ -73,15 +94,22 @@ final class EnrollmentAccessService
         return (string) $course->instructor_id === (string) $user->getAuthIdentifier();
     }
 
-    private function balancePayload(Enrollment $enrollment, Course $course): ?array
+    private function restrictionPayload(Enrollment $enrollment, Course $course): ?array
     {
-        $balanceDue = (float) ($enrollment->balance_due ?? 0);
-        $deadline = $enrollment->payment_deadline;
-        $manualLocked = (bool) ($enrollment->access_locked ?? false);
-        $deadlineReached = $deadline && now()->greaterThanOrEqualTo($deadline);
+        $overdue = self::isOverdue($enrollment);
+        $manual = self::isManuallyRestricted($enrollment);
 
-        if (! $manualLocked && ! ($balanceDue > 0 && $deadlineReached)) {
+        if (! $overdue && ! $manual) {
             return null;
+        }
+
+        // Nothing is due yet, so the student is not sent to pay: paying would not lift this.
+        if (! $overdue) {
+            return [
+                'message' => 'Your access to this course has been restricted. Please contact an administrator.',
+                'code' => 'ACCESS_RESTRICTED',
+                'course_id' => (string) $course->id,
+            ];
         }
 
         $defaultCurrency = Currency::platform();
@@ -93,8 +121,9 @@ final class EnrollmentAccessService
             'course_id' => (string) $course->id,
             'currency' => $currency,
             'total_price' => (float) ($enrollment->total_price ?? (float) $course->price),
-            'balance_due' => $balanceDue,
-            'payment_deadline' => $deadline ? (string) $deadline : null,
+            'balance_due' => (float) ($enrollment->balance_due ?? 0),
+            'payment_deadline' => (string) $enrollment->payment_deadline,
+            'manually_restricted' => $manual,
         ];
     }
 }

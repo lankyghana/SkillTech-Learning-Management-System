@@ -23,7 +23,7 @@ Authorization denials return HTTP 403:
 }
 ```
 
-Requests for a resource that is missing or owned by another user return HTTP 404 so the existence of another user's data is not disclosed:
+An instructor who requests another instructor's course, assignment or submission receives this 403. Requests for a missing resource, or by a student for another student's record, return HTTP 404 so the existence of another student's data is not disclosed:
 
 ```json
 {

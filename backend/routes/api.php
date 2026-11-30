@@ -1,16 +1,19 @@
 <?php
 
+use App\Http\Controllers\Api\AdminActivationController;
 use App\Http\Controllers\Api\AdminMetricsController;
 use App\Http\Controllers\Api\AssignmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BalanceController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\CourseFileController;
 use App\Http\Controllers\Api\CourseResourcesController;
 use App\Http\Controllers\Api\CourseSessionsController;
 use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\PlatformSettingsController;
@@ -26,9 +29,15 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
+// Sign-in attempts are limited inside the controller (LoginThrottle).
+Route::post('/login', [AuthController::class, 'login']);
 Route::get('/admin/check', [AuthController::class, 'checkAdmin']);
-Route::post('/password/reset-request', [AuthController::class, 'requestPasswordReset'])->middleware('throttle:auth');
+Route::post('/password/reset-request', [PasswordResetController::class, 'sendLink'])
+    ->middleware('throttle:reset-requests');
+Route::post('/password/reset', [PasswordResetController::class, 'reset'])
+    ->middleware('throttle:account-links');
+Route::post('/admin-invitations/accept', [AdminActivationController::class, 'accept'])
+    ->middleware('throttle:account-links');
 
 // Public course listing
 Route::get('/courses', [CourseController::class, 'index']);
@@ -45,14 +54,39 @@ Route::post('/payments/initiate', [PaymentController::class, 'initiate'])->middl
 Route::post('/payments/verify', [PaymentController::class, 'verify'])->middleware('throttle:payments');
 Route::post('/webhooks/paystack', [WebhookController::class, 'paystack'])->middleware('throttle:webhooks');
 
+// Private files. Not public: each controller requires a bearer token or a signed link and checks
+// the user's entitlement on every request. They have their own rate limit.
+Route::withoutMiddleware('throttle:api')->middleware('throttle:downloads')->group(function () {
+    Route::get('/resources/{resourceId}/download', [CourseResourcesController::class, 'download'])
+        ->whereUuid('resourceId')
+        ->name('resources.download');
+    Route::get('/course-files/{courseId}/legacy/{path}', [CourseFileController::class, 'legacy'])
+        ->whereUuid('courseId')
+        ->where('path', 'uploads/.+')
+        ->name('course-files.legacy');
+    Route::get('/course-files/{courseId}/{name}', [CourseFileController::class, 'show'])
+        ->whereUuid('courseId')
+        ->name('course-files.show');
+    Route::get('/submission-files/{fileId}/download', [SubmissionController::class, 'download'])
+        ->whereUuid('fileId')
+        ->name('submission-files.download');
+});
+
+// Ending a session is allowed whatever the state of the account.
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware(['auth:sanctum', 'permission:account.self']);
+
 // Protected routes
 Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     // Auth routes
     Route::middleware('permission:account.self')->group(function () {
-        Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/user/profile', [UserProfileController::class, 'update']);
     });
+
+    // Course resources: enrolled students, the course instructor and administrators.
+    Route::get('/courses/{courseId}/resources', [CourseResourcesController::class, 'index'])
+        ->middleware(['permission:course.resources.read', 'enrollment.content.access:course,courseId']);
 
     Route::middleware(['permission:portal.student'])->group(function () {
         // Dashboards
@@ -84,10 +118,6 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary'])
             ->middleware('permission:financial.read.self');
 
-        // Course resources (student access)
-        Route::get('/courses/{courseId}/resources', [CourseResourcesController::class, 'index'])
-            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
-
         // Course sessions (student access)
         Route::get('/courses/{courseId}/sessions', [CourseSessionsController::class, 'index'])
             ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
@@ -108,7 +138,6 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         // Course management (instructors & admins)
         Route::post('/courses', [CourseController::class, 'store']);
         Route::put('/courses/{id}', [CourseController::class, 'update']);
-        Route::delete('/courses/{id}', [CourseController::class, 'destroy']);
 
         // Assignment routes
         Route::get('/assignments', [AssignmentController::class, 'index']);
@@ -137,6 +166,12 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/users/bulk-role', [UserController::class, 'bulkRole']);
         Route::get('/users/{id}/enrollments', [UserController::class, 'enrollments']);
         Route::delete('/users/{id}', [UserController::class, 'destroy']);
+        Route::post('/users/{id}/deactivate', [UserController::class, 'deactivate']);
+        Route::post('/users/{id}/reactivate', [UserController::class, 'reactivate']);
+        Route::delete('/users/{id}/admin-invitation', [UserController::class, 'cancelInvitation']);
+
+        // Course deletion is for administrators only
+        Route::delete('/courses/{id}', [CourseController::class, 'destroy']);
 
         // Admin course views & curriculum upsert
         Route::get('/admin/courses', [CourseController::class, 'adminIndex']);

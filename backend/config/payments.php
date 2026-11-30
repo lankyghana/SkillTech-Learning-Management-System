@@ -1,5 +1,10 @@
 <?php
 
+/*
+ | Payment gateway defaults from the server environment. A value saved on the administrator's
+ | payment gateway screen (settings table) takes precedence over the matching value here.
+ */
+
 return [
 
     'gateway' => env('PAYMENT_GATEWAY') ?: 'paystack',

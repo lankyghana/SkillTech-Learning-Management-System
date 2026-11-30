@@ -12,6 +12,14 @@ class EnsureActiveEnrollment
     {
         $user = $request->user();
 
+        // Applies to every role: a restricted account cannot keep using an older session.
+        if ($user && method_exists($user, 'isAccountRestricted') && $user->isAccountRestricted()) {
+            return response()->json([
+                'message' => 'This account is restricted. Please contact an administrator.',
+                'code' => 'ACCOUNT_RESTRICTED',
+            ], 403);
+        }
+
         if ($user && method_exists($user, 'isStudent') && $user->isStudent()) {
             $status = (string) ($user->status ?? 'active');
             $hasActive = (bool) ($user->has_active_enrollment ?? false);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\UploadRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,8 +18,8 @@ class UserProfileController extends Controller
             'phone' => 'nullable|string|max:30',
             'bio' => 'nullable|string|max:2000',
             'remove_avatar' => 'nullable|in:true,false,1,0',
-            'avatar' => 'nullable|file|max:5120|mimes:png,jpg,jpeg,webp',
-        ]);
+            'avatar' => ['nullable', ...UploadRules::for(UploadRules::AVATAR)],
+        ], UploadRules::messages(UploadRules::AVATAR, 'avatar'));
 
         if (array_key_exists('full_name', $validated)) {
             $fullName = trim((string) ($validated['full_name'] ?? ''));

@@ -133,7 +133,7 @@ class EnrollmentContentAccessTest extends TestCase
         foreach ($this->contentUrls($course, $sessionId) as $url) {
             $this->getJson($url)
                 ->assertStatus(403)
-                ->assertJsonPath('code', 'OUTSTANDING_BALANCE');
+                ->assertJsonPath('code', 'ACCESS_RESTRICTED');
         }
     }
 

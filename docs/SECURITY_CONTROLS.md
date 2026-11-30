@@ -11,8 +11,10 @@ This document records the controls implemented for issue #12 and the decisions t
 ## Rate limiting
 
 - Global API traffic is limited to 60 requests per minute per authenticated user or IP.
-- Authentication endpoints use the `auth` limiter: 5 requests per minute per email and IP.
-- Payment initiation and verification use the `payments` limiter: 10 requests per minute per user or IP.
+- Sign-in is limited by `LoginThrottle`: in each 15 minute window, 5 failed attempts per account and address, 20 per account and 50 per address. Successful sign-ins are not counted. The values are in `backend/config/security.php`.
+- Registration uses the `auth` limiter: 5 requests per minute per email and IP.
+- Password reset requests use `reset-requests`, using an emailed link uses `account-links`, and private file downloads use `downloads`.
+- Payment initiation and verification use the `payments` limiter: 10 requests per minute per signed-in user, otherwise per IP.
 - Paystack webhooks use the `webhooks` limiter: 30 requests per minute per IP.
 - Limiters are registered in `backend/app/Providers/AppServiceProvider.php` and applied in `backend/routes/api.php`.
 

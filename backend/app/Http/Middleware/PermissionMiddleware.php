@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AuditTrail;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
@@ -24,6 +25,10 @@ class PermissionMiddleware
         }
 
         if (! in_array((string) $user->role, $allowedRoles, true)) {
+            if ($permission === 'admin.manage' && $request->is('api/users', 'api/users/*')) {
+                AuditTrail::recordRefusal('admin.access_refused', $user, null, ['actor_role' => (string) $user->role]);
+            }
+
             throw new AuthorizationException;
         }
 

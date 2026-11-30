@@ -3,11 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AdminInvitation;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\AccountProtection;
+use App\Support\AdminInvitations;
+use App\Support\AdminPassword;
+use App\Support\AuditTrail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserController extends Controller
 {
@@ -46,27 +56,44 @@ class UserController extends Controller
             throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
+        // An administrator is invited, and chooses the password. One sent here is not used.
+        $asAdmin = $request->input('role') === 'admin';
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8',
+            'password' => [$asAdmin ? 'nullable' : 'required', 'string', 'min:8'],
             'role' => ['required', Rule::in(['admin', 'instructor', 'student'])],
             'full_name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:20',
             'bio' => 'nullable|string',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role' => $validated['role'],
-            'full_name' => $validated['full_name'] ?? null,
-            'phone' => $validated['phone'] ?? null,
-            'bio' => $validated['bio'] ?? null,
-        ]);
+        $actor = $request->user();
 
-        return response()->json($user, 201);
+        [$user, $issued] = AccountProtection::change($actor, function () use ($actor, $validated, $asAdmin) {
+            AccountProtection::assertAddressAssignable($validated['email']);
+
+            if ($asAdmin) {
+                AdminInvitations::assertDeliverable();
+            }
+
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($asAdmin ? Str::random(64) : $validated['password']),
+                'role' => $asAdmin ? 'student' : $validated['role'],
+                'full_name' => $validated['full_name'] ?? null,
+                'phone' => $validated['phone'] ?? null,
+                'bio' => $validated['bio'] ?? null,
+            ] + ($asAdmin ? ['status' => 'pending', 'has_active_enrollment' => false] : []));
+
+            return [$user, $asAdmin ? AdminInvitations::issue($actor, $user) : null];
+        });
+
+        return $issued
+            ? $this->invitationResponse($user->toArray(), [$issued], 201)
+            : response()->json($user, 201);
     }
 
     public function show(Request $request, string $id)
@@ -100,14 +127,82 @@ class UserController extends Controller
             'bio' => 'nullable|string',
         ]);
 
+        $newPassword = $validated['password'] ?? null;
+
         // Hash password if provided
-        if (isset($validated['password'])) {
-            $validated['password'] = Hash::make($validated['password']);
+        if ($newPassword !== null) {
+            $validated['password'] = Hash::make($newPassword);
         }
 
-        $user->update($validated);
+        $actor = $request->user();
 
-        return response()->json($user);
+        [$user, $issued] = AccountProtection::change($actor, function () use ($actor, $id, $validated, $newPassword) {
+            $user = User::query()->lockForUpdate()->findOrFail($id);
+
+            AccountProtection::assertUpdateAllowed($actor, $user, $validated);
+
+            // Env-allowlisted admins must remain admins.
+            if ($user->isProtectedAdmin() && isset($validated['role'])) {
+                if ($validated['role'] !== 'admin') {
+                    AccountProtection::recordRefusal($actor, $user, 'PROTECTED_ADMIN');
+                }
+                unset($validated['role']);
+            }
+
+            // The administrator role is never written here: it follows from an accepted invitation.
+            $invite = ($validated['role'] ?? null) === 'admin' && ! $user->isAdmin();
+            if ($invite) {
+                AdminInvitations::assertDeliverable();
+                unset($validated['role']);
+            }
+
+            $wasAdmin = $user->isAdmin();
+            $previousRole = $user->role;
+            $previousEmail = (string) $user->email;
+
+            if ($newPassword !== null && $wasAdmin && ($validated['role'] ?? 'admin') === 'admin') {
+                $problem = AdminPassword::weakness($newPassword, $validated['email'] ?? $previousEmail);
+                if ($problem !== null) {
+                    throw ValidationException::withMessages(['password' => [$problem]]);
+                }
+            }
+
+            // A reset link sent earlier must not undo a new password, or follow an old address.
+            // Removed before the update, while the account still has the address it was sent to.
+            if ($newPassword !== null || strcasecmp($validated['email'] ?? $previousEmail, $previousEmail) !== 0) {
+                Password::broker()->deleteToken($user);
+            }
+
+            $user->update($validated);
+
+            $emailChanged = strcasecmp($previousEmail, (string) $user->email) !== 0;
+
+            if ($wasAdmin && ! $user->isAdmin()) {
+                $user->tokens()->delete();
+                AuditTrail::record('admin.demoted', $actor, $user, ['from' => 'admin', 'to' => $user->role]);
+            } elseif ($newPassword !== null) {
+                $this->endSessionsOnPasswordChange($actor, $user);
+            }
+
+            if ($wasAdmin && $newPassword !== null) {
+                AuditTrail::record('admin.password_changed', $actor, $user);
+            }
+
+            if ($wasAdmin && $emailChanged) {
+                AuditTrail::record('admin.email_changed', $actor, $user, ['from' => $previousEmail, 'to' => $user->email]);
+            }
+
+            // An invitation was made for a particular address and role.
+            if ($emailChanged || $previousRole !== $user->role) {
+                AdminInvitations::revoke($user, $actor);
+            }
+
+            return [$user, $invite ? AdminInvitations::issue($actor, $user) : null];
+        });
+
+        return $issued
+            ? $this->invitationResponse($user->toArray(), [$issued], 202)
+            : response()->json($user);
     }
 
     public function destroy(Request $request, string $id)
@@ -124,9 +219,168 @@ class UserController extends Controller
             return response()->json(['message' => 'Cannot delete your own account'], 400);
         }
 
-        $user->delete();
+        $actor = $request->user();
 
-        return response()->json(['message' => 'User deleted successfully']);
+        return AccountProtection::change($actor, function () use ($actor, $user) {
+            // Holds the row so no new record can be attached between the check and the delete.
+            $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            AccountProtection::assertDeletable($locked);
+
+            $records = $this->protectedRecords($locked);
+
+            if ($records !== []) {
+                $summary = collect($records)
+                    ->map(fn (int $count, string $type) => str_replace('_', ' ', $type) . ': ' . $count)
+                    ->implode(', ');
+
+                return response()->json([
+                    'message' => "This user cannot be deleted because academic or financial records are linked to the account ({$summary}). Deactivate the account instead to remove access and keep the history.",
+                    'code' => 'USER_HAS_RECORDS',
+                    'records' => $records,
+                ], 409);
+            }
+
+            AdminInvitations::revoke($locked, $actor);
+
+            if ($locked->isAdmin()) {
+                AuditTrail::record('admin.deleted', $actor, $locked);
+            }
+
+            $locked->tokens()->delete();
+            Password::broker()->deleteToken($locked);
+            $locked->delete();
+
+            return response()->json(['message' => 'User deleted successfully']);
+        });
+    }
+
+    /**
+     * Remove a user's access without touching any of their records.
+     */
+    public function deactivate(Request $request, string $id)
+    {
+        if (! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $user = User::findOrFail($id);
+
+        if ($user->id === $request->user()->id) {
+            return response()->json(['message' => 'Cannot deactivate your own account'], 400);
+        }
+
+        $actor = $request->user();
+
+        return AccountProtection::change($actor, function () use ($actor, $id) {
+            $user = User::query()->lockForUpdate()->findOrFail($id);
+
+            AccountProtection::assertDeactivatable($user);
+
+            // A different restriction already on the account is kept, so that reactivating
+            // cannot quietly lift it.
+            if (! $user->isAccountRestricted()) {
+                $user->status = 'suspended';
+                $user->save();
+            }
+            $user->tokens()->delete();
+            Password::broker()->deleteToken($user);
+            AdminInvitations::revoke($user, $actor);
+
+            if ($user->isAdmin()) {
+                AuditTrail::record('admin.deactivated', $actor, $user, ['status' => $user->status]);
+            }
+
+            return response()->json(['message' => 'User deactivated successfully', 'user' => $user]);
+        });
+    }
+
+    public function reactivate(Request $request, string $id)
+    {
+        if (! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $actor = $request->user();
+
+        return AccountProtection::change($actor, function () use ($actor, $id) {
+            $user = User::query()->lockForUpdate()->findOrFail($id);
+
+            if ($user->isAccountRestricted()) {
+                // Only deactivation is undone here. Other restrictions were applied deliberately.
+                if ($user->status !== 'suspended') {
+                    return response()->json([
+                        'message' => "This account has the status \"{$user->status}\", which was not set by deactivation. It has been left unchanged.",
+                        'code' => 'STATUS_NOT_REACTIVATABLE',
+                    ], 409);
+                }
+
+                // A student who never completed a paid enrollment goes back to onboarding.
+                $user->status = $user->isStudent() && ! $user->has_active_enrollment ? 'pending' : 'active';
+                $user->save();
+
+                if ($user->isAdmin()) {
+                    // Nothing opened before the restriction comes back to life.
+                    $user->tokens()->delete();
+                    AuditTrail::record('admin.reactivated', $actor, $user);
+                }
+            }
+
+            return response()->json(['message' => 'User reactivated successfully', 'user' => $user]);
+        });
+    }
+
+    /** Withdraw an activation link that has not been used. */
+    public function cancelInvitation(Request $request, string $id)
+    {
+        if (! $request->user()->isAdmin()) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $actor = $request->user();
+
+        $revoked = AccountProtection::change($actor, fn () => AdminInvitations::revoke(
+            User::query()->lockForUpdate()->findOrFail($id),
+            $actor,
+        ));
+
+        return response()->json(['revoked' => $revoked]);
+    }
+
+    /**
+     * Counts of the records that deleting this user would destroy (the foreign keys cascade)
+     * or that the database would refuse to orphan (course ownership). Empty means safe to delete.
+     * An unfinished registration (enrollment_intents) is not a protected record.
+     *
+     * @return array<string, int>
+     */
+    private function protectedRecords(User $user): array
+    {
+        $references = [
+            'enrollments' => ['enrollments', ['student_id']],
+            'payments' => ['payments', ['student_id']],
+            'certificates' => ['certificates', ['student_id']],
+            'submissions' => ['submissions', ['user_id']],
+            'grades_given' => ['grades', ['graded_by']],
+            'assignments' => ['assignments', ['created_by']],
+            'courses' => ['courses', ['instructor_id']],
+            'announcements' => ['announcements', ['author_id']],
+            'messages' => ['messages', ['sender_id', 'recipient_id']],
+        ];
+
+        $counts = [];
+
+        foreach ($references as $type => [$table, $columns]) {
+            $counts[$type] = DB::table($table)
+                ->where(function ($query) use ($columns, $user) {
+                    foreach ($columns as $column) {
+                        $query->orWhere($column, $user->id);
+                    }
+                })
+                ->count();
+        }
+
+        return array_filter($counts);
     }
 
     public function updateRole(Request $request, string $id)
@@ -139,14 +393,17 @@ class UserController extends Controller
             'role' => ['required', Rule::in(['admin', 'instructor', 'student'])],
         ]);
 
-        $user = User::findOrFail($id);
+        $actor = $request->user();
 
-        // Env admins must remain admins.
-        $role = $user->isEnvAdmin() ? 'admin' : $validated['role'];
-        $user->role = $role;
-        $user->save();
+        [$user, $issued] = AccountProtection::change($actor, function () use ($actor, $id, $validated) {
+            $user = User::query()->lockForUpdate()->findOrFail($id);
 
-        return response()->json($user);
+            return [$user, $this->applyRole($actor, $user, $validated['role'])];
+        });
+
+        return $issued
+            ? $this->invitationResponse($user->toArray(), [$issued], 202)
+            : response()->json($user);
     }
 
     public function bulkRole(Request $request)
@@ -163,17 +420,107 @@ class UserController extends Controller
 
         $role = $validated['role'];
         $ids = $validated['ids'];
+        $actor = $request->user();
 
-        $users = User::whereIn('id', $ids)->get();
-        $updated = 0;
+        // All or nothing: a refusal for any one account leaves every account unchanged.
+        [$found, $issued] = AccountProtection::change($actor, function () use ($actor, $ids, $role) {
+            $users = User::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
 
-        foreach ($users as $user) {
-            $user->role = $user->isEnvAdmin() ? 'admin' : $role;
-            $user->save();
-            $updated++;
+            $issued = $users
+                ->map(fn (User $user) => $this->applyRole($actor, $user, $role))
+                ->filter()
+                ->values()
+                ->all();
+
+            return [$users->count(), $issued];
+        });
+
+        $payload = ['updated' => $found - count($issued), 'invited' => count($issued)];
+
+        return $issued
+            ? $this->invitationResponse($payload, $issued, 202)
+            : response()->json($payload);
+    }
+
+    /**
+     * @return array{invitation: AdminInvitation, token: string}|null the invitation to send,
+     *                                                                when the account has been invited instead of changed
+     */
+    private function applyRole(User $actor, User $user, string $role): ?array
+    {
+        // Env-allowlisted admins must remain admins.
+        if ($user->isProtectedAdmin()) {
+            if ($role !== 'admin') {
+                AccountProtection::recordRefusal($actor, $user, 'PROTECTED_ADMIN');
+            }
+
+            return null;
         }
 
-        return response()->json(['updated' => $updated]);
+        if ($role === 'admin') {
+            if ($user->isAdmin()) {
+                return null;
+            }
+
+            AccountProtection::assertRoleAssignable($user, $role);
+            AdminInvitations::assertDeliverable();
+
+            return AdminInvitations::issue($actor, $user);
+        }
+
+        // Giving another role withdraws any invitation still open.
+        AdminInvitations::revoke($user, $actor);
+
+        $wasAdmin = $user->isAdmin();
+        $user->role = $role;
+        $user->save();
+
+        if ($wasAdmin) {
+            $user->tokens()->delete();
+            AuditTrail::record('admin.demoted', $actor, $user, ['from' => 'admin', 'to' => $role]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Send the invitations of a committed change and describe the result.
+     *
+     * @param  array<string, mixed>  $payload
+     * @param  list<array{invitation: AdminInvitation, token: string}>  $issued
+     */
+    private function invitationResponse(array $payload, array $issued, int $status)
+    {
+        $unsent = count(array_filter($issued, fn (array $one) => ! AdminInvitations::deliver($one)));
+
+        if ($unsent > 0) {
+            return response()->json([
+                'message' => "The request was saved, but {$unsent} activation email(s) could not be sent. No role was granted to those accounts. Check email delivery and try again.",
+                'code' => 'INVITATION_NOT_SENT',
+            ] + $payload, 502);
+        }
+
+        return response()->json([
+            'message' => 'An activation link was sent by email. The administrator role is granted only after the account owner uses it to set a new password.',
+            'code' => 'ADMIN_ACTIVATION_REQUIRED',
+            'admin_invitation' => [
+                'status' => 'sent',
+                'expires_at' => $issued[0]['invitation']->expires_at->toIso8601String(),
+            ],
+        ] + $payload, $status);
+    }
+
+    /**
+     * A new password ends the account's sessions. When administrators change their own
+     * password, the session making the request is kept.
+     */
+    private function endSessionsOnPasswordChange(User $actor, User $user): void
+    {
+        $current = $user->is($actor) ? $actor->currentAccessToken() : null;
+
+        $user->tokens()
+            ->when($current instanceof PersonalAccessToken, fn ($query) => $query->whereKeyNot($current->getKey()))
+            ->delete();
     }
 
     public function enrollments(Request $request, string $id)

@@ -40,17 +40,35 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
+        // The stored role is the only source of admin rights. ADMIN_EMAILS never grants them.
         return $this->role === 'admin';
     }
 
     /**
-     * Env-based admin allowlist. Supports either:
+     * An existing administrator on the env allowlist cannot be demoted through user management.
+     */
+    public function isProtectedAdmin(): bool
+    {
+        return $this->isAdmin() && $this->isEnvAdmin();
+    }
+
+    /**
+     * True when the account carries a status outside the normal onboarding ones,
+     * meaning it was restricted administratively. Payments must not change such a status.
+     */
+    public function isAccountRestricted(): bool
+    {
+        return ! in_array((string) $this->status, ['', 'pending', 'active'], true);
+    }
+
+    /**
+     * Protected administrator addresses (config/admin.php). Set with either:
      * - ADMIN_EMAILS="a@b.com,c@d.com"
      * - ADMIN_EMAIL="a@b.com" (legacy/single)
      */
     public static function adminEmailAllowlist(): array
     {
-        $raw = (string) (env('ADMIN_EMAILS') ?: env('ADMIN_EMAIL') ?: '');
+        $raw = trim((string) config('admin.protected_emails'));
         if ($raw === '') {
             return [];
         }

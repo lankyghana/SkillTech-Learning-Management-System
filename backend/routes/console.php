@@ -1,18 +1,74 @@
 <?php
 
 use App\Models\User;
+use App\Support\AdminInvitations;
+use App\Support\AdminPassword;
+use App\Support\AuditTrail;
+use App\Support\LessonFiles;
+use App\Support\ResourceFiles;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Artisan::command('resources:secure-files {--apply : Move the files. Without this option nothing is changed.}', function () {
+    $apply = (bool) $this->option('apply');
+
+    // Files used by course resources, and older uploads referenced by protected course material
+    // (lessons, assignments and session recordings).
+    $paths = DB::table('resources')->get(['url', 'storage_path'])
+        ->flatMap(fn (object $resource) => ResourceFiles::referencedPaths($resource))
+        ->merge(LessonFiles::olderUploadsInUse())
+        ->unique()
+        ->values();
+
+    $movable = 0;
+    $leftPublic = 0;
+    $alreadyPrivate = 0;
+    $missing = 0;
+
+    foreach ($paths as $path) {
+        if (! ResourceFiles::isOnPublicDisk($path)) {
+            if (ResourceFiles::isOnPrivateDisk($path)) {
+                $alreadyPrivate++;
+            } else {
+                $this->warn("Missing, referenced but not on either disk: {$path}");
+                $missing++;
+            }
+        } elseif (ResourceFiles::isPubliclyReferenced($path) || LessonFiles::hasUnhandledReference($path)) {
+            $this->warn("Skipped, also used by a public page, profile or a link that cannot be rewritten: {$path}");
+            $leftPublic++;
+        } elseif (ResourceFiles::conflictsWithPrivateCopy($path)) {
+            $this->error("Conflict, a different private file has this name: {$path}");
+            $leftPublic++;
+        } elseif (! $apply) {
+            $this->line("Would move: {$path}");
+            $movable++;
+        } elseif (ResourceFiles::makePrivate($path)) {
+            $this->line("Moved: {$path}");
+            $movable++;
+        } else {
+            $this->error("Not moved, the copy could not be verified: {$path}");
+            $leftPublic++;
+        }
+    }
+
+    $summary = ($apply ? "Moved {$movable} file(s)." : "Dry run: {$movable} file(s) to move. Re-run with --apply.")
+        . " Still public and needing attention: {$leftPublic}. Already private: {$alreadyPrivate}. Missing: {$missing}.";
+    $this->info($summary);
+
+    return $apply && $leftPublic > 0 ? 1 : 0;
+})->purpose('Move course material files off the public disk');
+
 Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--force}', function () {
-    $email = (string) ($this->option('email') ?: env('DEFAULT_ADMIN_EMAIL') ?: '');
-    $name = (string) ($this->option('name') ?: env('DEFAULT_ADMIN_NAME') ?: 'Admin');
-    $password = (string) ($this->option('password') ?: env('DEFAULT_ADMIN_PASSWORD') ?: '');
+    $email = (string) ($this->option('email') ?: config('admin.bootstrap.email') ?: '');
+    $name = (string) ($this->option('name') ?: config('admin.bootstrap.name') ?: 'Admin');
+    $password = (string) ($this->option('password') ?: config('admin.bootstrap.password') ?: '');
     $force = (bool) $this->option('force');
 
     if ($email === '') {
@@ -36,18 +92,49 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
         return 0;
     }
 
-    if ($isNew) {
-        $user = User::create([
-            'name' => $name,
-            'full_name' => $name,
-            'email' => $email,
-            'phone' => '',
-            'password' => Hash::make($password),
-            'role' => 'admin',
-            'status' => 'active',
-            'has_active_enrollment' => true,
-        ]);
-    } else {
+    // Anyone can register an email address, so promotion must replace whatever password the account has.
+    $isPromotion = ! $isNew && $user->role !== 'admin';
+    if ($isPromotion && $password === '') {
+        $this->error('A new password is required to promote an existing non-admin account. Pass --password=... or set DEFAULT_ADMIN_PASSWORD in .env');
+
+        return 1;
+    }
+
+    if ($password !== '' && ($problem = AdminPassword::problem($password, $email)) !== null) {
+        $this->error($problem);
+
+        return 1;
+    }
+
+    if ($isPromotion && Hash::check($password, (string) $user->password)) {
+        $this->error('That password is already in use on this account. Choose a different one.');
+
+        return 1;
+    }
+
+    // One transaction, so that no change is kept without its audit record.
+    $user = DB::transaction(function () use ($user, $isNew, $isPromotion, $name, $email, $password) {
+        $context = ['via' => 'app:bootstrap-admin'];
+        $record = fn (string $event, User $subject) => AuditTrail::record($event, null, $subject, $context, 'console');
+
+        if ($isNew) {
+            $user = User::create([
+                'name' => $name,
+                'full_name' => $name,
+                'email' => $email,
+                'phone' => '',
+                'password' => Hash::make($password),
+                'role' => 'admin',
+                'status' => 'active',
+                'has_active_enrollment' => true,
+            ]);
+            $record('admin.created', $user);
+
+            return $user;
+        }
+
+        $wasRestricted = $user->isAccountRestricted();
+
         $user->name = $name ?: (string) $user->name;
         $user->full_name = $name ?: (string) ($user->full_name ?? $user->name);
         $user->role = 'admin';
@@ -57,7 +144,28 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
             $user->password = Hash::make($password);
         }
         $user->save();
-    }
+
+        // Sessions opened before a promotion, a new password or a lifted restriction
+        // must not carry over as admin sessions.
+        if ($isPromotion || $password !== '' || $wasRestricted) {
+            $user->tokens()->delete();
+            Password::broker()->deleteToken($user);
+        }
+
+        AdminInvitations::revoke($user, null, 'console');
+
+        if ($isPromotion) {
+            $record('admin.promoted', $user);
+        } elseif ($password !== '') {
+            $record('admin.password_changed', $user);
+        }
+
+        if ($wasRestricted && ! $isPromotion) {
+            $record('admin.reactivated', $user);
+        }
+
+        return $user;
+    });
 
     $this->info('Admin bootstrapped: ' . $user->email);
 

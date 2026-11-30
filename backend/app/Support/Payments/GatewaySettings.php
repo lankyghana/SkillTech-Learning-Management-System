@@ -41,6 +41,10 @@ class GatewaySettings
         return self::value(self::KEY_BULKCLIX_API_KEY, 'payments.bulkclix.api_key');
     }
 
+    /**
+     * A value saved by an administrator takes precedence over the server configuration.
+     * Empty string means not configured.
+     */
     private static function value(string $setting, string $configKey): string
     {
         $saved = trim((string) Setting::getValue($setting));

@@ -13,6 +13,7 @@ use Throwable;
 
 class PaymentGatewayController extends Controller
 {
+    /** Request field => saved setting. */
     private const CREDENTIALS = [
         'paystack_public_key' => GatewaySettings::KEY_PAYSTACK_PUBLIC,
         'paystack_secret_key' => GatewaySettings::KEY_PAYSTACK_SECRET,
@@ -31,6 +32,7 @@ class PaymentGatewayController extends Controller
         return response()->json([
             'data' => [
                 'active_gateway' => GatewaySettings::activeGateway(),
+                // A secret key saved here by mistake is not sent back out.
                 'paystack_public_key' => Str::startsWith($public, 'sk_') ? '' : $public,
                 'paystack_secret_key_set' => GatewaySettings::paystackSecretKey() !== '',
                 'bulkclix_base_url' => GatewaySettings::bulkclixBaseUrl(),
@@ -39,6 +41,10 @@ class PaymentGatewayController extends Controller
         ]);
     }
 
+    /**
+     * Saves to the database, which takes precedence over the server configuration. The server's
+     * environment file is never written by the application.
+     */
     public function update(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
@@ -50,6 +56,7 @@ class PaymentGatewayController extends Controller
             'paystack_public_key' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\Apk_(test|live)_[A-Za-z0-9_-]+\z/'],
             'paystack_secret_key' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\Ask_(test|live)_[A-Za-z0-9_-]+\z/'],
             'bulkclix_base_url' => ['sometimes', 'nullable', 'string', 'max:255', 'url:https'],
+            // Visible ASCII only: the value is sent in a request header.
             'bulkclix_api_key' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\A[\x21-\x7e]+\z/'],
         ], [
             'paystack_public_key.regex' => 'Enter a Paystack public key. It starts with pk_test_ or pk_live_ and has no spaces.',
@@ -63,6 +70,7 @@ class PaymentGatewayController extends Controller
             ]);
         }
 
+        // A field left out or left empty keeps its saved value.
         $changes = [GatewaySettings::KEY_ACTIVE_GATEWAY => $validated['active_gateway']];
         foreach (self::CREDENTIALS as $field => $setting) {
             if (filled($validated[$field] ?? null)) {
@@ -75,6 +83,7 @@ class PaymentGatewayController extends Controller
         try {
             Setting::setValues($changes);
         } catch (Throwable $e) {
+            // A database error message repeats the values being written, so only its type is logged.
             Log::error('Payment gateway settings could not be saved.', ['exception' => $e::class]);
 
             return response()->json(['message' => 'The settings could not be saved. Nothing was changed.'], 500);
@@ -83,6 +92,13 @@ class PaymentGatewayController extends Controller
         return $this->show($request);
     }
 
+    /**
+     * Checks the pair of keys as it would be after saving.
+     *
+     * @param  array<string, string>  $changes
+     *
+     * @throws ValidationException
+     */
     private function checkPaystackKeys(array $changes): void
     {
         $current = [
@@ -98,6 +114,7 @@ class PaymentGatewayController extends Controller
             ]);
         }
 
+        // Only checked when a key changes, so that what is already saved can still be re-saved.
         $changed = $public !== $current[GatewaySettings::KEY_PAYSTACK_PUBLIC]
             || $secret !== $current[GatewaySettings::KEY_PAYSTACK_SECRET];
         $mode = fn (string $key) => preg_match('/\A[ps]k_(test|live)_/', $key, $found) ? $found[1] : null;

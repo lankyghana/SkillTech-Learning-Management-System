@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Payment;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -33,8 +34,7 @@ class SecurityControlsTest extends TestCase
     {
         $routes = [
             ['POST', '/api/register', 'throttle:auth'],
-            ['POST', '/api/login', 'throttle:auth'],
-            ['POST', '/api/password/reset-request', 'throttle:auth'],
+            ['POST', '/api/password/reset-request', 'throttle:reset-requests'],
             ['POST', '/api/payments/initiate', 'throttle:payments'],
             ['POST', '/api/payments/verify', 'throttle:payments'],
             ['POST', '/api/webhooks/paystack', 'throttle:webhooks'],
@@ -44,6 +44,27 @@ class SecurityControlsTest extends TestCase
             $route = Route::getRoutes()->match(Request::create($uri, $method));
             $this->assertContains($limiter, $route->gatherMiddleware(), $uri);
         }
+    }
+
+    public function test_signed_in_users_behind_one_address_do_not_share_a_payment_allowance(): void
+    {
+        [$first, $second] = array_map(fn (string $email) => User::create([
+            'name' => 'Student',
+            'email' => $email,
+            'password' => 'password',
+            'role' => 'student',
+            'status' => 'active',
+            'has_active_enrollment' => true,
+        ])->createToken('auth_token')->plainTextToken, ['first@example.com', 'second@example.com']);
+
+        // An empty request is refused by validation, and still counts towards the limit.
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->withToken($first)->postJson('/api/payments/initiate')->assertStatus(422);
+        }
+        $this->withToken($first)->postJson('/api/payments/initiate')->assertStatus(429);
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($second)->postJson('/api/payments/initiate')->assertStatus(422);
     }
 
     public function test_https_can_be_forced(): void

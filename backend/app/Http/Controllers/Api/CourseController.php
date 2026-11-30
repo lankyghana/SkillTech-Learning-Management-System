@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Support\Currency;
+use App\Support\UploadRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CourseController extends Controller
@@ -137,10 +139,7 @@ class CourseController extends Controller
             $published = ($status === 'published');
         }
 
-        $thumbnailPath = $validated['thumbnail_path'] ?? null;
-        if ($request->hasFile('thumbnail')) {
-            $thumbnailPath = $request->file('thumbnail')->store('uploads', 'public');
-        }
+        $thumbnailPath = $this->storeThumbnail($request) ?? $validated['thumbnail_path'] ?? null;
 
         $course = Course::create([
             'id' => Str::uuid(),
@@ -245,9 +244,10 @@ class CourseController extends Controller
             }
         }
 
-        if ($request->hasFile('thumbnail')) {
-            $validated['thumbnail_path'] = $request->file('thumbnail')->store('uploads', 'public');
-            $validated['thumbnail_url'] = $validated['thumbnail_path'];
+        $uploadedThumbnail = $this->storeThumbnail($request);
+        if ($uploadedThumbnail !== null) {
+            $validated['thumbnail_path'] = $uploadedThumbnail;
+            $validated['thumbnail_url'] = $uploadedThumbnail;
         }
 
         if (! $request->user()->isAdmin()) {
@@ -280,17 +280,55 @@ class CourseController extends Controller
         return response()->json($course->fresh('instructor'));
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
-        $course = Course::findOrFail($id);
-        \Illuminate\Support\Facades\Gate::authorize('delete', $course);
+        \Illuminate\Support\Facades\Gate::authorize('delete', Course::findOrFail($id));
 
-        if (! request()->user()->isAdmin() && ! $course->published) {
-            throw new \Illuminate\Auth\Access\AuthorizationException;
+        return DB::transaction(function () use ($id) {
+            $course = Course::query()->lockForUpdate()->findOrFail($id);
+
+            // Deleting a course cascades to these tables, so any such record blocks it.
+            $records = [
+                'announcements' => DB::table('announcements')->where('course_id', $course->id)->count(),
+                'messages' => DB::table('messages')->where('course_id', $course->id)->count(),
+                'enrollments' => DB::table('enrollments')->where('course_id', $course->id)->count(),
+                'payments' => DB::table('payments')->where('course_id', $course->id)->count(),
+                'certificates' => DB::table('certificates')->where('course_id', $course->id)->count(),
+                'submissions' => DB::table('submissions')
+                    ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')
+                    ->where('assignments.course_id', $course->id)
+                    ->count(),
+            ];
+
+            if (array_sum($records) > 0) {
+                return response()->json([
+                    'message' => 'This course has enrollment, payment, certificate, submission, announcement or message records and cannot be deleted. Archive it instead.',
+                    'code' => 'COURSE_HAS_RECORDS',
+                    'records' => $records,
+                ], 409);
+            }
+
+            $course->delete();
+
+            return response()->json(['message' => 'Course deleted successfully']);
+        });
+    }
+
+    /**
+     * Store an uploaded thumbnail, if there is one. The public disk is served directly by the
+     * web server, so only real images may be written to it.
+     */
+    private function storeThumbnail(Request $request): ?string
+    {
+        if (! $request->hasFile('thumbnail')) {
+            return null;
         }
 
-        $course->delete();
+        $request->validate(
+            ['thumbnail' => UploadRules::for(UploadRules::THUMBNAIL)],
+            UploadRules::messages(UploadRules::THUMBNAIL, 'thumbnail'),
+        );
 
-        return response()->json(['message' => 'Course deleted successfully']);
+        return $request->file('thumbnail')->store('uploads', 'public');
     }
 }

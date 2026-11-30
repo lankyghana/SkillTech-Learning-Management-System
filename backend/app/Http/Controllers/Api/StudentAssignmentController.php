@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
+use App\Support\AssignmentFiles;
+use App\Support\Submissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -32,6 +34,8 @@ class StudentAssignmentController extends Controller
             ->latest()
             ->get();
 
+        AssignmentFiles::present($assignments, $user);
+
         return response()->json($assignments);
     }
 
@@ -49,6 +53,17 @@ class StudentAssignmentController extends Controller
         $assignment = Assignment::with(['creator:id,name,email', 'course:id,title'])
             ->whereIn('course_id', $courseIds)
             ->findOrFail($id);
+
+        AssignmentFiles::present([$assignment], $user);
+
+        // Only ever the signed-in user's own work.
+        $submission = $assignment->submissions()->where('user_id', $user->id)->first();
+        // Graded work can no longer be changed. The grade itself is not included.
+        $submission?->setAttribute('is_graded', $submission->grade()->exists());
+        $assignment->setAttribute(
+            'my_submission',
+            $submission ? Submissions::withFileLinks($submission, $user)->toArray() : null,
+        );
 
         return response()->json($assignment);
     }

@@ -19,6 +19,7 @@ return [
         'submission.create.self' => ['student'],
         'certificate.read.self' => ['student'],
         'course.content.read' => ['student'],
+        'course.resources.read' => ['student', 'instructor', 'admin'],
         'teaching.manage' => ['instructor', 'admin'],
         'admin.manage' => ['admin'],
     ],
@@ -28,6 +29,8 @@ return [
         'POST api/login',
         'GET api/admin/check',
         'POST api/password/reset-request',
+        'POST api/password/reset',
+        'POST api/admin-invitations/accept',
         'GET api/courses',
         'GET api/courses/featured',
         'GET api/courses/{slugOrId}',
@@ -37,6 +40,15 @@ return [
         'POST api/payments/initiate',
         'POST api/payments/verify',
         'POST api/webhooks/paystack',
+    ],
+
+    // No login middleware, but not public: each controller requires a bearer token or a signed
+    // link and checks the user's entitlement on every request.
+    'signed_routes' => [
+        'GET api/resources/{resourceId}/download',
+        'GET api/course-files/{courseId}/legacy/{path}',
+        'GET api/course-files/{courseId}/{name}',
+        'GET api/submission-files/{fileId}/download',
     ],
 
     'route_permissions' => [
@@ -55,7 +67,7 @@ return [
         'GET api/student/courses' => ['portal.student', 'course.content.read'],
         'GET api/student/courses/{courseId}/dashboard' => ['portal.student', 'course.content.read'],
         'GET api/courses/{courseId}/balance-summary' => ['portal.student', 'financial.read.self'],
-        'GET api/courses/{courseId}/resources' => ['portal.student', 'course.content.read'],
+        'GET api/courses/{courseId}/resources' => ['course.resources.read'],
         'GET api/courses/{courseId}/sessions' => ['portal.student', 'course.content.read'],
         'GET api/sessions/{sessionId}' => ['portal.student', 'course.content.read'],
         'GET api/student/certificates' => ['portal.student', 'certificate.read.self'],
@@ -64,7 +76,6 @@ return [
         'POST api/uploads' => ['teaching.manage'],
         'POST api/courses' => ['teaching.manage'],
         'PUT api/courses/{id}' => ['teaching.manage'],
-        'DELETE api/courses/{id}' => ['teaching.manage'],
         'GET api/assignments' => ['teaching.manage'],
         'POST api/assignments' => ['teaching.manage'],
         'GET api/assignments/{id}' => ['teaching.manage'],
@@ -84,6 +95,10 @@ return [
         'POST api/users/bulk-role' => ['admin.manage'],
         'GET api/users/{id}/enrollments' => ['admin.manage'],
         'DELETE api/users/{id}' => ['admin.manage'],
+        'POST api/users/{id}/deactivate' => ['admin.manage'],
+        'POST api/users/{id}/reactivate' => ['admin.manage'],
+        'DELETE api/users/{id}/admin-invitation' => ['admin.manage'],
+        'DELETE api/courses/{id}' => ['admin.manage'],
         'GET api/admin/courses' => ['admin.manage'],
         'GET api/admin/courses/{id}' => ['admin.manage'],
         'POST api/admin/courses/{id}/curriculum' => ['admin.manage'],

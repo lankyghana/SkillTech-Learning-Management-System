@@ -38,11 +38,12 @@ class SessionsApiTest extends TestCase
         ]);
     }
 
-    private function makePublishedCourse(int $instructorId, string $title = 'Test Course'): Course
+    private function makePublishedCourse(int $instructorId, ?string $title = null): Course
     {
         return Course::create([
             'id' => (string) Str::uuid(),
-            'title' => $title,
+            // Unique unless a title is given: duplicate titles collide on the unique slug (BUG-04).
+            'title' => $title ?? 'Test Course ' . Str::random(8),
             'description' => 'Test description',
             'instructor_id' => $instructorId,
             'price' => 100,

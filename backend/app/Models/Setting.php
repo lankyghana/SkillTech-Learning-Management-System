@@ -36,6 +36,11 @@ class Setting extends Model
         Cache::forget(self::CACHE_KEY);
     }
 
+    /**
+     * Saves several settings together: all of them, or none if one cannot be written.
+     *
+     * @param  array<string, string>  $values
+     */
     public static function setValues(array $values): void
     {
         DB::transaction(function () use ($values) {
@@ -44,6 +49,7 @@ class Setting extends Model
             }
         });
 
+        // Only now: forgetting earlier would let another request cache the old values again.
         Cache::forget(self::CACHE_KEY);
     }
 
