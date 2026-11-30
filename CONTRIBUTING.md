@@ -22,7 +22,7 @@ git checkout -b feat/my-feature
 
 2. Make small, focused changes with clear commit messages (see commit conventions below).
 3. Run the checks in [Coding Standards](docs/DEVELOPMENT.md#5-enforcement) locally. Ensure the frontend build and backend test suite pass.
-4. Open a pull request against `main` using [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md), with a clear description, testing notes and the applicable [code review checklist](./docs/CODE_REVIEW.md) completed.
+4. Open a pull request against `main` using [`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md), with a clear description, testing notes and the applicable [code review checklist](./docs/CODE_REVIEW.md) completed. Every issue and PR must meet the [Definition of Done](./docs/DEFINITION_OF_DONE.md) before it can be closed or merged.
 
 ### Branching & workflow
 
@@ -32,7 +32,7 @@ git checkout -b feat/my-feature
 
 ### Review and approval
 
-- The substantive review standard is [`docs/CODE_REVIEW.md`](./docs/CODE_REVIEW.md); the pull request mechanism and merge sequencing are tracked in issue #23.
+- The [Definition of Done](./docs/DEFINITION_OF_DONE.md) is the single completion standard for every issue and PR. The substantive review standard is [`docs/CODE_REVIEW.md`](./docs/CODE_REVIEW.md); the pull request mechanism and merge sequencing are tracked in issue #23.
 - Member 3 (Quality & Debt Lead) is the primary reviewer. Member 2 (Configuration Manager) is the named backup so review does not block on one person.
 - Add the `qd-required` label for authentication, permissions, payments, enrollment restrictions, sensitive migrations and deployment/security configuration. Those changes require the Quality & Debt review recorded in `docs/CODE_REVIEW.md`.
 - Reviewers acknowledge requests within one business day and provide initial feedback within two business days. Authors respond to blocking feedback within one business day; unresolved reviews escalate to the Configuration Manager after two business days.
