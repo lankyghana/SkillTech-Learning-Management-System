@@ -51,5 +51,6 @@ Permissions are cumulative by role: an admin may perform teaching operations at 
 ## Tests and maintenance
 
 - `RbacMatrixTest` checks that every API route is explicitly public, a signed download route, or has authentication and the exact permissions declared in `config/rbac.php`, that all permissions are documented above, and that instructors hold no financial or administrative permission.
-- `RoleAccessTest` exercises allowed and denied calls for every protected resource family: student portal/enrollments, financial records, submissions and grades, teaching resources, certificates, and administrative operations. Negative cases assert the consistent 403/404 response bodies.
+- `RoleAccessTest` exercises allowed and denied calls for the main protected resource families: student portal/enrollments, financial records, submissions and grades, teaching resources, certificates, and administrative operations. Negative cases assert the consistent 403/404 response bodies.
+- `RoleRefusalTest` calls every route in `route_permissions` signed out, and as each role that lacks its permission, and expects 401 or 403. It also checks that a student cannot read an assignment from another course.
 - When adding an API route, add it to `route_permissions` (or `public_routes` / `signed_routes`) and add its permission code to the matrix above and to `config('rbac.permissions')` if it is new.
