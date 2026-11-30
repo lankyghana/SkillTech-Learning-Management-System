@@ -8,7 +8,7 @@
 **Backup reviewer:** Member 2 — Configuration Manager  
 **Agreement:** Recorded by role because the programme role allocation names roles, not individuals, and no approver identities are stored in this repository.
 
-This document defines the substance of code review: what reviewers check and when a pull request may be approved. The mechanism for opening, assigning and merging pull requests is covered by #23. Authoritative coding conventions are in [`DEVELOPMENT.md`](./DEVELOPMENT.md) and `.assistant_rules.json` until #93 publishes the consolidated standard.
+This document defines the substance of code review: what reviewers check and when a pull request may be approved. The mechanism for opening, assigning and merging pull requests is covered by #23. Coding conventions are defined in [`DEVELOPMENT.md`](./DEVELOPMENT.md) (#93), which supersedes conflicting notes in `.assistant_rules.json`.
 
 ## Review roles and assignment
 
@@ -51,7 +51,7 @@ This document defines the substance of code review: what reviewers check and whe
 
 ### Coding standard
 
-- [ ] The change follows [`DEVELOPMENT.md`](./DEVELOPMENT.md) and `.assistant_rules.json`.
+- [ ] The change follows [`DEVELOPMENT.md`](./DEVELOPMENT.md).
 - [ ] Naming, file placement and component/service boundaries follow existing conventions.
 - [ ] Controllers remain thin; reusable logic is placed in services, policies, hooks or utilities.
 - [ ] ESLint, TypeScript, PHP syntax/lint, formatter and build commands relevant to the change pass locally and in CI.

@@ -173,7 +173,6 @@ Before opening a pull request:
 - [ ] No secrets, unintended build artifacts, or lint dumps are committed.
 - [ ] Legacy size exceptions were not increased.
 - [ ] The PR description links to this standard and notes any deliberate deviation.
-- [ ] The pull request uses the [pull request template](../.github/PULL_REQUEST_TEMPLATE.md) and meets the [code review standard](./CODE_REVIEW.md).
 
 ## 7. Review and Acceptance
 
