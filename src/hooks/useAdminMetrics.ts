@@ -1,5 +1,6 @@
-// This hook needs to be rewritten for Laravel API
-// Temporarily stubbed to prevent import errors
+// Admin dashboard figures from the Laravel API: GET /api/admin/metrics?months=N
+// (AdminMetricsController@index). The response is { metrics, trend, top_courses, recent_enrollments },
+// matching the types below. Used by src/pages/admin/Dashboard.tsx.
 import { useState, useEffect } from 'react'
 import apiClient from '@/services/apiClient'
 

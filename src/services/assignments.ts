@@ -1,5 +1,10 @@
-// This service needs to be rewritten for Laravel API
-// Temporarily stubbed to prevent import errors
+// Assignment calls to the Laravel API (backend/routes/api.php):
+// - getAssignments                → GET  /api/student/assignments           (student: assignments in enrolled courses)
+// - listAssignments               → GET  /api/assignments[?mine_only=1]     (instructor/admin)
+// - createAssignment              → POST /api/assignments                   (instructor/admin)
+// - listSubmissionsForAssignment  → GET  /api/assignments/{id}/submissions  (instructor/admin)
+// - gradeSubmission               → POST /api/submissions/{id}/grade        (instructor/admin)
+// Student submissions are sent from src/pages/student/AssignmentView.tsx.
 import apiClient from './apiClient'
 import type { Assignment, SubmissionWithFiles, Grade } from '@/types'
 
