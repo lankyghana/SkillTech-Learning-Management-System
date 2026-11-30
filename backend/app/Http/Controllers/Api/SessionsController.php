@@ -33,12 +33,12 @@ class SessionsController extends Controller
         $canAccess = $course && ($user->isAdmin()
             || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id)
             || DB::table('enrollments')
-            ->where('student_id', $user->id)
-            ->where('course_id', (string) $row->course_id)
-            ->exists());
+                ->where('student_id', $user->id)
+                ->where('course_id', (string) $row->course_id)
+                ->exists());
 
         if (! $canAccess) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         return response()->json([

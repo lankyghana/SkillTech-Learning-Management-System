@@ -14,7 +14,9 @@ class CertificateController extends Controller
     private function canManage(Request $request): bool
     {
         $user = $request->user();
-        if (! $user) return false;
+        if (! $user) {
+            return false;
+        }
 
         return $user->isAdmin();
     }
@@ -23,7 +25,7 @@ class CertificateController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $certs = Certificate::query()
@@ -47,7 +49,7 @@ class CertificateController extends Controller
     public function adminIndex(Request $request)
     {
         if (! $this->canManage($request)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $certs = Certificate::query()
@@ -75,7 +77,7 @@ class CertificateController extends Controller
     public function issue(Request $request)
     {
         if (! $this->canManage($request)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([
@@ -118,7 +120,7 @@ class CertificateController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $certificate = Certificate::query()
@@ -132,7 +134,7 @@ class CertificateController extends Controller
     public function downloadAdmin(Request $request, string $id)
     {
         if (! $this->canManage($request)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $certificate = Certificate::query()

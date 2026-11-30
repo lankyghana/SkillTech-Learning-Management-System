@@ -16,8 +16,7 @@ class EnrollmentConfirmed extends Mailable implements ShouldQueue
     public function __construct(
         public string $courseName,
         public ?string $startDate,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

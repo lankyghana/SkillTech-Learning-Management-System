@@ -16,15 +16,16 @@ class WebhookController extends Controller
     public function paystack(Request $request)
     {
         $secretKey = GatewaySettings::paystackSecretKey();
-        if (!$secretKey) {
+        if (! $secretKey) {
             return response()->json(['message' => 'Paystack is not configured'], 400);
         }
 
         $signature = $request->header('x-paystack-signature');
         $payload = $request->getContent();
 
-        if (!$signature || $signature !== hash_hmac('sha512', $payload, $secretKey)) {
+        if (! $signature || ! hash_equals(hash_hmac('sha512', $payload, $secretKey), $signature)) {
             Log::warning('Invalid Paystack webhook signature.', ['ip' => $request->ip()]);
+
             return response()->json(['message' => 'Invalid signature'], 401);
         }
 
@@ -33,7 +34,7 @@ class WebhookController extends Controller
 
         if ($event === 'charge.success' && is_array($data)) {
             $reference = $data['reference'] ?? null;
-            if (!$reference) {
+            if (! $reference) {
                 return response()->json(['message' => 'No reference found in payload'], 400);
             }
 
@@ -43,8 +44,9 @@ class WebhookController extends Controller
                 ->orWhere('paystack_reference', $reference)
                 ->first();
 
-            if (!$payment) {
+            if (! $payment) {
                 Log::info('Paystack webhook: Payment not found', ['reference' => $reference]);
+
                 return response()->json(['message' => 'Payment not found'], 404);
             }
 
@@ -54,13 +56,14 @@ class WebhookController extends Controller
             }
 
             $gateway = $payment->gateway ?: $payment->payment_method ?: 'paystack';
-            
+
             // Explicitly verify with Paystack to be absolutely secure and get the authoritative payload.
             try {
                 $gatewayHandler = GatewayManager::resolve($gateway);
                 $result = $gatewayHandler->verify($reference);
             } catch (\Exception $e) {
                 Log::error('Paystack webhook: verification failed', ['error' => $e->getMessage()]);
+
                 return response()->json(['message' => 'Gateway verification error'], 502);
             }
 
@@ -71,6 +74,7 @@ class WebhookController extends Controller
                     $payment->paystack_response = is_array($result['raw']) ? $result['raw'] : null;
                 }
                 $payment->save();
+
                 return response()->json(['message' => 'Payment verification failed'], 400);
             }
 
@@ -82,6 +86,7 @@ class WebhookController extends Controller
                     $payment->paystack_response = is_array($result['raw']) ? $result['raw'] : null;
                 }
                 $payment->save();
+
                 return response()->json(['message' => 'Amount mismatch'], 400);
             }
 
@@ -92,6 +97,7 @@ class WebhookController extends Controller
                     $payment->paystack_response = is_array($result['raw']) ? $result['raw'] : null;
                 }
                 $payment->save();
+
                 return response()->json(['message' => 'Currency mismatch'], 400);
             }
 

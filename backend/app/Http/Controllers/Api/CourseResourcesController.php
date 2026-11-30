@@ -17,12 +17,12 @@ class CourseResourcesController extends Controller
         $canAccess = $course && ($user->isAdmin()
             || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id)
             || DB::table('enrollments')
-            ->where('student_id', $user->id)
-            ->where('course_id', $courseId)
-            ->exists());
+                ->where('student_id', $user->id)
+                ->where('course_id', $courseId)
+                ->exists());
 
-        if (!$canAccess) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+        if (! $canAccess) {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $resources = DB::table('resources')
@@ -32,9 +32,9 @@ class CourseResourcesController extends Controller
             ->map(function ($row) {
                 $fileUrl = null;
 
-                if (!empty($row->url)) {
+                if (! empty($row->url)) {
                     $fileUrl = $row->url;
-                } elseif (!empty($row->storage_path)) {
+                } elseif (! empty($row->storage_path)) {
                     $fileUrl = asset('storage/' . ltrim((string) $row->storage_path, '/'));
                 }
 

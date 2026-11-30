@@ -59,7 +59,6 @@ export const Tabs = ({ tabs, value, defaultValue, onChange, ariaLabel = 'Tabs', 
       />
       <div ref={containerRef} className="relative flex w-full flex-wrap gap-2">
         {tabs.map((t) => (
-          // eslint-disable-next-line jsx-a11y/no-redundant-roles
           <button
             key={t.key}
             data-tab={t.key}

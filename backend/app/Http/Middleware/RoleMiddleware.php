@@ -36,7 +36,7 @@ class RoleMiddleware
         }
 
         if (! in_array($userRole, $allowed, true)) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         return $next($request);

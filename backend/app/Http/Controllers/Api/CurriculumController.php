@@ -55,7 +55,7 @@ class CurriculumController extends Controller
     public function upsert(Request $request, string $id)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $course = Course::query()->findOrFail($id);
@@ -96,7 +96,7 @@ class CurriculumController extends Controller
 
             $modules = $validated['modules'] ?? [];
             foreach (array_values($modules) as $moduleIndex => $m) {
-                $module = new CourseModule();
+                $module = new CourseModule;
                 $module->id = (string) Str::uuid();
                 $module->course_id = (string) $course->id;
                 $module->title = $m['title'];
@@ -106,7 +106,7 @@ class CurriculumController extends Controller
 
                 $lessons = $m['lessons'] ?? [];
                 foreach (array_values($lessons) as $lessonIndex => $l) {
-                    $lesson = new CourseLesson();
+                    $lesson = new CourseLesson;
                     $lesson->id = (string) Str::uuid();
                     $lesson->module_id = (string) $module->id;
                     $lesson->title = $l['title'];

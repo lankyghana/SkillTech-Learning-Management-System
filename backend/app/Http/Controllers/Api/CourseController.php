@@ -6,9 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Support\Currency;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class CourseController extends Controller
 {
@@ -60,6 +59,7 @@ class CourseController extends Controller
         $pageSize = (int) ($request->query('pageSize') ?? $request->query('per_page') ?? 0);
         if ($pageSize > 0) {
             $pageSize = max(1, min($pageSize, 100));
+
             return response()->json($query->latest()->paginate($pageSize));
         }
 
@@ -72,7 +72,7 @@ class CourseController extends Controller
     public function adminIndex(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         return $this->index($request);
@@ -187,7 +187,7 @@ class CourseController extends Controller
     public function adminShow(Request $request, string $id)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $course = Course::with(['instructor:id,name,email,avatar_url,bio'])
@@ -202,7 +202,7 @@ class CourseController extends Controller
         \Illuminate\Support\Facades\Gate::authorize('update', $course);
 
         if (! $request->user()->isAdmin() && ! $course->published) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([
@@ -286,7 +286,7 @@ class CourseController extends Controller
         \Illuminate\Support\Facades\Gate::authorize('delete', $course);
 
         if (! request()->user()->isAdmin() && ! $course->published) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $course->delete();

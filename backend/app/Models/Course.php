@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -43,6 +44,7 @@ class Course extends Model
             // Try slug first, then fallback to id (UUID)
             return $this->where('slug', $value)->orWhere('id', $value)->firstOrFail();
         }
+
         return parent::resolveRouteBinding($value, $field);
     }
 
@@ -108,7 +110,7 @@ class Course extends Model
     {
         parent::boot();
         static::creating(function ($course) {
-            if (!$course->slug) {
+            if (! $course->slug) {
                 $course->slug = Str::slug($course->title);
             }
         });

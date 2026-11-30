@@ -95,7 +95,7 @@ class RoleAccessTest extends TestCase
 
     private function makePayment(User $student, Course $course): Payment
     {
-        $payment = new Payment();
+        $payment = new Payment;
         $payment->id = (string) Str::uuid();
         $payment->student_id = $student->id;
         $payment->course_id = (string) $course->id;
@@ -181,22 +181,22 @@ class RoleAccessTest extends TestCase
         $foreignSubmission = $this->makeSubmission($assignment, $otherStudent->id);
 
         Sanctum::actingAs($student);
-        $this->getJson('/api/student/submissions/'.$submission->id)->assertOk();
-        $this->assertNotFound($this->getJson('/api/student/submissions/'.$foreignSubmission->id));
-        $this->assertForbidden($this->postJson('/api/submissions/'.$submission->id.'/grade', ['score' => 90]));
+        $this->getJson('/api/student/submissions/' . $submission->id)->assertOk();
+        $this->assertNotFound($this->getJson('/api/student/submissions/' . $foreignSubmission->id));
+        $this->assertForbidden($this->postJson('/api/submissions/' . $submission->id . '/grade', ['score' => 90]));
 
         Sanctum::actingAs($instructor);
-        $this->getJson('/api/assignments/'.$assignment->id.'/submissions')->assertOk();
-        $this->postJson('/api/submissions/'.$submission->id.'/grade', ['score' => 90])->assertOk();
+        $this->getJson('/api/assignments/' . $assignment->id . '/submissions')->assertOk();
+        $this->postJson('/api/submissions/' . $submission->id . '/grade', ['score' => 90])->assertOk();
 
         $otherAssignment = $this->makeAssignment($otherCourse, $otherInstructor->id);
         $otherSubmission = $this->makeSubmission($otherAssignment, $student->id);
-        $this->assertNotFound($this->postJson('/api/submissions/'.$otherSubmission->id.'/grade', ['score' => 50]));
-        $this->assertNotFound($this->getJson('/api/assignments/'.$otherAssignment->id));
+        $this->assertNotFound($this->postJson('/api/submissions/' . $otherSubmission->id . '/grade', ['score' => 50]));
+        $this->assertNotFound($this->getJson('/api/assignments/' . $otherAssignment->id));
 
         Sanctum::actingAs($admin);
-        $this->getJson('/api/assignments/'.$otherAssignment->id)->assertOk();
-        $this->postJson('/api/submissions/'.$otherSubmission->id.'/grade', ['score' => 70])->assertOk();
+        $this->getJson('/api/assignments/' . $otherAssignment->id)->assertOk();
+        $this->postJson('/api/submissions/' . $otherSubmission->id . '/grade', ['score' => 70])->assertOk();
     }
 
     public function test_financial_records_are_student_only(): void
@@ -215,20 +215,20 @@ class RoleAccessTest extends TestCase
         Sanctum::actingAs($student);
         $payments = $this->getJson('/api/student/payments');
         $payments->assertOk()->assertJsonFragment(['id' => $ownPayment->id])->assertJsonMissing(['id' => $foreignPayment->id]);
-        $this->getJson('/api/courses/'.$course->id.'/balance-summary')
+        $this->getJson('/api/courses/' . $course->id . '/balance-summary')
             ->assertOk()
             ->assertJsonPath('balance_due', 50);
-        $this->assertNotFound($this->getJson('/api/courses/'.$otherCourse->id.'/balance-summary'));
+        $this->assertNotFound($this->getJson('/api/courses/' . $otherCourse->id . '/balance-summary'));
         $this->assertForbidden($this->getJson('/api/payments'));
 
         Sanctum::actingAs($instructor);
         $this->assertForbidden($this->getJson('/api/student/payments'));
-        $this->assertForbidden($this->getJson('/api/courses/'.$course->id.'/balance-summary'));
+        $this->assertForbidden($this->getJson('/api/courses/' . $course->id . '/balance-summary'));
         $this->assertForbidden($this->getJson('/api/payments'));
 
         Sanctum::actingAs($admin);
         $this->assertForbidden($this->getJson('/api/student/payments'));
-        $this->assertForbidden($this->getJson('/api/courses/'.$course->id.'/balance-summary'));
+        $this->assertForbidden($this->getJson('/api/courses/' . $course->id . '/balance-summary'));
         $this->getJson('/api/payments')->assertOk();
     }
 
@@ -246,11 +246,11 @@ class RoleAccessTest extends TestCase
         Sanctum::actingAs($instructor);
         $list = $this->getJson('/api/assignments');
         $list->assertOk()->assertJsonFragment(['id' => $assignment->id])->assertJsonMissing(['id' => $foreignAssignment->id]);
-        $this->getJson('/api/assignments/'.$assignment->id)->assertOk();
-        $this->assertNotFound($this->getJson('/api/assignments/'.$foreignAssignment->id));
+        $this->getJson('/api/assignments/' . $assignment->id)->assertOk();
+        $this->assertNotFound($this->getJson('/api/assignments/' . $foreignAssignment->id));
 
         Sanctum::actingAs($admin);
-        $this->getJson('/api/assignments/'.$foreignAssignment->id)->assertOk();
+        $this->getJson('/api/assignments/' . $foreignAssignment->id)->assertOk();
 
         Sanctum::actingAs($student);
         $this->assertForbidden($this->getJson('/api/assignments'));
@@ -307,7 +307,7 @@ class RoleAccessTest extends TestCase
         Sanctum::actingAs($student);
         $certificates = $this->getJson('/api/student/certificates');
         $certificates->assertOk()->assertJsonFragment(['id' => $ownId])->assertJsonMissing(['id' => $foreignId]);
-        $this->assertNotFound($this->getJson('/api/student/certificates/'.$foreignId.'/pdf'));
+        $this->assertNotFound($this->getJson('/api/student/certificates/' . $foreignId . '/pdf'));
 
         Sanctum::actingAs($instructor);
         $this->assertForbidden($this->getJson('/api/student/certificates'));
@@ -319,7 +319,7 @@ class RoleAccessTest extends TestCase
     public function test_env_allowlisted_instructor_does_not_gain_admin_on_login(): void
     {
         $email = 'env-allowlisted-instructor@example.com';
-        putenv('ADMIN_EMAILS='.$email);
+        putenv('ADMIN_EMAILS=' . $email);
 
         try {
             $instructor = $this->makeUser('instructor', $email);

@@ -4,34 +4,37 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
-use App\Support\EnvEditor;
 use App\Support\Payments\GatewaySettings;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
+use Throwable;
 
 class PaymentGatewayController extends Controller
 {
+    private const CREDENTIALS = [
+        'paystack_public_key' => GatewaySettings::KEY_PAYSTACK_PUBLIC,
+        'paystack_secret_key' => GatewaySettings::KEY_PAYSTACK_SECRET,
+        'bulkclix_base_url' => GatewaySettings::KEY_BULKCLIX_BASE_URL,
+        'bulkclix_api_key' => GatewaySettings::KEY_BULKCLIX_API_KEY,
+    ];
+
     public function show(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
-        $active = GatewaySettings::activeGateway();
-        $paystackPublic = GatewaySettings::paystackPublicKey();
-        $paystackSecret = GatewaySettings::paystackSecretKey();
-        $bulkclixBaseUrl = GatewaySettings::bulkclixBaseUrl();
-        $bulkclixApiKey = GatewaySettings::bulkclixApiKey();
+        $public = GatewaySettings::paystackPublicKey();
 
         return response()->json([
             'data' => [
-                'active_gateway' => $active,
-                'paystack_public_key' => $paystackPublic,
-                'paystack_secret_key_set' => (bool) $paystackSecret,
-                'bulkclix_base_url' => $bulkclixBaseUrl,
-                'bulkclix_api_key_set' => (bool) $bulkclixApiKey,
+                'active_gateway' => GatewaySettings::activeGateway(),
+                'paystack_public_key' => Str::startsWith($public, 'sk_') ? '' : $public,
+                'paystack_secret_key_set' => GatewaySettings::paystackSecretKey() !== '',
+                'bulkclix_base_url' => GatewaySettings::bulkclixBaseUrl(),
+                'bulkclix_api_key_set' => GatewaySettings::bulkclixApiKey() !== '',
             ],
         ]);
     }
@@ -39,15 +42,19 @@ class PaymentGatewayController extends Controller
     public function update(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([
-            'active_gateway' => 'required|in:paystack,bulkclix',
-            'paystack_public_key' => 'sometimes|nullable|string|max:255',
-            'paystack_secret_key' => 'sometimes|nullable|string|max:255',
-            'bulkclix_base_url' => 'sometimes|nullable|url|max:255',
-            'bulkclix_api_key' => 'sometimes|nullable|string|max:255',
+            'active_gateway' => 'required|string|in:paystack,bulkclix',
+            'paystack_public_key' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\Apk_(test|live)_[A-Za-z0-9_-]+\z/'],
+            'paystack_secret_key' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\Ask_(test|live)_[A-Za-z0-9_-]+\z/'],
+            'bulkclix_base_url' => ['sometimes', 'nullable', 'string', 'max:255', 'url:https'],
+            'bulkclix_api_key' => ['sometimes', 'nullable', 'string', 'max:255', 'regex:/\A[\x21-\x7e]+\z/'],
+        ], [
+            'paystack_public_key.regex' => 'Enter a Paystack public key. It starts with pk_test_ or pk_live_ and has no spaces.',
+            'paystack_secret_key.regex' => 'Enter a Paystack secret key. It starts with sk_test_ or sk_live_ and has no spaces.',
+            'bulkclix_api_key.regex' => 'The Bulkclix API key cannot contain spaces or special control characters.',
         ]);
 
         if ($validated['active_gateway'] === 'bulkclix') {
@@ -56,77 +63,49 @@ class PaymentGatewayController extends Controller
             ]);
         }
 
-        $updates = [
-            'PAYMENT_GATEWAY' => $validated['active_gateway'],
-        ];
-
-        // Only overwrite secrets when explicitly provided and non-empty.
-        if (array_key_exists('paystack_public_key', $validated) && filled($validated['paystack_public_key'])) {
-            $updates['PAYSTACK_PUBLIC_KEY'] = $validated['paystack_public_key'];
-        }
-        if (array_key_exists('paystack_secret_key', $validated) && filled($validated['paystack_secret_key'])) {
-            $updates['PAYSTACK_SECRET_KEY'] = $validated['paystack_secret_key'];
-        }
-        if (array_key_exists('bulkclix_base_url', $validated) && filled($validated['bulkclix_base_url'])) {
-            $updates['BULKCLIX_BASE_URL'] = $validated['bulkclix_base_url'];
-        }
-        if (array_key_exists('bulkclix_api_key', $validated) && filled($validated['bulkclix_api_key'])) {
-            $updates['BULKCLIX_API_KEY'] = $validated['bulkclix_api_key'];
-        }
-
-        // Validate that the chosen gateway has credentials (either already in env or in this update).
-        $active = $validated['active_gateway'];
-        if ($active === 'paystack') {
-            $pub = $validated['paystack_public_key'] ?? GatewaySettings::paystackPublicKey();
-            $sec = $validated['paystack_secret_key'] ?? GatewaySettings::paystackSecretKey();
-
-            if (! $pub || ! $sec) {
-                throw ValidationException::withMessages([
-                    'active_gateway' => 'Paystack is selected but PAYSTACK_PUBLIC_KEY/PAYSTACK_SECRET_KEY are missing.',
-                ]);
+        $changes = [GatewaySettings::KEY_ACTIVE_GATEWAY => $validated['active_gateway']];
+        foreach (self::CREDENTIALS as $field => $setting) {
+            if (filled($validated[$field] ?? null)) {
+                $changes[$setting] = $validated[$field];
             }
         }
 
-        if ($active === 'bulkclix') {
-            $baseUrl = $validated['bulkclix_base_url'] ?? GatewaySettings::bulkclixBaseUrl();
-            $apiKey = $validated['bulkclix_api_key'] ?? GatewaySettings::bulkclixApiKey();
-
-            if (! $baseUrl || ! $apiKey) {
-                throw ValidationException::withMessages([
-                    'active_gateway' => 'Bulkclix is selected but BULKCLIX_BASE_URL/BULKCLIX_API_KEY are missing.',
-                ]);
-            }
-        }
-
-        // Persist admin-configured gateway settings in DB (takes precedence over env).
-        Setting::setValue(GatewaySettings::KEY_ACTIVE_GATEWAY, $validated['active_gateway']);
-
-        if (array_key_exists('paystack_public_key', $validated) && filled($validated['paystack_public_key'])) {
-            Setting::setValue(GatewaySettings::KEY_PAYSTACK_PUBLIC, (string) $validated['paystack_public_key']);
-        }
-        if (array_key_exists('paystack_secret_key', $validated) && filled($validated['paystack_secret_key'])) {
-            Setting::setValue(GatewaySettings::KEY_PAYSTACK_SECRET, (string) $validated['paystack_secret_key']);
-        }
-        if (array_key_exists('bulkclix_base_url', $validated) && filled($validated['bulkclix_base_url'])) {
-            Setting::setValue(GatewaySettings::KEY_BULKCLIX_BASE_URL, (string) $validated['bulkclix_base_url']);
-        }
-        if (array_key_exists('bulkclix_api_key', $validated) && filled($validated['bulkclix_api_key'])) {
-            Setting::setValue(GatewaySettings::KEY_BULKCLIX_API_KEY, (string) $validated['bulkclix_api_key']);
-        }
+        $this->checkPaystackKeys($changes);
 
         try {
-            // Keep env in sync when possible, but DB settings remain the source of truth.
-            EnvEditor::update($updates);
+            Setting::setValues($changes);
+        } catch (Throwable $e) {
+            Log::error('Payment gateway settings could not be saved.', ['exception' => $e::class]);
 
-            // If config is cached, clear so env changes take effect.
-            Artisan::call('config:clear');
-            Artisan::call('cache:clear');
-        } catch (RuntimeException $e) {
-            // Env writes can fail in some environments; DB settings are already saved.
-            // Return current state anyway.
-            return $this->show($request);
+            return response()->json(['message' => 'The settings could not be saved. Nothing was changed.'], 500);
         }
 
         return $this->show($request);
+    }
+
+    private function checkPaystackKeys(array $changes): void
+    {
+        $current = [
+            GatewaySettings::KEY_PAYSTACK_PUBLIC => GatewaySettings::paystackPublicKey(),
+            GatewaySettings::KEY_PAYSTACK_SECRET => GatewaySettings::paystackSecretKey(),
+        ];
+        $public = $changes[GatewaySettings::KEY_PAYSTACK_PUBLIC] ?? $current[GatewaySettings::KEY_PAYSTACK_PUBLIC];
+        $secret = $changes[GatewaySettings::KEY_PAYSTACK_SECRET] ?? $current[GatewaySettings::KEY_PAYSTACK_SECRET];
+
+        if ($public === '' || $secret === '') {
+            throw ValidationException::withMessages([
+                'active_gateway' => 'Paystack needs both a public key and a secret key.',
+            ]);
+        }
+
+        $changed = $public !== $current[GatewaySettings::KEY_PAYSTACK_PUBLIC]
+            || $secret !== $current[GatewaySettings::KEY_PAYSTACK_SECRET];
+        $mode = fn (string $key) => preg_match('/\A[ps]k_(test|live)_/', $key, $found) ? $found[1] : null;
+
+        if ($changed && $mode($public) && $mode($secret) && $mode($public) !== $mode($secret)) {
+            throw ValidationException::withMessages([
+                'paystack_secret_key' => 'The public and secret keys must both be test keys or both be live keys.',
+            ]);
+        }
     }
 }

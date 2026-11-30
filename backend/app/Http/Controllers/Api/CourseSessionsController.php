@@ -17,12 +17,12 @@ class CourseSessionsController extends Controller
         $canAccess = $course && ($user->isAdmin()
             || ($user->isInstructor() && (int) $course->instructor_id === (int) $user->id)
             || DB::table('enrollments')
-            ->where('student_id', $user->id)
-            ->where('course_id', $courseId)
-            ->exists());
+                ->where('student_id', $user->id)
+                ->where('course_id', $courseId)
+                ->exists());
 
         if (! $canAccess) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $sessions = DB::table('course_sessions')

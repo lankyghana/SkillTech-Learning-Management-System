@@ -14,7 +14,7 @@ class BalanceController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            throw new \Illuminate\Auth\AuthenticationException();
+            throw new \Illuminate\Auth\AuthenticationException;
         }
 
         $enrollment = DB::table('enrollments')

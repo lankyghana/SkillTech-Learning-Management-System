@@ -3,50 +3,53 @@
 namespace App\Http\Middleware;
 
 use Closure;
-use Illuminate\Support\Arr;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
-class HandleCors
+final class HandleCors
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return mixed
-     */
-    public function handle($request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $origin = $request->headers->get('Origin');
-        $allowedOrigins = config('cors.allowed_origins', []);
-        if (is_string($allowedOrigins)) {
-            $allowedOrigins = array_filter(array_map('trim', explode(',', $allowedOrigins)));
+        $allowedOrigins = (array) config('cors.allowed_origins', []);
+        $allowed = $origin !== null && in_array($origin, $allowedOrigins, true);
+
+        $methods = (array) config('cors.allowed_methods', []);
+        if ($methods === [] || in_array('*', $methods, true)) {
+            $methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
         }
 
-        $allowOrigin = null;
-        if ($origin && in_array($origin, $allowedOrigins, true)) {
-            $allowOrigin = $origin;
+        $headers = (array) config('cors.allowed_headers', []);
+        if ($headers === [] || in_array('*', $headers, true)) {
+            $headers = ['Content-Type', 'Authorization', 'X-Requested-With', 'X-CSRF-TOKEN'];
         }
 
-        $headers = [
-            'Access-Control-Allow-Origin'      => $allowOrigin,
-            'Access-Control-Allow-Methods'     => 'POST, GET, OPTIONS, PUT, DELETE',
-            'Access-Control-Allow-Credentials' => 'true',
-            'Access-Control-Max-Age'           => '86400',
-            'Access-Control-Allow-Headers'     => 'Content-Type, Authorization, X-Requested-With',
-            'Vary'                             => 'Origin',
+        $responseHeaders = [
+            'Access-Control-Allow-Methods' => implode(', ', $methods),
+            'Access-Control-Allow-Headers' => implode(', ', $headers),
+            'Access-Control-Max-Age' => (string) config('cors.max_age', 0),
+            'Vary' => 'Origin',
         ];
 
-        // If the origin isn't allowed, omit the header (browser will block).
-        $headers = Arr::where($headers, fn ($value) => $value !== null);
+        if ($allowed) {
+            $responseHeaders['Access-Control-Allow-Origin'] = $origin;
 
-        if ($request->isMethod('OPTIONS'))
-        {
-            return response()->json('{"method":"OPTIONS"}', 200, $headers);
+            if (config('cors.supports_credentials')) {
+                $responseHeaders['Access-Control-Allow-Credentials'] = 'true';
+            }
+
+            $exposed = (array) config('cors.exposed_headers', []);
+            if ($exposed !== [] && ! in_array('*', $exposed, true)) {
+                $responseHeaders['Access-Control-Expose-Headers'] = implode(', ', $exposed);
+            }
+        }
+
+        if ($request->isMethod('OPTIONS')) {
+            return response()->json(['method' => 'OPTIONS'], 200, $responseHeaders);
         }
 
         $response = $next($request);
-        foreach($headers as $key => $value)
-        {
+        foreach ($responseHeaders as $key => $value) {
             $response->header($key, $value);
         }
 
