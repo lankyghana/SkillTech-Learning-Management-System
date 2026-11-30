@@ -16,9 +16,13 @@ use RuntimeException;
 class PaymentSettlement
 {
     public const SUCCESSFUL = 'successful';
+
     public const PENDING = 'pending';
+
     public const FAILED = 'failed';
+
     public const AMOUNT_MISMATCH = 'amount_mismatch';
+
     public const CURRENCY_MISMATCH = 'currency_mismatch';
 
     /** Provider statuses that mean the transaction will not succeed. */

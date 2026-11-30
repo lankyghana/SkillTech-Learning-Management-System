@@ -14,7 +14,7 @@ class WebhookController extends Controller
     public function paystack(Request $request)
     {
         $secretKey = GatewaySettings::paystackSecretKey();
-        if (!$secretKey) {
+        if (! $secretKey) {
             return response()->json(['message' => 'Paystack is not configured'], 400);
         }
 
@@ -22,8 +22,9 @@ class WebhookController extends Controller
         $payload = $request->getContent();
 
         // Constant-time comparison, so response timing reveals nothing about the expected value.
-        if (!hash_equals(hash_hmac('sha512', $payload, $secretKey), $signature)) {
+        if (! hash_equals(hash_hmac('sha512', $payload, $secretKey), $signature)) {
             Log::warning('Invalid Paystack webhook signature.', ['ip' => $request->ip()]);
+
             return response()->json(['message' => 'Invalid signature'], 401);
         }
 
@@ -31,14 +32,14 @@ class WebhookController extends Controller
         $body = json_decode($payload, true);
         $event = is_array($body) ? ($body['event'] ?? null) : null;
 
-        if (!is_string($event) || $event === '') {
+        if (! is_string($event) || $event === '') {
             return response()->json(['message' => 'Invalid payload'], 400);
         }
 
         if ($event === 'charge.success') {
             $data = $body['data'] ?? null;
             $reference = is_array($data) ? ($data['reference'] ?? null) : null;
-            if (!is_string($reference) || $reference === '') {
+            if (! is_string($reference) || $reference === '') {
                 return response()->json(['message' => 'No reference found in payload'], 400);
             }
 
@@ -48,8 +49,9 @@ class WebhookController extends Controller
                 ->orWhere('paystack_reference', $reference)
                 ->first();
 
-            if (!$payment) {
+            if (! $payment) {
                 Log::info('Paystack webhook: Payment not found', ['reference' => $reference]);
+
                 return response()->json(['message' => 'Payment not found'], 404);
             }
 
@@ -64,6 +66,7 @@ class WebhookController extends Controller
                 $outcome = PaymentSettlement::settle($payment, $reference);
             } catch (\Exception $e) {
                 Log::error('Paystack webhook: payment could not be processed', ['error' => $e->getMessage()]);
+
                 return response()->json(['message' => 'Payment could not be processed'], 502);
             }
 

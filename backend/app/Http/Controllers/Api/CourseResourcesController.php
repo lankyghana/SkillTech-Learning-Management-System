@@ -24,7 +24,7 @@ class CourseResourcesController extends Controller
         );
 
         if (! $allowed) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $resources = DB::table('resources')

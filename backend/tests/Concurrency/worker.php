@@ -166,7 +166,7 @@ $actions = [
         foreach ($args['payments'] ?? [] as $spec) {
             $reference = (string) Str::uuid();
             $state = Str::random(64);
-            $payment = new Payment();
+            $payment = new Payment;
             foreach ([
                 'id' => (string) Str::uuid(), 'student_id' => $student->id, 'course_id' => (string) $course->id,
                 'amount' => $spec['amount'], 'amount_minor' => (int) round($spec['amount'] * 100), 'currency' => 'GHS',

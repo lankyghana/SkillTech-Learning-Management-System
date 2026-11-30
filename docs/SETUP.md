@@ -162,7 +162,7 @@ The application should now be running at `http://localhost:5173`
 ## Next Steps
 
 - Review the [Architecture Documentation](./ARCHITECTURE.md)
-- Read the [Development Guidelines](./DEVELOPMENT.md)
+- Read the [Coding Standards](./DEVELOPMENT.md)
 - Check the [API Documentation](./API.md)
 
 ## Support

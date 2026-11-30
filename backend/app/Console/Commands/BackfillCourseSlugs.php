@@ -2,13 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Course;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
-use App\Models\Course;
 
 class BackfillCourseSlugs extends Command
 {
     protected $signature = 'courses:backfill-slugs';
+
     protected $description = 'Backfill slugs for courses missing a slug';
 
     public function handle()
@@ -29,6 +30,7 @@ class BackfillCourseSlugs extends Command
             $count++;
         }
         $this->info("Backfilled slugs for {$count} courses.");
+
         return 0;
     }
 }

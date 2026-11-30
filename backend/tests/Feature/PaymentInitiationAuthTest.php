@@ -75,7 +75,7 @@ class PaymentInitiationAuthTest extends TestCase
         $course = $this->makeCourse();
         $this->makeEnrollment($student, $course, $this->owing());
         $earlier = $this->makePayment($student, $course, ['amount' => 80, 'amount_minor' => 8000]);
-        Http::swap(new Factory());
+        Http::swap(new Factory);
         Http::preventStrayRequests();
         Http::fake(['https://api.paystack.co/*' => $unreachable ? Http::failedConnection() : Http::response([], 500)]);
 

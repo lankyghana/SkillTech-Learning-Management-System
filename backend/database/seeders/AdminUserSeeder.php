@@ -25,11 +25,13 @@ class AdminUserSeeder extends Seeder
 
         if (! $email || ! $password) {
             $this->command?->warn('DEFAULT_ADMIN_EMAIL / DEFAULT_ADMIN_PASSWORD not set; skipping admin user seed.');
+
             return;
         }
 
         if (User::query()->where('email', $email)->exists()) {
             $this->command?->warn("An account for {$email} already exists and was left unchanged. To manage it, use: php artisan app:bootstrap-admin --force");
+
             return;
         }
 

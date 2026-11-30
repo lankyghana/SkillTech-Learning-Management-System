@@ -17,7 +17,7 @@ class CourseSessionsController extends Controller
         $course = Course::query()->find($courseId);
 
         if (! CourseAccess::isParticipant($user, $courseId)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $course = Course::query()->find($courseId);

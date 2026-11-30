@@ -32,7 +32,7 @@ echo json_encode([
     'gateway' => GatewaySettings::activeGateway(),
     'public_key' => GatewaySettings::paystackPublicKey(),
     'secret_key' => GatewaySettings::paystackSecretKey(),
-    'return_address' => $returnAddress->invoke(new PaymentController(), Request::create('/api/payments/initiate', 'POST')),
+    'return_address' => $returnAddress->invoke(new PaymentController, Request::create('/api/payments/initiate', 'POST')),
     'listed_admin_is_protected' => (new User($listed + ['role' => 'admin']))->isProtectedAdmin(),
     'listed_student_is_admin' => (new User($listed + ['role' => 'student']))->isAdmin(),
     'bootstrap' => config('admin.bootstrap'),

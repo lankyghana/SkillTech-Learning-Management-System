@@ -1,16 +1,16 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 use App\Models\User;
 use App\Support\AdminInvitations;
 use App\Support\AdminPassword;
 use App\Support\AuditTrail;
 use App\Support\LessonFiles;
 use App\Support\ResourceFiles;
+use Illuminate\Foundation\Inspiring;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -73,6 +73,7 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
 
     if ($email === '') {
         $this->error('Admin email is required. Pass --email=... or set DEFAULT_ADMIN_EMAIL in .env');
+
         return 1;
     }
 
@@ -81,11 +82,13 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
 
     if ($isNew && $password === '') {
         $this->error('Admin password is required when creating a new admin. Pass --password=... or set DEFAULT_ADMIN_PASSWORD in .env');
+
         return 1;
     }
 
     if (! $isNew && ! $force) {
         $this->info('User already exists. Use --force to update role/status (and password if provided).');
+
         return 0;
     }
 
@@ -93,16 +96,19 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
     $isPromotion = ! $isNew && $user->role !== 'admin';
     if ($isPromotion && $password === '') {
         $this->error('A new password is required to promote an existing non-admin account. Pass --password=... or set DEFAULT_ADMIN_PASSWORD in .env');
+
         return 1;
     }
 
     if ($password !== '' && ($problem = AdminPassword::problem($password, $email)) !== null) {
         $this->error($problem);
+
         return 1;
     }
 
     if ($isPromotion && Hash::check($password, (string) $user->password)) {
         $this->error('That password is already in use on this account. Choose a different one.');
+
         return 1;
     }
 
@@ -162,5 +168,6 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
     });
 
     $this->info('Admin bootstrapped: ' . $user->email);
+
     return 0;
 })->purpose('Create/update an admin user (for first-time production setup)');

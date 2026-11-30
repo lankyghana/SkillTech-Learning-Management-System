@@ -6,7 +6,7 @@ Use this checklist to ensure your Laravel backend setup is complete.
 
 - [ ] Navigated to `backend` directory
 - [ ] Installed Composer dependencies (`composer install`)
-- [ ] Installed NPM dependencies (`npm install`)
+- [ ] Installed NPM dependencies from the repository root (`npm install`)
 - [ ] Created `.env` file from `.env.example`
 - [ ] Generated application key (`php artisan key:generate`)
 - [ ] Configured `DB_*` variables in `.env`

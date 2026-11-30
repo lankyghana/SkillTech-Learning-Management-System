@@ -2,6 +2,9 @@
 
 return [
 
+    // Redirects plain HTTP to HTTPS. Behind a proxy that ends TLS, set TRUSTED_PROXIES first.
+    'force_https' => env('FORCE_HTTPS', env('APP_ENV') === 'production'),
+
     /*
     | Sign-in sessions (bearer tokens). A session ends after "idle_minutes" without a request,
     | and "lifetime_minutes" after sign-in however busy it is. A value below 1 is ignored and

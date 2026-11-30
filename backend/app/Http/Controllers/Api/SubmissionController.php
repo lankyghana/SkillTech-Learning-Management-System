@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Submission;
-use App\Models\SubmissionFile;
 use App\Models\Assignment;
 use App\Models\Grade;
+use App\Models\Submission;
+use App\Models\SubmissionFile;
 use App\Support\CourseAccess;
 use App\Support\DownloadLinks;
 use App\Support\ResourceFiles;
@@ -32,7 +32,7 @@ class SubmissionController extends Controller
         $user = $request->user();
 
         // Only students (or admins) can submit assignments.
-        if (!$user->isStudent() && !$user->isAdmin()) {
+        if (! $user->isStudent() && ! $user->isAdmin()) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 class PlatformSettingsController extends Controller
 {
     private const KEY_CURRENCY = 'platform_currency';
+
     private const KEY_ENROLLMENT_FEE = 'enrollment_fee';
 
     /**
@@ -66,7 +67,7 @@ class PlatformSettingsController extends Controller
     public function updateCurrency(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([
@@ -99,7 +100,7 @@ class PlatformSettingsController extends Controller
     public function updateEnrollmentFee(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([

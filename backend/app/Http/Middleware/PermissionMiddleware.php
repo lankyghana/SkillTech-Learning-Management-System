@@ -6,7 +6,6 @@ use App\Support\AuditTrail;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,7 +21,7 @@ class PermissionMiddleware
 
         $user = $request->user();
         if (! $user) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         if (! in_array((string) $user->role, $allowedRoles, true)) {
@@ -30,7 +29,7 @@ class PermissionMiddleware
                 AuditTrail::recordRefusal('admin.access_refused', $user, null, ['actor_role' => (string) $user->role]);
             }
 
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         return $next($request);

@@ -150,7 +150,7 @@ trait CreatesPlatformData
             'payment_type' => 'full',
         ], $overrides);
 
-        $payment = new Payment();
+        $payment = new Payment;
         foreach ($attributes as $key => $value) {
             $payment->{$key} = $value;
         }

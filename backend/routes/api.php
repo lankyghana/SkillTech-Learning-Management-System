@@ -1,34 +1,35 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AdminActivationController;
-use App\Http\Controllers\Api\PasswordResetController;
-use App\Http\Controllers\Api\CourseController;
-use App\Http\Controllers\Api\EnrollmentController;
-use App\Http\Controllers\Api\UserController;
-use App\Http\Controllers\Api\AssignmentController;
-use App\Http\Controllers\Api\SubmissionController;
-use App\Http\Controllers\Api\StudentDashboardController;
-use App\Http\Controllers\Api\PaymentController;
-use App\Http\Controllers\Api\WebhookController;
-use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\AdminMetricsController;
-use App\Http\Controllers\Api\CertificateController;
-use App\Http\Controllers\Api\CurriculumController;
-use App\Http\Controllers\Api\PlatformSettingsController;
-use App\Http\Controllers\Api\StudentCoursesController;
-use App\Http\Controllers\Api\CourseResourcesController;
-use App\Http\Controllers\Api\CourseFileController;
-use App\Http\Controllers\Api\CourseSessionsController;
-use App\Http\Controllers\Api\SessionsController;
-use App\Http\Controllers\Api\EnrollmentPricingController;
+use App\Http\Controllers\Api\AssignmentController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BalanceController;
+use App\Http\Controllers\Api\CertificateController;
+use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\CourseFileController;
+use App\Http\Controllers\Api\CourseResourcesController;
+use App\Http\Controllers\Api\CourseSessionsController;
+use App\Http\Controllers\Api\CurriculumController;
+use App\Http\Controllers\Api\EnrollmentController;
+use App\Http\Controllers\Api\EnrollmentPricingController;
+use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\PaymentGatewayController;
+use App\Http\Controllers\Api\PlatformSettingsController;
+use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
+use App\Http\Controllers\Api\StudentCoursesController;
+use App\Http\Controllers\Api\StudentDashboardController;
+use App\Http\Controllers\Api\SubmissionController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserProfileController;
+use App\Http\Controllers\Api\WebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
-Route::post('/register', [AuthController::class, 'register']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth');
+// Sign-in attempts are limited inside the controller (LoginThrottle).
 Route::post('/login', [AuthController::class, 'login']);
 Route::get('/admin/check', [AuthController::class, 'checkAdmin']);
 Route::post('/password/reset-request', [PasswordResetController::class, 'sendLink'])
@@ -49,9 +50,9 @@ Route::get('/platform-settings', [PlatformSettingsController::class, 'show']);
 
 // Onboarding payments
 Route::post('/enrollment/quote', [EnrollmentPricingController::class, 'quote']);
-Route::post('/payments/initiate', [PaymentController::class, 'initiate']);
-Route::post('/payments/verify', [PaymentController::class, 'verify']);
-Route::post('/webhooks/paystack', [WebhookController::class, 'paystack']);
+Route::post('/payments/initiate', [PaymentController::class, 'initiate'])->middleware('throttle:payments');
+Route::post('/payments/verify', [PaymentController::class, 'verify'])->middleware('throttle:payments');
+Route::post('/webhooks/paystack', [WebhookController::class, 'paystack'])->middleware('throttle:webhooks');
 
 // Private files. Not public: each controller requires a bearer token or a signed link and checks
 // the user's entitlement on every request. They have their own rate limit.
@@ -85,7 +86,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
 
     // Course resources: enrolled students, the course instructor and administrators.
     Route::get('/courses/{courseId}/resources', [CourseResourcesController::class, 'index'])
-        ->middleware(['permission:course.resources.read', 'course.started:courseId', 'course.balance:courseId']);
+        ->middleware(['permission:course.resources.read', 'enrollment.content.access:course,courseId']);
 
     Route::middleware(['permission:portal.student'])->group(function () {
         // Dashboards
@@ -111,7 +112,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/student/courses', [StudentCoursesController::class, 'index'])
             ->middleware('permission:course.content.read');
         Route::get('/student/courses/{courseId}/dashboard', [StudentCoursesController::class, 'dashboard'])
-            ->middleware(['permission:course.content.read', 'course.started:courseId']);
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
 
         // Balance summary (for pay-balance screen)
         Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary'])
@@ -119,9 +120,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
 
         // Course sessions (student access)
         Route::get('/courses/{courseId}/sessions', [CourseSessionsController::class, 'index'])
-            ->middleware(['permission:course.content.read', 'course.started:courseId', 'course.balance:courseId']);
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
         Route::get('/sessions/{sessionId}', [SessionsController::class, 'show'])
-            ->middleware(['permission:course.content.read', 'session.course.started:sessionId', 'session.course.balance:sessionId']);
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:session,sessionId']);
 
         // Certificates
         Route::get('/student/certificates', [CertificateController::class, 'studentIndex'])

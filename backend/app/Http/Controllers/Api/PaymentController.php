@@ -41,12 +41,14 @@ class PaymentController extends Controller
     private function appendQuery(string $url, array $params): string
     {
         $sep = str_contains($url, '?') ? '&' : '?';
+
         return $url . $sep . http_build_query($params);
     }
 
     private function getEnrollmentFee(): float
     {
         $raw = Setting::getValue('enrollment_fee', '0');
+
         return max(0.0, (float) $raw);
     }
 
@@ -76,7 +78,7 @@ class PaymentController extends Controller
     {
         // Payments are admin-only for this management view.
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $limit = (int) $request->query('limit', 100);
@@ -364,7 +366,7 @@ class PaymentController extends Controller
         $reference = (string) Str::uuid();
         $gatewayName = $plan['gateway'];
 
-        $payment = new Payment();
+        $payment = new Payment;
         $payment->id = (string) Str::uuid();
         $payment->student_id = $plan['user']->id;
         $payment->course_id = $plan['course']->id;
@@ -469,7 +471,7 @@ class PaymentController extends Controller
             ->first();
 
         if (! $payment) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         // Ownership & anti-token-minting guard.
@@ -482,7 +484,7 @@ class PaymentController extends Controller
             }
 
             if (! $authUser->isStudent()) {
-                throw new \Illuminate\Auth\Access\AuthorizationException();
+                throw new \Illuminate\Auth\Access\AuthorizationException;
             }
         } else {
             $state = (string) ($validated['state'] ?? '');
@@ -490,7 +492,7 @@ class PaymentController extends Controller
             // New flow: require state token and ensure it's not reused.
             if (! empty($payment->verify_token_hash)) {
                 if ($state === '' || ! hash_equals((string) $payment->verify_token_hash, hash('sha256', $state))) {
-                    throw new \Illuminate\Auth\Access\AuthorizationException();
+                    throw new \Illuminate\Auth\Access\AuthorizationException;
                 }
 
                 if (! empty($payment->verify_token_used_at)) {
@@ -503,14 +505,14 @@ class PaymentController extends Controller
                 // Legacy fallback: allow verification only if caller proves knowledge of the enrollment intent.
                 $intentId = (string) ($validated['enrollment_intent_id'] ?? '');
                 if ($intentId === '') {
-                    throw new \Illuminate\Auth\Access\AuthorizationException();
+                    throw new \Illuminate\Auth\Access\AuthorizationException;
                 }
 
                 /** @var EnrollmentIntent $intent */
                 $intent = EnrollmentIntent::query()->findOrFail($intentId);
                 $intentMatches = (int) $intent->user_id === (int) $payment->student_id && (string) $intent->reference === (string) $reference;
                 if (! $intentMatches) {
-                    throw new \Illuminate\Auth\Access\AuthorizationException();
+                    throw new \Illuminate\Auth\Access\AuthorizationException;
                 }
             }
         }
@@ -542,7 +544,7 @@ class PaymentController extends Controller
 
         $user = User::query()->find($payment->student_id);
         if (! $user || ! $user->isStudent()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $course = Course::query()->find($payment->course_id);
@@ -588,7 +590,7 @@ class PaymentController extends Controller
         $enrollmentId = DB::transaction(function () use ($payment, $user, $course, $reference) {
             // Lock the student first so concurrent fulfilments for one student run one at a time.
             $student = StudentPaymentLock::acquire($user->getKey())
-                ?? throw (new ModelNotFoundException())->setModel(User::class, [$user->getKey()]);
+                ?? throw (new ModelNotFoundException)->setModel(User::class, [$user->getKey()]);
 
             // Only an existing row is locked, and by its key: see StudentPaymentLock.
             $existingId = DB::table('enrollments')
@@ -600,7 +602,7 @@ class PaymentController extends Controller
                 : null;
             $enrollmentId = $existing ? (string) $existing->id : (string) Str::uuid();
 
-            $totalPrice = $existing &&isset($existing->total_price)
+            $totalPrice = $existing && isset($existing->total_price)
                 ? (float) $existing->total_price
                 : (float) $course->price;
 
@@ -719,4 +721,3 @@ class PaymentController extends Controller
         });
     }
 }
-

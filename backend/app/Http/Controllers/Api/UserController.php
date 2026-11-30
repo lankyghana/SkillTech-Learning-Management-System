@@ -24,8 +24,8 @@ class UserController extends Controller
     public function index(Request $request)
     {
         // Only admins can list all users
-        if (!$request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+        if (! $request->user()->isAdmin()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $query = User::query();
@@ -40,7 +40,7 @@ class UserController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -52,8 +52,8 @@ class UserController extends Controller
     public function store(Request $request)
     {
         // Only admins can create users
-        if (!$request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+        if (! $request->user()->isAdmin()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         // An administrator is invited, and chooses the password. One sent here is not used.
@@ -99,8 +99,8 @@ class UserController extends Controller
     public function show(Request $request, string $id)
     {
         // Only admins can view user details
-        if (!$request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+        if (! $request->user()->isAdmin()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $user = User::findOrFail($id);
@@ -111,8 +111,8 @@ class UserController extends Controller
     public function update(Request $request, string $id)
     {
         // Only admins can update users
-        if (!$request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+        if (! $request->user()->isAdmin()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $user = User::findOrFail($id);
@@ -208,8 +208,8 @@ class UserController extends Controller
     public function destroy(Request $request, string $id)
     {
         // Only admins can delete users
-        if (!$request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+        if (! $request->user()->isAdmin()) {
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $user = User::findOrFail($id);
@@ -386,7 +386,7 @@ class UserController extends Controller
     public function updateRole(Request $request, string $id)
     {
         if (! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([
@@ -409,7 +409,7 @@ class UserController extends Controller
     public function bulkRole(Request $request)
     {
         if (! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $validated = $request->validate([
@@ -444,7 +444,7 @@ class UserController extends Controller
 
     /**
      * @return array{invitation: AdminInvitation, token: string}|null the invitation to send,
-     *         when the account has been invited instead of changed
+     *                                                                when the account has been invited instead of changed
      */
     private function applyRole(User $actor, User $user, string $role): ?array
     {
@@ -526,7 +526,7 @@ class UserController extends Controller
     public function enrollments(Request $request, string $id)
     {
         if (! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException();
+            throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
         $student = User::find($id);

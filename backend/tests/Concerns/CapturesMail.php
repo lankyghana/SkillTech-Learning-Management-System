@@ -35,7 +35,8 @@ trait CapturesMail
             }
         };
 
-        Mail::extend('capture', fn () => new class($capture) extends AbstractTransport {
+        Mail::extend('capture', fn () => new class($capture) extends AbstractTransport
+        {
             public function __construct(private \Closure $capture)
             {
                 parent::__construct();

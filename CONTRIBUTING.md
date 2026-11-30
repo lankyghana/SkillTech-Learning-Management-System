@@ -21,7 +21,7 @@ git checkout -b feat/my-feature
 ```
 
 2. Make small, focused changes with clear commit messages (see commit conventions below).
-3. Run tests and linters locally. Ensure `npm run build` succeeds.
+3. Run the checks in [Coding Standards](docs/DEVELOPMENT.md#5-enforcement) locally. Ensure the frontend build and backend test suite pass.
 4. Open a pull request against `main` with a clear description and testing notes.
 
 ### Branching & workflow
@@ -43,14 +43,12 @@ Keep messages short (max 72 characters for subject) and include a body when nece
 
 ### Code style
 
-- TypeScript for application code; follow existing typing patterns.
-- Use Tailwind for styling; prefer utility classes and component-driven UI.
-- Run ESLint and Prettier before committing.
+All frontend and backend conventions are defined in [Coding Standards](docs/DEVELOPMENT.md). That document is authoritative; `.assistant_rules.json`, older setup notes, and release notes do not override it. Run `npm run lint`, `npm run typecheck`, and `composer lint` before committing.
 
 ### Tests
 
-- Add unit tests for new logic where appropriate. Use `vitest` for test runners.
-- Run `npm test` (or `npm run test:watch`) locally.
+- Add unit tests for new logic where appropriate. Use `vitest` for the frontend and PHPUnit through `composer test` for the backend.
+- Run `npm run test:run` and `composer test` locally.
 
 ### Reporting issues
 

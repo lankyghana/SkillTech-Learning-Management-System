@@ -1,0 +1,14 @@
+{
+  "preset": "laravel",
+  "rules": {
+    "array_indentation": true,
+    "concat_space": {
+      "spacing": "one"
+    },
+    "ordered_imports": {
+      "sort_algorithm": "alpha"
+    },
+    "single_quote": true,
+    "trailing_comma_in_multiline": true
+  }
+}

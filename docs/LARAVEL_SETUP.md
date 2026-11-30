@@ -14,8 +14,9 @@ This guide will walk you through setting up the Laravel backend for the Cohort E
     ```bash
     composer install
     ```
-3.  Install Node.js dependencies:
+3.  Return to the repository root and install the single frontend toolchain:
     ```bash
+    cd ..
     npm install
     ```
 
@@ -196,6 +197,6 @@ When deploying to production:
 3.  Update production environment variables in your hosting environment, including `APP_KEY`, database credentials, and production API keys for services like Paystack and your email provider.
 4.  Set `APP_ENV=production` and `APP_DEBUG=false` in your production `.env` file for security and performance.
 5.  Configure your web server (Nginx or Apache) to point to the `public` directory of your Laravel installation.
-6.  Run `composer install --no-dev --optimize-autoloader` and `npm run build` for production assets.
+6.  Run `composer install --no-dev --optimize-autoloader` in `backend` and `npm run build` from the repository root for production assets.
 7.  Run `php artisan config:cache`, `php artisan route:cache`, and `php artisan view:cache` to optimize your application.
 

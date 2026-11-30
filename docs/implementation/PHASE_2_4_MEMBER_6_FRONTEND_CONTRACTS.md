@@ -170,7 +170,7 @@ This replaces the GIF advice in the Phase 2.3 report for the instructor form.
 
 | Where | Code | Change |
 |---|---|---|
-| Resource, session and course pages | `ACCESS_RESTRICTED`, `ACCOUNT_RESTRICTED` | Show the server message |
+| Course dashboard, resource, session and course pages | `ACCESS_RESTRICTED`, `INSTALLMENT_RESTRICTED`, `ACCOUNT_RESTRICTED` | Show the server message. Since the merge with `main`, the course dashboard refuses a restricted student, and `CourseDashboard.tsx` shows "Course not found or you are not enrolled" for any refusal |
 | `pages/admin/CourseManagement.tsx` | 409 `COURSE_HAS_RECORDS` (`records` has counts) | Show the message and suggest archiving |
 | Onboarding and payment pages | `ACCOUNT_RESTRICTED`, `ALREADY_ENROLLED`, `PAYMENT_PENDING` | Suitable message; offer retry for pending payments |
 

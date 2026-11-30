@@ -10,14 +10,15 @@ use App\Support\AuditTrail;
 use App\Support\EmailKey;
 use App\Support\LoginThrottle;
 use Illuminate\Http\Request;
+
+use function Illuminate\Support\defer;
+
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Throwable;
-
-use function Illuminate\Support\defer;
 
 /**
  * Password reset with Laravel's password broker: the token is stored hashed, expires

@@ -301,7 +301,7 @@ class AdminActivationTest extends TestCase
     {
         config(['mail.default' => 'log']);
         $target = $this->makeUser();
-        $users = User::count() ;
+        $users = User::count();
         $requests = [
             ['postJson', '/api/users', ['name' => 'N', 'email' => 'n@example.com', 'role' => 'admin']],
             ['putJson', "/api/users/{$target->id}", ['role' => 'admin', 'name' => 'Edited']],

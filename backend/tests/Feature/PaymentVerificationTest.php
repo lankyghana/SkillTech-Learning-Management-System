@@ -95,7 +95,7 @@ class PaymentVerificationTest extends TestCase
     public function test_unfinished_payment_stays_pending(): void
     {
         foreach (['ongoing', 'pending', 'processing', 'queued', 'abandoned'] as $providerStatus) {
-            Http::swap(new \Illuminate\Http\Client\Factory());
+            Http::swap(new \Illuminate\Http\Client\Factory);
             Http::preventStrayRequests();
             $this->fakeVerify($providerStatus);
             $student = $this->makeUser();

@@ -28,8 +28,19 @@ export const isValidPhone = (phone: string): boolean => {
  */
 export const isValidUrl = (url: string): boolean => {
   try {
-    new URL(url)
-    return true
+    const parsed = new URL(url)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export const isSafeInternalPath = (path: string): boolean => {
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return false
+
+  try {
+    const parsed = new URL(path, 'https://localhost')
+    return parsed.origin === 'https://localhost'
   } catch {
     return false
   }

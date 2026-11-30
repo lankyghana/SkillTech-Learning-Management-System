@@ -12,8 +12,7 @@ class AdminActivation extends Mailable
     public function __construct(
         public string $activationUrl,
         public string $expiresAt,
-    ) {
-    }
+    ) {}
 
     public function envelope(): Envelope
     {

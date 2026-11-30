@@ -177,7 +177,7 @@ class ProtectedMaterialTest extends TestCase
                 $row = $body['id'] ?? null ? $body : $body[0];
 
                 $this->assertNull($row['attachment_url']);
-                $this->assertSame("Read (file unavailable) and " . self::EXTERNAL, $row['instructions']);
+                $this->assertSame('Read (file unavailable) and ' . self::EXTERNAL, $row['instructions']);
                 $this->assertSame($reason, $row['file_access']['reason']);
             }
 
@@ -270,9 +270,10 @@ class ProtectedMaterialTest extends TestCase
         $this->assertServes('handout', $this->link(
             $this->withBearer($student)->getJson($dashboard)->assertOk()->json('modules.0.description'),
         ));
+        // The dashboard is learning content, so a restricted student is refused all of it.
         $this->withBearer($this->overdue())->getJson($dashboard)
-            ->assertOk()
-            ->assertJsonPath('modules.0.description', "Handout {$private}");
+            ->assertForbidden()
+            ->assertJsonPath('code', 'OUTSTANDING_BALANCE');
 
         $this->asGuest()->getJson($url)->assertJsonPath('modules.0.description', "Handout {$private}");
         $this->asGuest()->getJson($private)->assertUnauthorized();

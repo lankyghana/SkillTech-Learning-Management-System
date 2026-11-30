@@ -8,9 +8,7 @@ use RuntimeException;
 
 class PaystackGateway implements PaymentGatewayContract
 {
-    public function __construct(private readonly string $secretKey)
-    {
-    }
+    public function __construct(private readonly string $secretKey) {}
 
     public function initialize(array $payload): array
     {

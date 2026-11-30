@@ -69,7 +69,7 @@ class AssignmentController extends Controller
         ]);
 
         if (! $this->mayUseCourse($request, $validated['course_id'] ?? null)) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         $assignment = Assignment::create([
@@ -90,7 +90,7 @@ class AssignmentController extends Controller
             ->findOrFail($id);
 
         if ($request->user()->cannot('view', $assignment)) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         return $this->respond($assignment, $request);
@@ -105,7 +105,7 @@ class AssignmentController extends Controller
 
         // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('update', $assignment)) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         $validated = $request->validate([
@@ -118,7 +118,7 @@ class AssignmentController extends Controller
 
         // An assignment can only be moved into a course the user teaches.
         if (! $this->mayUseCourse($request, $validated['course_id'] ?? null)) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         $assignment->update(AssignmentFiles::prepare($validated, $assignment, $request->user()));
@@ -135,7 +135,7 @@ class AssignmentController extends Controller
 
         // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('delete', $assignment)) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         return DB::transaction(function () use ($assignment) {
@@ -173,7 +173,7 @@ class AssignmentController extends Controller
 
         // Admins, or the instructor of the assignment's course.
         if ($request->user()->cannot('view', $assignment)) {
-            throw new AuthorizationException();
+            throw new AuthorizationException;
         }
 
         $submissions = $assignment->submissions()

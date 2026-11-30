@@ -12,9 +12,13 @@ class InstructorOwnershipTest extends TestCase
     use RefreshDatabase;
 
     private $owner;
+
     private $intruder;
+
     private $course;
+
     private $assignment;
+
     private $submission;
 
     protected function setUp(): void

@@ -47,6 +47,37 @@ Tests changed to match: in the other branch's `RoleAccessTest`, three instructor
 
 The workflow on `main` still deploys the frontend to Vercel with `--prod` on every push to `main`. The push created by #116 produced a failed run entry with no jobs, so it did not run then. Commit `8224b53` makes it manual once this branch is merged. **Merging this branch before other work would close that path first.**
 
+## 0A. Combined with `main` (2026-11-30)
+
+`main` (`310d296`) is merged into this branch. It had gained pull requests #122 (one enrollment access service), #124 (security controls), #117 (coding standards) and #125 (Vercel workflow removed). Git reported conflicts in 26 files. Most came from the new code style, which was applied to the older versions before merging again.
+
+### Please confirm
+
+**Asiedu-Messiah and Member 3:** these choices change behaviour that one of the two sides had.
+
+| Topic | Result | Before |
+|---|---|---|
+| Manual course lock | `ACCESS_RESTRICTED`, so a student who owes nothing yet is not sent to pay. Once the balance is also overdue: `OUTSTANDING_BALANCE` with `manually_restricted` | `main` answered `OUTSTANDING_BALANCE` for every lock. Two tests from #122 were changed |
+| Where restrictions are decided | `EnrollmentAccessService`, now also for lesson material. Installment rules therefore apply to it too | This branch used `CourseAccess` and two balance middleware, which are removed |
+| Course dashboard | Refused to a blocked student, as on `main` | This branch showed it without the course material. One test was changed |
+| Sign-in limit | `LoginThrottle` only | `main` also applied `throttle:auth` (5 a minute, successful sign-ins included). One test from #124 was changed |
+| Password reset requests | `reset-requests` limiter | `main` used `throttle:auth`. The same test was changed |
+| Payment limit | Counted per signed-in user | `main` counted every caller of these public routes by address. Found by a concurrency test; one line fixed and a test added |
+| Deploy workflow | Deleted, as on `main`. Its test was removed | This branch had made it manual. The statements about it in section 0 and in the Phase 2.4 to 2.9 reports are out of date |
+
+Also fixed: Git merged both copies of `Setting::setValues()` without reporting a conflict, which stopped PHP with a fatal error.
+
+### Needs fixing
+
+- **Frontend, restricted students (Member 6):** `CourseDashboard.tsx` shows "Course not found or you are not enrolled" for any refusal. `Resources.tsx` and `LiveSession.tsx` show the request error instead of the server's message.
+- **Frontend bundle (Member 6):** `backend/public/app` has not been rebuilt.
+- **Payment limits:** visitors who are not signed in still share 10 requests a minute per address, which a whole campus network can share. Paystack webhooks are limited to 30 a minute per sending address. Decide whether both suit real traffic.
+- **CI:** GitHub Actions runs end in `startup_failure`, so no check has run on GitHub.
+
+### Checks on the merged code
+
+Run locally on PHP 8.4 (the CI job specifies 8.2): the backend suite, the MySQL concurrency tests on MySQL 8.4, the code style check, and the frontend lint, type check, tests and a build into a separate folder. Results are in pull request #118.
+
 ## 1. Branch
 
 `feature/phase-2-security-and-stability`, created from `main` at `d7ac41c`. It did not exist locally or remotely before. At `bdeef3f` it held 23 commits beyond `d7ac41c`: 22 by lankyghana (including the first version of this report) and 1 by Asiedu-Messiah. `main` has since moved to `e45ac7b` (section 0).

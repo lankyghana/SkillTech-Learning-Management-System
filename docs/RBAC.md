@@ -30,7 +30,7 @@ A user may access only the portal matching their `users.role`. Public registrati
 | Course/assignment teaching operations | `teaching.manage` | No | Yes (own courses only) | Yes |
 | All administrative endpoints | `admin.manage` | No | No | Yes |
 
-Permissions are cumulative by role: an admin may perform teaching operations at the API level, but the instructor portal is restricted to the instructor role by both middleware and frontend guards. Instructor access to courses, assignments and submissions is additionally narrowed to records they own by `CoursePolicy`, `AssignmentPolicy`, `SubmissionPolicy` and owner-scoped queries. Students never receive `teaching.manage` or `admin.manage`.
+Permissions are cumulative by role: an admin may perform teaching operations at the API level, but the instructor portal is restricted to the instructor role by both middleware and frontend guards. Instructor access to courses, assignments and submissions is additionally narrowed to records they own by `CoursePolicy`, `AssignmentPolicy`, `SubmissionPolicy` and owner-scoped queries. Student enrollment ownership is enforced by `EnrollmentPolicy` and owner-scoped queries. Students never receive `teaching.manage` or `admin.manage`.
 
 - An assignment can be edited or deleted by an admin or by the instructor of its course, whoever created it. An assignment without a course belongs to the instructor who created it.
 - Only admins delete courses. An instructor archives their own course instead.
@@ -41,7 +41,8 @@ Permissions are cumulative by role: an admin may perform teaching operations at 
 - Resource ownership is enforced server-side by policies and owner-scoped queries. Client-side guards are navigation only and are never the sole authorization control.
 - Role or policy denial returns HTTP 403 `{"code":"FORBIDDEN","message":"Forbidden."}`. This includes an instructor who requests another instructor's course, assignment or submission.
 - A missing resource, or another student's record requested by a student, returns HTTP 404 `{"code":"NOT_FOUND","message":"Resource not found."}` so one student cannot probe another student's data.
-- Business-rule locks (for example `COURSE_NOT_STARTED`, `OUTSTANDING_BALANCE`, `ACCOUNT_RESTRICTED`) are distinct, documented API errors.
+- Student content restrictions are decided once by `EnrollmentAccessService`, reached through the `enrollment.content.access` middleware for course and session routes. Course start, outstanding balance, manual locks and installment eligibility are enforced server-side and returned as distinct API errors (`COURSE_NOT_STARTED`, `OUTSTANDING_BALANCE`, `ACCESS_RESTRICTED`, `INSTALLMENT_RESTRICTED`). A manual lock returns `ACCESS_RESTRICTED`; once a balance is also overdue the answer is `OUTSTANDING_BALANCE` with `manually_restricted: true`. Payment information, notices and payment initiation remain reachable while learning access is restricted.
+- A restricted account is refused with `ACCOUNT_RESTRICTED`.
 - A refused non-admin request to the user-management endpoints is recorded in the security audit log.
 - Public routes are enumerated in `config/rbac.php` under `public_routes`: registration/login, password reset request and completion, administrator invitation acceptance, admin-existence check, published course catalog, public platform settings, and the capability-token payment onboarding/webhook flow. Capability tokens (enrollment intent IDs, single-use verify tokens, webhook signatures) are not roles and never grant a role permission.
 - Private file downloads are listed under `signed_routes`. They have no login middleware; each controller requires a bearer token or a signed link, checks the user's entitlement on every request, and is rate limited.

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { useAuthStore } from '@/store/authStore'
 import { api } from '@/lib/api'
 import { formatCurrency } from '@/utils/format'
+import { isValidUrl } from '@/utils/validation'
 import axios from 'axios'
 
 type EnrollableCourse = {
@@ -170,7 +171,7 @@ export const SelectCourse = () => {
       })
 
       const url = response.data.authorization_url || response.data.payment_url
-      if (!url) throw new Error('Payment URL was not returned')
+      if (!url || !isValidUrl(url)) throw new Error('Payment URL was not returned')
 
       window.location.href = url
     } catch (err) {
@@ -195,7 +196,7 @@ export const SelectCourse = () => {
 
           setPendingPaymentMessage(message)
 
-          if (typeof url === 'string' && url.trim()) {
+          if (typeof url === 'string' && isValidUrl(url)) {
             setPendingPaymentUrl(url)
             // Optional: auto-resume after a short delay.
             window.setTimeout(() => {
