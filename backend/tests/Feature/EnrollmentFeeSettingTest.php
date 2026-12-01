@@ -11,6 +11,9 @@ use Tests\TestCase;
 
 /**
  * PUT /api/platform-settings/enrollment-fee: the platform-wide fee set by administrators.
+ *
+ * JSON has one number type and a whole amount is sent without a fraction (60, not 60.0).
+ * assertJsonPath compares strictly, so whole amounts are expected as integers.
  */
 class EnrollmentFeeSettingTest extends TestCase
 {
@@ -45,20 +48,20 @@ class EnrollmentFeeSettingTest extends TestCase
         $this->withBearer($this->makeUser('admin'))
             ->putJson(self::URL, ['enrollment_fee' => 0])
             ->assertOk()
-            ->assertJsonPath('enrollment_fee', 0.0);
+            ->assertJsonPath('enrollment_fee', 0);
     }
 
     public function test_the_public_settings_show_the_current_fee_without_sign_in(): void
     {
         $this->asGuest()->getJson('/api/platform-settings')
             ->assertOk()
-            ->assertJsonPath('enrollment_fee', 20.0);
+            ->assertJsonPath('enrollment_fee', 20);
 
         $this->withBearer($this->makeUser('admin'))->putJson(self::URL, ['enrollment_fee' => 35])->assertOk();
 
         $this->asGuest()->getJson('/api/platform-settings')
             ->assertOk()
-            ->assertJsonPath('enrollment_fee', 35.0);
+            ->assertJsonPath('enrollment_fee', 35);
     }
 
     public function test_the_new_fee_is_used_by_the_enrollment_quote(): void
@@ -76,8 +79,8 @@ class EnrollmentFeeSettingTest extends TestCase
             'course_id' => (string) $course->id,
         ])
             ->assertOk()
-            ->assertJsonPath('enrollment_fee', 60.0)
-            ->assertJsonPath('balance_due', 240.0);
+            ->assertJsonPath('enrollment_fee', 60)
+            ->assertJsonPath('balance_due', 240);
     }
 
     public function test_students_and_instructors_cannot_change_the_fee(): void

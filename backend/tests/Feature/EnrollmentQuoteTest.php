@@ -12,6 +12,9 @@ use Tests\TestCase;
 
 /**
  * POST /api/enrollment/quote: what a prospective student is shown before paying.
+ *
+ * JSON has one number type and a whole amount is sent without a fraction (500, not 500.0).
+ * assertJsonPath compares strictly, so whole amounts are expected as integers.
  */
 class EnrollmentQuoteTest extends TestCase
 {
@@ -52,9 +55,9 @@ class EnrollmentQuoteTest extends TestCase
             ->assertJsonPath('enrollment_intent_id', (string) $intent->id)
             ->assertJsonPath('course_id', (string) $course->id)
             ->assertJsonPath('currency', 'GHS')
-            ->assertJsonPath('total_price', 500.0)
-            ->assertJsonPath('enrollment_fee', 20.0)
-            ->assertJsonPath('balance_due', 480.0);
+            ->assertJsonPath('total_price', 500)
+            ->assertJsonPath('enrollment_fee', 20)
+            ->assertJsonPath('balance_due', 480);
     }
 
     public function test_the_quote_needs_no_sign_in(): void
@@ -69,8 +72,8 @@ class EnrollmentQuoteTest extends TestCase
 
         $this->quote($this->intent(), $this->makeCourse(null, ['price' => 300]))
             ->assertOk()
-            ->assertJsonPath('enrollment_fee', 0.0)
-            ->assertJsonPath('balance_due', 300.0);
+            ->assertJsonPath('enrollment_fee', 0)
+            ->assertJsonPath('balance_due', 300);
     }
 
     public function test_the_fee_never_exceeds_the_course_price(): void
@@ -79,9 +82,9 @@ class EnrollmentQuoteTest extends TestCase
 
         $this->quote($this->intent(), $this->makeCourse(null, ['price' => 150]))
             ->assertOk()
-            ->assertJsonPath('total_price', 150.0)
-            ->assertJsonPath('enrollment_fee', 150.0)
-            ->assertJsonPath('balance_due', 0.0);
+            ->assertJsonPath('total_price', 150)
+            ->assertJsonPath('enrollment_fee', 150)
+            ->assertJsonPath('balance_due', 0);
     }
 
     public function test_a_negative_stored_fee_is_treated_as_zero(): void
@@ -90,8 +93,8 @@ class EnrollmentQuoteTest extends TestCase
 
         $this->quote($this->intent(), $this->makeCourse(null, ['price' => 200]))
             ->assertOk()
-            ->assertJsonPath('enrollment_fee', 0.0)
-            ->assertJsonPath('balance_due', 200.0);
+            ->assertJsonPath('enrollment_fee', 0)
+            ->assertJsonPath('balance_due', 200);
     }
 
     public function test_a_changed_fee_applies_to_the_next_quote(): void
@@ -99,13 +102,13 @@ class EnrollmentQuoteTest extends TestCase
         $intent = $this->intent();
         $course = $this->makeCourse(null, ['price' => 400]);
 
-        $this->quote($intent, $course)->assertJsonPath('enrollment_fee', 20.0);
+        $this->quote($intent, $course)->assertJsonPath('enrollment_fee', 20);
 
         Setting::setValue('enrollment_fee', '75');
 
         $this->quote($intent, $course)
-            ->assertJsonPath('enrollment_fee', 75.0)
-            ->assertJsonPath('balance_due', 325.0);
+            ->assertJsonPath('enrollment_fee', 75)
+            ->assertJsonPath('balance_due', 325);
     }
 
     public function test_the_course_currency_is_used_and_the_platform_currency_is_the_fallback(): void
