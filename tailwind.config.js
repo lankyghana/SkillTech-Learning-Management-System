@@ -42,6 +42,11 @@ export default {
           soft: '#475569',
           muted: '#94a3b8',
         },
+        // Admin portal only. Sampled from the Admin / Dashboard frame; confirm against Figma variables.
+        admin: {
+          panel: '#f1f5f9',
+          navy: '#172554',
+        },
       },
       backgroundImage: {
         'hero-soft': 'linear-gradient(135deg, rgba(37,99,235,0.12), rgba(147,51,234,0.12), rgba(13,148,136,0.12))',
@@ -68,6 +73,8 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         heading: ['Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
+        admin: ['"Nunito Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        'admin-mono': ['"Geist Mono"', '"JetBrains Mono"', 'monospace'],
       },
       transitionTimingFunction: {
         cinematic: 'cubic-bezier(.2,.9,.2,1)',

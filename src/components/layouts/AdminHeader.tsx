@@ -1,86 +1,36 @@
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '@/store/authStore'
-import { useState } from 'react'
-import { Button } from '@/components/ui/Button'
+import { Menu } from 'lucide-react'
+import { AdminProfileMenu } from '@/components/admin/AdminProfileMenu'
+import { AdminSearch } from '@/components/admin/AdminSearch'
+import { useAuth } from '@/hooks/useAuth'
 
-const navItems = [
-  { path: '/admin', label: 'Dashboard' },
-  { path: '/admin/courses', label: 'Courses' },
-  { path: '/admin/students', label: 'Students' },
-  { path: '/admin/users', label: 'User Management' },
-  { path: '/admin/payments', label: 'Payments' },
-  { path: '/admin/payment-gateway', label: 'Payment Gateway' },
-  { path: '/admin/schedule', label: 'Schedule' },
-  { path: '/admin/certificates', label: 'Certificates' },
-] as const
+interface AdminHeaderProps {
+  menuOpen: boolean
+  onMenuClick: () => void
+  onSignOut: () => void
+}
 
-export const AdminHeader = () => {
-  const navigate = useNavigate()
-  const { signOut } = useAuthStore()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-
-  const handleSignOut = async () => {
-    await signOut()
-    navigate('/login')
-  }
+// The design also has message and notification buttons. Add them when those services exist.
+export const AdminHeader = ({ menuOpen, onMenuClick, onSignOut }: AdminHeaderProps) => {
+  const { appUser } = useAuth()
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-slate-50/95 backdrop-blur lg:border-b-0 lg:bg-transparent lg:px-10 lg:pt-5">
-      <div className="container-custom">
-        <div className="flex h-16 items-center justify-between lg:h-auto lg:rounded-3xl lg:border lg:border-slate-200 lg:bg-slate-50/80 lg:px-6 lg:py-4 lg:backdrop-blur-sm">
-          <Link to="/admin" className="flex items-center gap-3">
-            <span className="text-sm font-semibold uppercase tracking-[0.35em] text-primary/80 lg:text-xs">SKILLTECH</span>
-          </Link>
+    <header className="flex h-[72px] items-center gap-3 rounded-[24px] bg-admin-panel px-3 font-admin sm:px-4">
+      <button
+        type="button"
+        onClick={onMenuClick}
+        aria-label="Open menu"
+        aria-expanded={menuOpen}
+        aria-controls="admin-mobile-navigation"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
+      >
+        <Menu className="h-5 w-5" aria-hidden="true" />
+      </button>
 
-          <div className="relative flex items-center gap-2">
-            <Button
-              size="sm"
-              className="px-4 rounded-full lg:hidden"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="admin-mobile-menu"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-            >
-              Menu
-            </Button>
+      <AdminSearch />
 
-            <Button
-              size="sm"
-              variant="outline"
-              className="hidden lg:inline-flex rounded-full"
-              onClick={handleSignOut}
-            >
-              Logout
-            </Button>
-
-            {mobileMenuOpen && (
-              <div
-                id="admin-mobile-menu"
-                className="absolute right-0 top-full mt-2 w-48 rounded-3xl border border-slate-200 bg-slate-50/95 p-2 text-sm shadow-xl backdrop-blur"
-              >
-                {navItems.map((item) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className="block rounded-2xl px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-900/5 hover:text-slate-900"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="mt-1 block w-full rounded-2xl px-4 py-3 text-left font-semibold text-red-600 transition hover:bg-red-50"
-                >
-                  Logout
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+      <div className="ml-auto shrink-0">
+        <AdminProfileMenu user={appUser} onSignOut={onSignOut} />
       </div>
     </header>
   )
 }
-
-

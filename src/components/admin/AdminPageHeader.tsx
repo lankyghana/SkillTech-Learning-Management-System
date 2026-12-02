@@ -4,23 +4,21 @@ import clsx from 'clsx'
 interface AdminPageHeaderProps {
   title: string
   subtitle?: string
-  eyebrow?: string
   actions?: ReactNode
   className?: string
 }
 
-export const AdminPageHeader = ({ title, subtitle, eyebrow = 'Admin Suite', actions, className }: AdminPageHeaderProps) => {
+/** The page heading used across the admin portal: large title, one line of context, actions on the right. */
+export const AdminPageHeader = ({ title, subtitle, actions, className }: AdminPageHeaderProps) => {
   return (
-    <section className={clsx('glass-panel mb-6 flex flex-wrap items-start justify-between gap-4 p-6', className)}>
-      <div>
-        <p className="text-xs uppercase tracking-[0.35em] text-primary">{eyebrow}</p>
-        <h1 className="mt-2 text-3xl font-heading font-semibold text-slate-900">{title}</h1>
-        {subtitle && <p className="text-sm text-text-light">{subtitle}</p>}
+    <header className={clsx('mb-6 flex flex-wrap items-end justify-between gap-4 font-admin', className)}>
+      <div className="min-w-0">
+        <h1 className="font-admin text-[32px] font-bold leading-tight sm:text-[44px]">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] text-text-soft">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
-    </section>
+    </header>
   )
 }
 
 export default AdminPageHeader
-
