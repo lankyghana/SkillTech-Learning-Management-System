@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Models\Announcement;
+use App\Models\Course;
+use App\Models\Notice;
+use App\Models\User;
+use App\Support\Admin\Refused;
+use App\Support\AuditTrail;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The rules notices and announcements share: how they move between draft, published, unpublished
+ * and archived, what may be edited once something was published, and how schedule dates are checked.
+ *
+ * Nothing here delivers anything. Publishing changes what the record says; showing it to students
+ * or instructors is a separate, later piece of work (see the implementation report).
+ *
+ * @phpstan-type Item Notice|Announcement
+ */
+final class PublicationLifecycle
+{
+    /** @param  class-string<Notice|Announcement>  $class */
+    public function __construct(private readonly string $class, private readonly string $kind) {}
+
+    public static function forNotices(): self
+    {
+        return new self(Notice::class, 'notice');
+    }
+
+    public static function forAnnouncements(): self
+    {
+        return new self(Announcement::class, 'announcement');
+    }
+
+    /**
+     * @param  callable(Model): void|null  $check  extra refusal rules, run under the lock before the change
+     */
+    public function publish(User $actor, string $id, ?string $reason, ?callable $check = null): Model
+    {
+        return $this->move($actor, $id, 'published', $reason, function (Model $item) use ($check) {
+            if ($item->expires_at !== null && $item->expires_at->lte(now())) {
+                throw new Refused(422, 'ALREADY_EXPIRED', 'The expiry date has already passed. Change it before publishing.', ['expires_at' => $item->expires_at->toIso8601String()]);
+            }
+            if ($check) {
+                $check($item);
+            }
+
+            $item->status = $this->class::PUBLISHED;
+            $item->published_at ??= now();
+            // Publishing with no schedule means "now". A future publish_at stays: the item goes live then.
+            $item->publish_at ??= now();
+            $item->unpublished_at = null;
+        });
+    }
+
+    public function unpublish(User $actor, string $id, ?string $reason): Model
+    {
+        return $this->move($actor, $id, 'unpublished', $reason, function (Model $item) {
+            $item->status = $this->class::UNPUBLISHED;
+            $item->unpublished_at = now();
+        });
+    }
+
+    public function archive(User $actor, string $id, ?string $reason): Model
+    {
+        return $this->move($actor, $id, 'archived', $reason, function (Model $item) {
+            $item->status = $this->class::ARCHIVED;
+        });
+    }
+
+    /**
+     * Refuses an edit that the item's state does not allow: nothing once archived, and once it has
+     * been live only the expiry date (the wording was seen by people, so it is corrected by
+     * archiving and writing a new one, not by rewriting history). An item that is only scheduled
+     * has not been seen yet and stays fully editable.
+     *
+     * @param  list<string>  $fields  the fields the request is trying to change
+     */
+    public function assertEditable(Model $item, array $fields): void
+    {
+        if ($item->status === $this->class::ARCHIVED) {
+            throw new Refused(409, 'PUBLICATION_ARCHIVED', "An archived {$this->kind} cannot be edited.", ['status' => $item->status]);
+        }
+
+        $rejected = array_values(array_diff($fields, ['expires_at']));
+        if ($item->wasEverLive() && $rejected !== []) {
+            throw new Refused(
+                409,
+                'PUBLICATION_PUBLISHED_IMMUTABLE',
+                "This {$this->kind} was published, so only its expiry date can be changed. Archive it and create a new one to correct it.",
+                ['editable' => ['expires_at'], 'rejected' => $rejected],
+            );
+        }
+    }
+
+    /** Checks the schedule as it will be after the change: expiry in the future and after the start. */
+    public static function assertSchedule(?Carbon $publishAt, ?Carbon $expiresAt): void
+    {
+        if ($expiresAt === null) {
+            return;
+        }
+        if ($expiresAt->lte(now())) {
+            throw ValidationException::withMessages(['expires_at' => ['The expiry date must be in the future.']]);
+        }
+        if ($publishAt !== null && $expiresAt->lte($publishAt)) {
+            throw ValidationException::withMessages(['expires_at' => ['The expiry date must be after the publish date.']]);
+        }
+    }
+
+    /**
+     * Reduces an audience and its optional targets to the columns that go with it.
+     *
+     * @return array{user_id: ?int, course_id: ?string}
+     */
+    public static function targets(string $audience, mixed $userId, mixed $courseId): array
+    {
+        $needsStudent = $audience === Notice::AUDIENCE_STUDENT;
+        $needsCourse = $audience === Notice::AUDIENCE_COURSE;
+
+        if ($needsStudent) {
+            if (! $userId || ! User::query()->whereKey($userId)->where('role', 'student')->exists()) {
+                throw ValidationException::withMessages(['user_id' => ['Choose an existing student.']]);
+            }
+        }
+        if ($needsCourse) {
+            if (! $courseId || ! Course::query()->whereKey($courseId)->exists()) {
+                throw ValidationException::withMessages(['course_id' => ['Choose an existing course.']]);
+            }
+        }
+
+        return [
+            'user_id' => $needsStudent ? (int) $userId : null,
+            'course_id' => $needsCourse ? (string) $courseId : null,
+        ];
+    }
+
+    /**
+     * @param  callable(Model): void  $apply  mutates the locked item
+     */
+    private function move(User $actor, string $id, string $to, ?string $reason, callable $apply): Model
+    {
+        return DB::transaction(function () use ($actor, $id, $to, $reason, $apply) {
+            /** @var Model $item */
+            $item = $this->class::query()->lockForUpdate()->findOrFail($id);
+
+            if (! $item->canMoveTo($to)) {
+                throw new Refused(409, 'INVALID_TRANSITION', "A {$item->status} {$this->kind} cannot be changed to {$to}.", [
+                    'status' => $item->status,
+                    'allowed' => array_values(array_filter(['published', 'unpublished', 'archived'], fn ($status) => $item->canMoveTo($status))),
+                ]);
+            }
+
+            $from = (string) $item->status;
+            $apply($item);
+            $item->save();
+
+            AuditTrail::log(
+                "{$this->kind}.{$to}",
+                $actor,
+                $this->kind,
+                $item->id,
+                before: ['status' => $from],
+                after: ['status' => $item->status, 'phase' => $item->phase(), 'publish_at' => $item->publish_at?->toIso8601String(), 'expires_at' => $item->expires_at?->toIso8601String()],
+                reason: $reason,
+                context: ['audience' => $item->audience, 'course_id' => $item->course_id, 'title' => $item->title],
+                subject: $item->getAttribute('user_id') ? User::query()->find($item->getAttribute('user_id')) : null,
+            );
+
+            return $item;
+        });
+    }
+}
