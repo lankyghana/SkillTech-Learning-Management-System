@@ -18,7 +18,7 @@ class CourseAccess
         return DB::table('enrollments')
             ->where('student_id', $user->id)
             ->where('course_id', $courseId)
-            ->first(['balance_due', 'payment_deadline', 'access_locked', 'total_price']);
+            ->first();
     }
 
     /**
@@ -33,8 +33,14 @@ class CourseAccess
 
         $course = Course::query()->find($courseId);
 
-        return ($course && $user->can('teach', $course))
-            || self::enrollmentFor($user, $courseId) !== null;
+        if ($course && $user->can('teach', $course)) {
+            return true;
+        }
+
+        // A withdrawn enrolment is history, not a connection to the course.
+        $enrollment = self::enrollmentFor($user, $courseId);
+
+        return $enrollment !== null && ! EnrollmentStatus::isWithdrawn($enrollment);
     }
 
     /**
@@ -62,6 +68,10 @@ class CourseAccess
         $enrollment = $user->isStudent() ? self::enrollmentFor($user, (string) $course->id) : null;
         if (! $enrollment) {
             return 'NOT_ENROLLED';
+        }
+
+        if (EnrollmentStatus::isWithdrawn($enrollment)) {
+            return 'ENROLLMENT_WITHDRAWN';
         }
 
         if ($user->isAccountRestricted()) {

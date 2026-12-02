@@ -54,6 +54,25 @@ class Setting extends Model
     }
 
     /**
+     * Writes settings without clearing the cache. For a caller that writes inside a transaction of
+     * its own: it must call flush() after that transaction commits, because clearing the cache
+     * earlier would let another request cache the old values again.
+     *
+     * @param  array<string, string|null>  $values
+     */
+    public static function write(array $values): void
+    {
+        foreach ($values as $key => $value) {
+            self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+        }
+    }
+
+    public static function flush(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
      * All settings as a [key => value] map, cached until the next write.
      *
      * @return array<string, string|null>
