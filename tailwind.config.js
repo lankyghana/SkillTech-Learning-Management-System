@@ -68,6 +68,9 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         heading: ['Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
+        // New design system (Figma): portal UI text and figures.
+        portal: ['"Nunito Sans"', 'system-ui', 'sans-serif'],
+        'portal-mono': ['"Geist Mono"', 'ui-monospace', 'monospace'],
       },
       transitionTimingFunction: {
         cinematic: 'cubic-bezier(.2,.9,.2,1)',
