@@ -1,0 +1,206 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
+import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
+import { adminButton } from '@/components/admin/adminButtonStyles'
+import { Avatar } from '@/components/admin/Avatar'
+import { StatusChip } from '@/components/admin/StatusChip'
+import { UserFormModal } from '@/components/admin/UserFormModal'
+import { accountStatus, enrollmentPayment, formatDate } from '@/components/admin/userDisplay'
+import { useAdminUserDetail, type UserEnrollments } from '@/hooks/useAdminUserDetail'
+import { useAuth } from '@/hooks/useAuth'
+import apiClient from '@/services/apiClient'
+import { apiErrorMessage } from '@/lib/apiError'
+
+const cardStyles = 'rounded-[28px] bg-white p-5 sm:p-6'
+
+const BackToUsers = () => (
+  <Link to="/admin/users" className="font-semibold text-primary hover:underline">
+    Users
+  </Link>
+)
+
+const EnrollmentsCard = ({ enrollments, onRetry }: { enrollments: UserEnrollments; onRetry: () => void }) => (
+  <section aria-labelledby="user-enrolments" className={cardStyles}>
+    <h2 id="user-enrolments" className="font-admin text-2xl font-bold text-text">
+      Enrolments
+    </h2>
+
+    {enrollments.status === 'notApplicable' && <p className="mt-4 text-sm text-text-soft">Enrolments apply to students only.</p>}
+
+    {enrollments.status === 'error' && (
+      <div className="mt-4">
+        <AdminErrorNotice message="We couldn't load this student's enrolments." onRetry={onRetry} />
+      </div>
+    )}
+
+    {enrollments.status === 'ready' &&
+      (enrollments.items.length === 0 ? (
+        <p className="mt-4 text-sm text-text-soft">No enrolments yet.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+          {enrollments.items.map((enrollment) => {
+            const payment = enrollmentPayment(enrollment.payment_status)
+            return (
+              <li key={enrollment.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-text">
+                    {enrollments.courseTitles[String(enrollment.course_id)] ?? 'Course unavailable'}
+                  </p>
+                  <p className="font-admin-mono text-xs text-text-soft">Enrolled {formatDate(enrollment.enrolled_at)}</p>
+                </div>
+                <StatusChip tone={payment.tone}>{payment.label}</StatusChip>
+              </li>
+            )
+          })}
+        </ul>
+      ))}
+  </section>
+)
+
+export default function UserDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { appUser } = useAuth()
+  const { state, retry, reload } = useAdminUserDetail(id)
+  const [editing, setEditing] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [deleteError, setDeleteError] = useState('')
+
+  if (state.status === 'loading') {
+    return (
+      <div aria-busy="true" className="font-admin">
+        <span className="sr-only">Loading account</span>
+        <div aria-hidden="true" className="flex items-center gap-5">
+          <div className="h-24 w-24 animate-pulse rounded-full bg-white" />
+          <div className="h-10 w-64 animate-pulse rounded bg-white" />
+        </div>
+      </div>
+    )
+  }
+
+  if (state.status === 'notFound') {
+    return (
+      <div className="font-admin">
+        <p className="text-sm text-text-soft">
+          <BackToUsers />
+        </p>
+        <h1 className="mt-4 font-admin text-[32px] font-bold sm:text-[44px]">Account not found</h1>
+        <p className="mt-1 text-[15px] text-text-soft">This account may have been deleted.</p>
+      </div>
+    )
+  }
+
+  if (state.status === 'error') {
+    return (
+      <div className="font-admin">
+        <p className="mb-4 text-sm text-text-soft">
+          <BackToUsers />
+        </p>
+        <AdminErrorNotice message={state.message} onRetry={retry} />
+      </div>
+    )
+  }
+
+  const { user, enrollments } = state
+  const name = user.full_name || user.name
+  const status = accountStatus(user)
+  const isSelf = appUser?.id !== undefined && String(appUser.id) === String(user.id)
+
+  const handleDelete = async () => {
+    if (!confirm(`Delete ${name}? This cannot be undone.`)) return
+
+    setDeleteError('')
+    try {
+      await apiClient.delete(`/api/users/${user.id}`)
+      navigate('/admin/users')
+    } catch (error) {
+      setDeleteError(apiErrorMessage(error, 'Failed to delete user'))
+    }
+  }
+
+  return (
+    <div className="font-admin">
+      <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 font-admin-mono text-sm">
+        <BackToUsers />
+        <ChevronRight className="h-3.5 w-3.5 text-text-soft" aria-hidden="true" />
+        <span className="truncate text-text-soft" aria-current="page">
+          {name}
+        </span>
+      </nav>
+
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-5">
+          <Avatar name={name} src={user.avatar_url} size="lg" />
+          <div className="min-w-0">
+            <h1 className="truncate font-admin text-[32px] font-bold leading-tight sm:text-[44px]">{name}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-admin-mono text-sm text-text-soft">{user.email}</span>
+              <span className="text-sm capitalize text-text">{user.role}</span>
+              <StatusChip tone={status.tone}>{status.label}</StatusChip>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => setEditing(true)} className={adminButton('outline')}>
+            Edit profile
+          </button>
+          {!isSelf && (
+            <button type="button" onClick={handleDelete} className={adminButton('danger')}>
+              Delete user
+            </button>
+          )}
+        </div>
+      </header>
+
+      {notice && (
+        <div role="status" className="mt-4 rounded-[20px] bg-blue-50 px-5 py-3 text-sm text-blue-800">
+          {notice}
+        </div>
+      )}
+      {deleteError && (
+        <div role="alert" className="mt-4 rounded-[20px] border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800">
+          {deleteError}
+        </div>
+      )}
+
+      <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <EnrollmentsCard enrollments={enrollments} onRetry={reload} />
+
+        <section aria-labelledby="user-profile" className={cardStyles}>
+          <h2 id="user-profile" className="font-admin text-2xl font-bold text-text">
+            Profile
+          </h2>
+          <dl className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-soft">Phone</dt>
+              <dd className="text-right text-text">{user.phone || '—'}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-text-soft">Joined</dt>
+              <dd className="text-right text-text">{formatDate(user.created_at)}</dd>
+            </div>
+            {user.bio && (
+              <div>
+                <dt className="text-text-soft">Bio</dt>
+                <dd className="mt-1 whitespace-pre-line text-text">{user.bio}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      </div>
+
+      {editing && (
+        <UserFormModal
+          user={user}
+          onClose={() => setEditing(false)}
+          onSave={(message) => {
+            setNotice(message ?? '')
+            reload()
+          }}
+        />
+      )}
+    </div>
+  )
+}
