@@ -1,146 +1,176 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Search } from 'lucide-react'
+import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import { adminButton } from '@/components/admin/adminButtonStyles'
+import { StatusChip, type ChipTone } from '@/components/admin/StatusChip'
+import { useAdminCourses, type AdminCourse } from '@/hooks/useAdminCourses'
+import { apiErrorMessage } from '@/lib/apiError'
 import apiClient from '@/services/apiClient'
 import { formatCurrency } from '@/utils/format'
 
-import { Card } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import AdminPageHeader from '@/components/admin/AdminPageHeader'
-
-interface Course {
-  id: string;
-  title: string;
-  short_description: string;
-  price: number;
-  currency: string;
-  duration_weeks: number;
-  status: 'draft' | 'published' | 'archived';
-  created_at: string;
+const STATUSES: Record<AdminCourse['status'], { label: string; tone: ChipTone }> = {
+  published: { label: 'Published', tone: 'green' },
+  draft: { label: 'Draft', tone: 'amber' },
+  archived: { label: 'Archived', tone: 'grey' },
 }
 
+const actionStyles =
+  'rounded font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary hover:underline'
+
 export const CourseManagement = () => {
-  const [courses, setCourses] = useState<Course[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { state, retry, removeCourse } = useAdminCourses()
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<Course['status'] | 'all'>('all')
-  const navigate = useNavigate()
+  const [statusFilter, setStatusFilter] = useState<AdminCourse['status'] | 'all'>('all')
+  const [deleteError, setDeleteError] = useState('')
 
-  useEffect(() => {
-    let mounted = true
-    async function load() {
-      setLoading(true)
-      try {
-        const { data: raw } = await apiClient.get('/api/admin/courses')
-        const list = Array.isArray(raw) ? raw : (raw?.data ?? [])
-        if (mounted) setCourses(list)
-      } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : String(e)
-        setError(msg)
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-    return () => { mounted = false }
-  }, [])
+  const courses = useMemo(() => (state.status === 'ready' ? state.courses : []), [state])
 
-  const handleDelete = async (id: string) => {
+  const filtered = useMemo(() => {
+    const needle = search.trim().toLowerCase()
+    return courses.filter(
+      (course) =>
+        (statusFilter === 'all' || course.status === statusFilter) &&
+        (!needle || course.title?.toLowerCase().includes(needle) || course.short_description?.toLowerCase().includes(needle))
+    )
+  }, [courses, search, statusFilter])
+
+  const handleDelete = async (course: AdminCourse) => {
     if (!confirm('Delete this course? This action cannot be undone.')) return
-    setLoading(true)
+
+    setDeleteError('')
     try {
-      await apiClient.delete(`/api/courses/${id}`)
-      setCourses((c) => c.filter((x) => x.id !== id))
-    } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e)
-      setError(msg)
-    } finally {
-      setLoading(false)
+      await apiClient.delete(`/api/courses/${course.id}`)
+      removeCourse(course.id)
+    } catch (error) {
+      setDeleteError(apiErrorMessage(error, 'Failed to delete the course.'))
     }
   }
 
-  const filteredCourses = useMemo(() => {
-    return courses.filter((course) => {
-      const matchesStatus = statusFilter === 'all' || course.status === statusFilter
-      const matchesSearch = search
-        ? course.title?.toLowerCase().includes(search.toLowerCase()) ||
-          course.short_description?.toLowerCase().includes(search.toLowerCase())
-        : true
-      return matchesStatus && matchesSearch
-    })
-  }, [courses, search, statusFilter])
+  const published = courses.filter((course) => course.status === 'published').length
 
   return (
-    <div>
+    <div className="font-admin">
       <AdminPageHeader
-        title="Course Management"
-        subtitle="Launch new cohorts, monitor pricing, and keep catalog tidy."
-        actions={(
-          <Button asChild>
-            <Link to="/admin/courses/new">+ New Course</Link>
-          </Button>
-        )}
+        title="Courses"
+        subtitle={
+          state.status === 'ready'
+            ? `${courses.length.toLocaleString('en-GB')} courses, ${published.toLocaleString('en-GB')} published.`
+            : 'Launch courses, set pricing and keep the catalogue tidy.'
+        }
+        actions={
+          <Link to="/admin/courses/new" className={adminButton('primary')}>
+            New course
+          </Link>
+        }
       />
 
-      <Card className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex w-full flex-1 gap-3">
-          <Input
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] max-w-[360px] flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-soft" aria-hidden="true" />
+          <input
+            type="text"
+            aria-label="Search courses"
             placeholder="Search course title or summary"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
+            className="h-10 w-full rounded-full border border-slate-200 bg-white pl-10 pr-4 text-sm text-text placeholder:text-text-soft focus:outline-none focus:ring-2 focus:ring-primary"
           />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as Course['status'] | 'all')}
-            className="rounded-2xl border border-gray-200 px-4 py-2 text-sm"
-          >
-            <option value="all">All statuses</option>
-            <option value="draft">Draft</option>
-            <option value="published">Published</option>
-            <option value="archived">Archived</option>
-          </select>
         </div>
-        <div className="text-xs text-text-light">
-          Showing {filteredCourses.length} of {courses.length} courses
-        </div>
-      </Card>
-
-      {loading && <Card className="p-6 text-sm text-text-light">Loading courses…</Card>}
-      {error && <Card className="p-6 text-sm text-red-600">Error: {error}</Card>}
-
-      <div className="grid gap-4">
-        {filteredCourses.map((c) => (
-          <Card key={c.id} padding="lg" className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-semibold text-slate-900">{c.title}</h2>
-                <span className="pill uppercase text-xs">{c.status}</span>
-              </div>
-              <p className="text-sm text-text-light">{c.short_description || 'No summary provided yet.'}</p>
-              <div className="text-xs text-text-light">Price: {formatCurrency(Number(c.price), c.currency)} • Duration: {c.duration_weeks || 0} weeks</div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={() => navigate(`/admin/courses/${c.id}/edit`)}>
-                Edit
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => navigate(`/admin/courses/${c.id}/curriculum`)}>
-                Curriculum
-              </Button>
-              <Button size="sm" variant="danger" onClick={() => handleDelete(c.id)}>
-                Delete
-              </Button>
-            </div>
-          </Card>
-        ))}
+        <select
+          aria-label="Course status"
+          value={statusFilter}
+          onChange={(event) => setStatusFilter(event.target.value as AdminCourse['status'] | 'all')}
+          className="h-10 rounded-full border border-slate-200 bg-white px-4 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="all">Status: any</option>
+          <option value="published">Status: published</option>
+          <option value="draft">Status: draft</option>
+          <option value="archived">Status: archived</option>
+        </select>
+        {state.status === 'ready' && (
+          <p className="font-admin-mono text-xs text-text-soft">
+            Showing {filtered.length} of {courses.length}
+          </p>
+        )}
       </div>
 
-      {!loading && filteredCourses.length === 0 && (
-        <Card className="mt-6 text-center text-text-light">No courses match this filter.</Card>
+      {deleteError && (
+        <div role="alert" className="mb-4 rounded-[20px] border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800">
+          {deleteError}
+        </div>
+      )}
+
+      {state.status === 'error' ? (
+        <AdminErrorNotice message={state.message} onRetry={retry} />
+      ) : (
+        <section aria-label="Courses" className="rounded-[28px] bg-white p-4 sm:p-6">
+          {state.status === 'loading' ? (
+            <div aria-busy="true" className="space-y-4 py-2">
+              <span className="sr-only">Loading courses</span>
+              {[0, 1, 2, 3].map((row) => (
+                <div key={row} aria-hidden="true" className="h-10 animate-pulse rounded bg-slate-100" />
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <p className="py-10 text-center text-sm text-text-soft">
+              {courses.length === 0 ? 'There are no courses yet.' : 'No courses match this filter.'}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 text-text-soft">
+                    <th scope="col" className="py-3 pr-4 font-normal">Course</th>
+                    <th scope="col" className="py-3 pr-4 font-normal">Instructor</th>
+                    <th scope="col" className="py-3 pr-4 font-normal">Duration</th>
+                    <th scope="col" className="py-3 pr-4 font-normal">Price</th>
+                    <th scope="col" className="py-3 pr-4 font-normal">Status</th>
+                    <th scope="col" className="py-3 font-normal"><span className="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((course) => {
+                    const status = STATUSES[course.status] ?? { label: String(course.status), tone: 'grey' as ChipTone }
+                    return (
+                      <tr key={course.id} className="border-b border-slate-100 last:border-0">
+                        <td className="max-w-[320px] py-4 pr-4">
+                          <p className="truncate text-[15px] font-semibold text-text">{course.title}</p>
+                          <p className="truncate text-xs text-text-soft">{course.short_description || 'No summary yet'}</p>
+                        </td>
+                        <td className="py-4 pr-4 text-text">{course.instructor?.name || <span className="text-slate-300">Not assigned</span>}</td>
+                        <td className="whitespace-nowrap py-4 pr-4 text-text-soft">
+                          {course.duration_weeks ? `${course.duration_weeks} weeks` : '—'}
+                        </td>
+                        <td className="whitespace-nowrap py-4 pr-4 font-admin-mono text-text">
+                          {formatCurrency(Number(course.price), course.currency)}
+                        </td>
+                        <td className="py-4 pr-4">
+                          <StatusChip tone={status.tone}>{status.label}</StatusChip>
+                        </td>
+                        <td className="py-4">
+                          <div className="flex items-center justify-end gap-4">
+                            <Link to={`/admin/courses/${course.id}/edit`} aria-label={`Edit ${course.title}`} className={`${actionStyles} text-primary`}>
+                              Edit
+                            </Link>
+                            <Link to={`/admin/courses/${course.id}/curriculum`} aria-label={`Curriculum for ${course.title}`} className={`${actionStyles} text-primary`}>
+                              Curriculum
+                            </Link>
+                            <button type="button" onClick={() => handleDelete(course)} aria-label={`Delete ${course.title}`} className={`${actionStyles} text-red-600`}>
+                              Delete
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
     </div>
   )
 }
-
-
