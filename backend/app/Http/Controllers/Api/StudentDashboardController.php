@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\EnrollmentStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -12,7 +13,7 @@ class StudentDashboardController extends Controller
     {
         $user = $request->user();
 
-        $enrollments = DB::table('enrollments')
+        $enrollments = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->where('student_id', $user->id)
             ->get(['id', 'course_id'])
             ->map(function ($row) {

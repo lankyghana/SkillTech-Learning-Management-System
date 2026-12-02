@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Services\EnrollmentAccessService;
 use App\Support\Currency;
+use App\Support\EnrollmentStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -18,7 +19,7 @@ class BalanceController extends Controller
             throw new \Illuminate\Auth\AuthenticationException;
         }
 
-        $enrollment = DB::table('enrollments')
+        $enrollment = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->where('student_id', $user->id)
             ->where('course_id', $courseId)
             ->first(['total_price', 'amount_paid', 'balance_due', 'payment_deadline', 'access_locked']);

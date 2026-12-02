@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
 use App\Models\Enrollment;
+use App\Support\EnrollmentStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -85,7 +86,7 @@ class CertificateController extends Controller
             'course_id' => 'required|uuid|exists:courses,id',
         ]);
 
-        $hasPaidEnrollment = Enrollment::query()
+        $hasPaidEnrollment = EnrollmentStatus::exceptWithdrawn(Enrollment::query())
             ->where('student_id', $validated['student_id'])
             ->where('course_id', $validated['course_id'])
             ->where('payment_status', 'paid')

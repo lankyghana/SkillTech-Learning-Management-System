@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Assignment;
 use App\Support\AssignmentFiles;
+use App\Support\EnrollmentStatus;
 use App\Support\Submissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class StudentAssignmentController extends Controller
     {
         $user = $request->user();
 
-        $courseIds = DB::table('enrollments')
+        $courseIds = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->where('student_id', $user->id)
             ->pluck('course_id')
             ->filter()
@@ -46,7 +47,7 @@ class StudentAssignmentController extends Controller
     {
         $user = $request->user();
 
-        $courseIds = DB::table('enrollments')
+        $courseIds = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->where('student_id', $user->id)
             ->pluck('course_id');
 

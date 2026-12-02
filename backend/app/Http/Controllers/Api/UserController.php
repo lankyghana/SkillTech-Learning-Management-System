@@ -88,6 +88,16 @@ class UserController extends Controller
                 'bio' => $validated['bio'] ?? null,
             ] + ($asAdmin ? ['status' => 'pending', 'has_active_enrollment' => false] : []));
 
+            AuditTrail::log(
+                'user.created',
+                $actor,
+                'user',
+                $user->id,
+                after: $user->only(['name', 'email', 'role', 'status']),
+                context: ['administrator_invited' => $asAdmin],
+                subject: $user,
+            );
+
             return [$user, $asAdmin ? AdminInvitations::issue($actor, $user) : null];
         });
 
@@ -159,6 +169,8 @@ class UserController extends Controller
             $wasAdmin = $user->isAdmin();
             $previousRole = $user->role;
             $previousEmail = (string) $user->email;
+            $recorded = ['name', 'email', 'role', 'full_name', 'phone'];
+            $beforeChange = $user->only($recorded);
 
             if ($newPassword !== null && $wasAdmin && ($validated['role'] ?? 'admin') === 'admin') {
                 $problem = AdminPassword::weakness($newPassword, $validated['email'] ?? $previousEmail);
@@ -176,6 +188,26 @@ class UserController extends Controller
             $user->update($validated);
 
             $emailChanged = strcasecmp($previousEmail, (string) $user->email) !== 0;
+
+            // Values are recorded for the identifying fields only. A password is recorded as "changed",
+            // never as a value, and a biography as a field name.
+            $afterChange = $user->only($recorded);
+            $changedFields = array_keys(array_filter($afterChange, fn ($value, $key) => (string) $value !== (string) $beforeChange[$key], ARRAY_FILTER_USE_BOTH));
+            if ($user->wasChanged('bio')) {
+                $changedFields[] = 'bio';
+            }
+            if ($changedFields !== [] || $newPassword !== null) {
+                AuditTrail::log(
+                    'user.updated',
+                    $actor,
+                    'user',
+                    $user->id,
+                    before: array_intersect_key($beforeChange, array_flip($changedFields)),
+                    after: array_intersect_key($afterChange, array_flip($changedFields)),
+                    context: ['fields' => $changedFields, 'sign_in_changed' => $newPassword !== null],
+                    subject: $user,
+                );
+            }
 
             if ($wasAdmin && ! $user->isAdmin()) {
                 $user->tokens()->delete();
@@ -247,6 +279,8 @@ class UserController extends Controller
                 AuditTrail::record('admin.deleted', $actor, $locked);
             }
 
+            AuditTrail::log('user.deleted', $actor, 'user', $locked->id, before: $locked->only(['name', 'email', 'role', 'status']), subject: $locked);
+
             $locked->tokens()->delete();
             Password::broker()->deleteToken($locked);
             $locked->delete();
@@ -279,10 +313,12 @@ class UserController extends Controller
 
             // A different restriction already on the account is kept, so that reactivating
             // cannot quietly lift it.
+            $statusBefore = $user->status;
             if (! $user->isAccountRestricted()) {
                 $user->status = 'suspended';
                 $user->save();
             }
+            AuditTrail::log('user.deactivated', $actor, 'user', $user->id, before: ['status' => $statusBefore], after: ['status' => $user->status], context: ['sessions_ended' => true], subject: $user);
             $user->tokens()->delete();
             Password::broker()->deleteToken($user);
             AdminInvitations::revoke($user, $actor);
@@ -318,6 +354,8 @@ class UserController extends Controller
                 // A student who never completed a paid enrollment goes back to onboarding.
                 $user->status = $user->isStudent() && ! $user->has_active_enrollment ? 'pending' : 'active';
                 $user->save();
+
+                AuditTrail::log('user.reactivated', $actor, 'user', $user->id, before: ['status' => 'suspended'], after: ['status' => $user->status], subject: $user);
 
                 if ($user->isAdmin()) {
                     // Nothing opened before the restriction comes back to life.
@@ -366,11 +404,17 @@ class UserController extends Controller
             'courses' => ['courses', ['instructor_id']],
             'announcements' => ['announcements', ['author_id']],
             'messages' => ['messages', ['sender_id', 'recipient_id']],
+            // Added by a Phase 3 migration; its foreign key refuses the delete.
+            'notices' => ['notices', ['user_id']],
         ];
 
         $counts = [];
 
         foreach ($references as $type => [$table, $columns]) {
+            if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+                continue;
+            }
+
             $counts[$type] = DB::table($table)
                 ->where(function ($query) use ($columns, $user) {
                     foreach ($columns as $column) {
@@ -472,8 +516,13 @@ class UserController extends Controller
         AdminInvitations::revoke($user, $actor);
 
         $wasAdmin = $user->isAdmin();
+        $roleBefore = $user->role;
         $user->role = $role;
         $user->save();
+
+        if ($roleBefore !== $role) {
+            AuditTrail::log('user.role_changed', $actor, 'user', $user->id, before: ['role' => $roleBefore], after: ['role' => $role], subject: $user);
+        }
 
         if ($wasAdmin) {
             $user->tokens()->delete();

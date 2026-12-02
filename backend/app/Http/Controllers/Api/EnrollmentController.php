@@ -3,19 +3,25 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\EnrollmentStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * A student's own enrolments. Administrator enrolment management is in
+ * App\Http\Controllers\Api\Admin\EnrollmentManagementController.
+ */
 class EnrollmentController extends Controller
 {
     /**
-     * Check whether the authenticated user is enrolled in a course.
+     * Check whether the authenticated user is enrolled in a course. A withdrawn enrolment is not
+     * current, so it does not count.
      */
     public function status(Request $request, string $courseId)
     {
-        $isEnrolled = DB::table('enrollments')
-            ->where('student_id', $request->user()->id)
-            ->where('course_id', $courseId)
+        $isEnrolled = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
+            ->where('enrollments.student_id', $request->user()->id)
+            ->where('enrollments.course_id', $courseId)
             ->exists();
 
         return response()->json(['isEnrolled' => $isEnrolled]);
@@ -23,7 +29,7 @@ class EnrollmentController extends Controller
 
     public function studentIndex(Request $request)
     {
-        $enrollments = DB::table('enrollments')
+        $enrollments = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->join('courses', 'courses.id', '=', 'enrollments.course_id')
             ->where('enrollments.student_id', $request->user()->id)
             ->orderByDesc('enrollments.enrolled_at')
@@ -37,61 +43,5 @@ class EnrollmentController extends Controller
             ]);
 
         return response()->json($enrollments);
-    }
-
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
     }
 }
