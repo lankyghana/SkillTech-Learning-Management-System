@@ -1,0 +1,185 @@
+// Shapes of the admin API (docs/implementation/PHASE_3_ADMIN_BACKEND_API_CONTRACTS.md).
+// Money is in minor units (`*_minor`, 100 = 1.00) and is never added across currencies.
+
+export interface Paginated<T> {
+  data: T[]
+  current_page: number
+  per_page: number
+  total: number
+  last_page: number
+  from: number | null
+  to: number | null
+}
+
+export type EnrollmentStatus = 'pending' | 'active' | 'withdrawn' | 'completed'
+export type EnrollmentPaymentStatus = 'pending' | 'paid' | 'failed'
+
+export interface PersonRef {
+  id: number
+  name: string
+  email: string
+  status?: string
+}
+
+export interface Enrollment {
+  id: string
+  student: PersonRef | null
+  course: { id: string; title: string; status?: string } | null
+  status: EnrollmentStatus
+  payment_status: EnrollmentPaymentStatus
+  enrolled_at: string | null
+  activated_at: string | null
+  withdrawn_at: string | null
+  completed_at: string | null
+  currency: string
+  total_price: number
+  total_minor: number
+  amount_paid: number
+  paid_minor: number
+  balance_due: number
+  balance_minor: number
+  payment_deadline: string | null
+  access: { withdrawn: boolean; overdue: boolean; manually_restricted: boolean }
+}
+
+export type PaymentStatus = 'pending' | 'successful' | 'failed'
+export type ReviewDecision = 'reviewed' | 'flagged'
+
+export interface PaymentReviewSummary {
+  decision: ReviewDecision
+  note: string | null
+  created_at: string
+}
+
+export interface Payment {
+  id: string
+  reference: string
+  student_id: number
+  course_id: string
+  student: { id: number; name: string; email: string } | null
+  course: { id: string; title: string } | null
+  amount: number
+  amount_minor: number
+  currency: string
+  status: PaymentStatus
+  payment_method: string | null
+  gateway: string | null
+  payment_type: string | null
+  created_at: string
+  verified_at: string | null
+  latest_review: PaymentReviewSummary | null
+}
+
+export interface PaymentReview {
+  id: string
+  decision: ReviewDecision
+  note: string | null
+  reviewer: { id: number; name: string } | null
+  created_at: string
+}
+
+export interface PaymentDetail extends Payment {
+  reviews: PaymentReview[]
+  enrollment: Enrollment | null
+}
+
+export interface PaymentTotals {
+  currency: string
+  successful_count: number
+  successful_minor: number
+  pending_count: number
+  pending_minor: number
+  failed_count: number
+  failed_minor: number
+}
+
+export interface PaymentsPage extends Paginated<Payment> {
+  totals: PaymentTotals[]
+}
+
+export interface OutstandingTotals {
+  currency: string
+  enrolments: number
+  outstanding_minor: number
+  overdue_enrolments: number
+  overdue_minor: number
+}
+
+export type InstallmentStatus = 'paid' | 'upcoming' | 'due' | 'overdue'
+
+export interface Installment {
+  id: string
+  sequence: number
+  amount_minor: number
+  paid_minor: number
+  outstanding_minor: number
+  currency: string
+  due_on: string
+  grace_ends_on: string
+  status: InstallmentStatus
+}
+
+export interface OverdueInstallment extends Installment {
+  enrollment_id: string
+  days_overdue: number
+  student: { id: number; name: string; email: string } | null
+  course: { id: string; title: string } | null
+}
+
+export interface OverdueInstallmentsPage extends Paginated<OverdueInstallment> {
+  totals: { currency: string; installments: number; overdue_minor: number }[]
+  truncated: boolean
+}
+
+export interface ReconciliationReport {
+  stale_hours: number
+  verified_at_available: boolean
+  enrolment_amount_mismatches: {
+    total: number
+    items: {
+      enrollment_id: string
+      student_id: number
+      course_id: string
+      recorded_paid_minor: number
+      payments_total_minor: number
+      mixed_currencies: boolean
+    }[]
+  }
+  successful_without_enrolment: { total: number; payments: Payment[] }
+  stale_pending: { total: number; payments: Payment[] }
+  successful_unverified?: { total: number; payments: Payment[] }
+  received_on_withdrawn_enrolment?: { total: number; payments: Payment[] }
+}
+
+export interface EnrollmentDetail extends Enrollment {
+  payments: Payment[]
+  installments: Installment[]
+}
+
+export type PlanStatus = 'draft' | 'active' | 'retired'
+
+export interface PlanItem {
+  sequence?: number
+  amount_minor: number
+  due_on: string
+  grace_ends_on?: string
+  description?: string | null
+}
+
+export interface InstallmentPlan {
+  id: string
+  course: { id: string; title: string; fee_minor: number } | null
+  name: string
+  currency: string
+  total_minor: number
+  total: number
+  installment_count: number
+  grace_days: number
+  status: PlanStatus
+  version: number
+  reconciles: boolean
+  issued_count: number
+  items: PlanItem[]
+  created_at: string
+  updated_at: string
+}
