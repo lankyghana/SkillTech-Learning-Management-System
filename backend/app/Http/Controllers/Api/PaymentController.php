@@ -10,11 +10,15 @@ use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\Currency;
+use App\Support\EnrollmentStatus;
 use App\Support\Payments\GatewayManager;
 use App\Support\Payments\GatewaySettings;
 use App\Support\Payments\GatewayUnavailableException;
+use App\Support\Payments\PaidAmount;
 use App\Support\Payments\PaymentSettlement;
+use App\Support\Payments\PlatformCurrencyLock;
 use App\Support\Payments\StudentPaymentLock;
+use App\Support\Payments\WithdrawnEnrollmentPayment;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\ConnectionException;
@@ -136,6 +140,9 @@ class PaymentController extends Controller
             ? EnrollmentIntent::query()->whereKey((string) $validated['enrollment_intent_id'])->value('user_id')
             : $authUser?->id;
 
+        // The platform currency's lock row has to exist before any transaction takes the lock.
+        PlatformCurrencyLock::ensureRow();
+
         $plan = fn () => $this->planPayment($request, $validated, $paymentType, $authUser, $payerId);
 
         // 1. Check the request and work out the amount.
@@ -241,6 +248,11 @@ class PaymentController extends Controller
             ], 403);
         }
 
+        // Shared lock on the platform currency, last in the order student, intent, currency, held to
+        // the end of this transaction: a platform currency change waits for the payment being
+        // recorded here, and a payment waits for a change in progress. See PlatformCurrencyLock.
+        $platformCurrencyRow = PlatformCurrencyLock::shared();
+
         if (! $intent) {
             // Without an intent this is the signed-in portal flow, for activated students only.
             if ((string) ($user->status ?? 'active') !== 'active' || ! $user->has_active_enrollment) {
@@ -320,7 +332,23 @@ class PaymentController extends Controller
             ], 422);
         }
 
-        $defaultCurrency = Currency::platform();
+        // A withdrawn enrolment is closed. Nothing new is charged against it, whatever the payment
+        // type; an administrator must reinstate it first.
+        $currentRow = DB::table('enrollments')
+            ->where('student_id', $user->id)
+            ->where('course_id', (string) $course->id)
+            ->first();
+        if (EnrollmentStatus::isWithdrawn($currentRow)) {
+            return response()->json([
+                'message' => 'Your enrolment in this course has ended. Please contact an administrator.',
+                'code' => 'ENROLLMENT_WITHDRAWN',
+            ], 422);
+        }
+
+        // Read under the lock above, not from the cache: the cache is flushed only after a currency
+        // change commits, so it can still hold the old currency when the lock is released.
+        $defaultCurrency = PlatformCurrencyLock::inForce($platformCurrencyRow)
+            ?? throw new RuntimeException('Platform currency is not configured. Set PLATFORM_CURRENCY or update platform settings.');
         $currency = Currency::normalize((string) ($course->currency ?: $defaultCurrency)) ?: $defaultCurrency;
         $totalPrice = (float) $course->price;
 
@@ -587,7 +615,7 @@ class PaymentController extends Controller
 
     public static function fulfillPayment(Payment $payment, string $reference, User $user, Course $course): void
     {
-        $enrollmentId = DB::transaction(function () use ($payment, $user, $course, $reference) {
+        [$enrollmentId, $withdrawn] = DB::transaction(function () use ($payment, $user, $course, $reference) {
             // Lock the student first so concurrent fulfilments for one student run one at a time.
             $student = StudentPaymentLock::acquire($user->getKey())
                 ?? throw (new ModelNotFoundException)->setModel(User::class, [$user->getKey()]);
@@ -608,11 +636,8 @@ class PaymentController extends Controller
 
             // Recompute paid amount from authoritative successful payments to avoid double-counting
             // when verify() is called multiple times for the same reference.
-            $totalPaid = (float) Payment::query()
-                ->where('student_id', $user->id)
-                ->where('course_id', $course->id)
-                ->where('status', 'successful')
-                ->sum('amount');
+            // Only payments in the course's currency count: amounts in different currencies are never added.
+            $totalPaid = PaidAmount::forCourse($user->id, $course, $payment->currency);
 
             $balanceDue = max(0.0, $totalPrice - $totalPaid);
             $isPaidInFull = $balanceDue <= 0.0;
@@ -623,6 +648,10 @@ class PaymentController extends Controller
             } elseif ($course->start_date) {
                 $deadline = $course->start_date;
             }
+
+            // A withdrawn enrolment still records what was paid (the money is real and stays
+            // visible), but a payment never brings it back to life: only an administrator can.
+            $withdrawn = EnrollmentStatus::isWithdrawn($existing);
 
             if (! $existing) {
                 DB::table('enrollments')->insert([
@@ -641,7 +670,7 @@ class PaymentController extends Controller
                     'confirmation_sent_at' => null,
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]);
+                ] + (EnrollmentStatus::supported() ? ['status' => 'active', 'activated_at' => now()] : []));
             } else {
                 DB::table('enrollments')
                     ->where('id', $existing->id)
@@ -654,15 +683,24 @@ class PaymentController extends Controller
                         // access_locked is deliberately not written: payments never change a manual restriction.
                         'payment_id' => (string) ($payment->id),
                         'updated_at' => now(),
-                    ]);
+                    ] + (EnrollmentStatus::supported() && ($existing->status ?? null) === 'pending'
+                        ? ['status' => 'active', 'activated_at' => $existing->activated_at ?? now()]
+                        : []));
             }
 
-            // Activates onboarding accounts. An administratively restricted status is left as it is.
-            if (! $student->isAccountRestricted()) {
-                $student->status = 'active';
+            if ($withdrawn) {
+                // Recorded, but never silent: an administrator has to decide what happens to the money.
+                WithdrawnEnrollmentPayment::flag($payment, $enrollmentId, $student, $course);
             }
-            $student->has_active_enrollment = true;
-            $student->save();
+
+            if (! $withdrawn) {
+                // Activates onboarding accounts. An administratively restricted status is left as it is.
+                if (! $student->isAccountRestricted()) {
+                    $student->status = 'active';
+                }
+                $student->has_active_enrollment = true;
+                $student->save();
+            }
 
             // Mark the newest matching enrollment intent completed (resume-safe).
             $intent = EnrollmentIntent::query()
@@ -686,10 +724,13 @@ class PaymentController extends Controller
                 $intent->save();
             }
 
-            return $enrollmentId;
+            return [$enrollmentId, $withdrawn];
         });
 
-        self::queueConfirmationOnce($user, $course, $enrollmentId);
+        // Nobody is told they are enrolled in a course they were withdrawn from.
+        if (! $withdrawn) {
+            self::queueConfirmationOnce($user, $course, $enrollmentId);
+        }
     }
 
     private static function queueConfirmationOnce(User $user, Course $course, string $enrollmentId): void

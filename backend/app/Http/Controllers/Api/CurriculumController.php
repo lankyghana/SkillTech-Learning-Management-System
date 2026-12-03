@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseLesson;
 use App\Models\CourseModule;
+use App\Support\AuditTrail;
 use App\Support\CourseAccess;
 use App\Support\LessonFiles;
 use Illuminate\Http\Request;
@@ -95,7 +96,7 @@ class CurriculumController extends Controller
             'modules.*.lessons.*.learning_outcomes.*' => 'string',
         ]);
 
-        DB::transaction(function () use ($course, $validated) {
+        DB::transaction(function () use ($course, $validated, $request) {
             // Update duration.
             $durationValue = $validated['duration_value'] ?? null;
             $durationUnit = $validated['duration_unit'] ?? null;
@@ -135,6 +136,12 @@ class CurriculumController extends Controller
                     $lesson->save();
                 }
             }
+
+            // Replaced as a whole, so the record says how much was written, not what.
+            AuditTrail::log('course.curriculum_replaced', $request->user(), 'course', $course->id, after: [
+                'modules' => count($modules),
+                'lessons' => array_sum(array_map(fn (array $module) => count($module['lessons'] ?? []), $modules)),
+            ]);
         });
 
         return $this->show($request, $id);

@@ -61,6 +61,12 @@ const PaymentGatewaySettings = lazy(() => import('@/pages/admin/PaymentGatewaySe
 const ScheduleManagement = lazy(() => import('@/pages/admin/ScheduleManagement').then((m) => ({ default: m.ScheduleManagement })))
 const CertificateManagement = lazy(() => import('@/pages/admin/CertificateManagement').then((m) => ({ default: m.CertificateManagement })))
 const UserManagement = lazy(() => import('@/pages/admin/UserManagement'))
+const UserDetail = lazy(() => import('@/pages/admin/UserDetail'))
+const EnrollmentManagement = lazy(() => import('@/pages/admin/EnrollmentManagement').then((m) => ({ default: m.EnrollmentManagement })))
+const EnrollmentDetail = lazy(() => import('@/pages/admin/EnrollmentDetail').then((m) => ({ default: m.EnrollmentDetail })))
+const PaymentDetail = lazy(() => import('@/pages/admin/PaymentDetail').then((m) => ({ default: m.PaymentDetail })))
+const InstallmentPlans = lazy(() => import('@/pages/admin/InstallmentPlans').then((m) => ({ default: m.InstallmentPlans })))
+const InstallmentPlanEditor = lazy(() => import('@/pages/admin/InstallmentPlanEditor').then((m) => ({ default: m.InstallmentPlanEditor })))
 const InstructorAssignments = lazy(() => import('@/pages/instructor/Assignments'))
 const NewAssignment = lazy(() => import('@/pages/instructor/NewAssignment'))
 const AssignmentSubmissions = lazy(() => import('@/pages/instructor/AssignmentSubmissions'))
@@ -147,7 +153,13 @@ function App() {
               <Route path="/admin/courses/:id/curriculum" element={<CourseCurriculum />} />
               <Route path="/admin/students" element={<StudentManagement />} />
               <Route path="/admin/users" element={<UserManagement />} />
+              <Route path="/admin/users/:id" element={<UserDetail />} />
               <Route path="/admin/payments" element={<PaymentManagement />} />
+              <Route path="/admin/payments/:id" element={<PaymentDetail />} />
+              <Route path="/admin/enrollments" element={<EnrollmentManagement />} />
+              <Route path="/admin/enrollments/:id" element={<EnrollmentDetail />} />
+              <Route path="/admin/installment-plans" element={<InstallmentPlans />} />
+              <Route path="/admin/installment-plans/:id" element={<InstallmentPlanEditor />} />
               <Route path="/admin/payment-gateway" element={<PaymentGatewaySettings />} />
               <Route path="/admin/schedule" element={<ScheduleManagement />} />
               <Route path="/admin/certificates" element={<CertificateManagement />} />

@@ -1,0 +1,150 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+import { CourseManagement } from '@/pages/admin/CourseManagement'
+import apiClient from '@/services/apiClient'
+
+vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
+
+const get = vi.mocked(apiClient.get)
+const remove = vi.mocked(apiClient.delete)
+
+const courses = [
+  {
+    id: 'c1', title: 'Web Development', short_description: 'Build sites', price: '1200.00', currency: 'GHS',
+    duration_weeks: 12, status: 'published', instructor: { id: 2, name: 'Kwabena Asare', email: 'k@example.com' },
+  },
+  { id: 'c2', title: 'Spreadsheets', short_description: null, price: 300, currency: 'GHS', duration_weeks: null, status: 'draft', instructor: null },
+  { id: 'c3', title: 'Old Course', short_description: 'Retired', price: 100, currency: 'GHS', duration_weeks: 4, status: 'archived', instructor: null },
+]
+
+const renderPage = () =>
+  render(
+    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <CourseManagement />
+    </MemoryRouter>
+  )
+
+const rows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1)
+
+describe('Courses page', () => {
+  beforeEach(() => {
+    get.mockReset()
+    remove.mockReset()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('shows a loading state, not an empty list', () => {
+    get.mockReturnValue(new Promise(() => {}) as never)
+    renderPage()
+
+    expect(screen.getByText('Loading courses')).toBeInTheDocument()
+    expect(screen.queryByText('There are no courses yet.')).not.toBeInTheDocument()
+  })
+
+  it('lists each course with its instructor, duration, price and status', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    renderPage()
+
+    expect(await screen.findByText('3 courses, 1 published.')).toBeInTheDocument()
+    const [web, sheets] = rows()
+    expect(web).toHaveTextContent('Web Development')
+    expect(web).toHaveTextContent('Kwabena Asare')
+    expect(web).toHaveTextContent('12 weeks')
+    expect(web).toHaveTextContent('Published')
+    expect(sheets).toHaveTextContent('Not assigned')
+    expect(sheets).toHaveTextContent('No summary yet')
+    expect(sheets).toHaveTextContent('Draft')
+    expect(within(web).getByRole('link', { name: 'Edit Web Development' })).toHaveAttribute('href', '/admin/courses/c1/edit')
+    expect(within(web).getByRole('link', { name: 'Curriculum for Web Development' })).toHaveAttribute('href', '/admin/courses/c1/curriculum')
+    expect(screen.getByRole('link', { name: 'New course' })).toHaveAttribute('href', '/admin/courses/new')
+    expect(get).toHaveBeenCalledWith('/api/admin/courses')
+  })
+
+  it('understands a paginated reply', async () => {
+    get.mockResolvedValue({ data: { data: courses, current_page: 1 } } as never)
+    renderPage()
+
+    expect(await screen.findByText('3 courses, 1 published.')).toBeInTheDocument()
+  })
+
+  it('filters by status and by text', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.selectOptions(screen.getByLabelText('Course status'), 'draft')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toHaveTextContent('Spreadsheets')
+
+    await userEvent.selectOptions(screen.getByLabelText('Course status'), 'all')
+    await userEvent.type(screen.getByLabelText('Search courses'), 'retired')
+    expect(rows()).toHaveLength(1)
+    expect(rows()[0]).toHaveTextContent('Old Course')
+
+    await userEvent.type(screen.getByLabelText('Search courses'), 'zzz')
+    expect(screen.getByText('No courses match this filter.')).toBeInTheDocument()
+  })
+
+  it('says so when there are no courses', async () => {
+    get.mockResolvedValue({ data: [] } as never)
+    renderPage()
+
+    expect(await screen.findByText('There are no courses yet.')).toBeInTheDocument()
+  })
+
+  it('reports a failed request, and can try again', async () => {
+    get.mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("couldn't load the courses")
+    expect(screen.queryByText('There are no courses yet.')).not.toBeInTheDocument()
+
+    get.mockResolvedValue({ data: courses } as never)
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+  })
+
+  it('deletes a course after confirmation and removes its row', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    remove.mockResolvedValue({ data: {} } as never)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Old Course' }))
+
+    expect(remove).toHaveBeenCalledWith('/api/courses/c3')
+    expect(await screen.findByText('2 courses, 1 published.')).toBeInTheDocument()
+    expect(screen.queryByText('Old Course')).not.toBeInTheDocument()
+  })
+
+  it('keeps the course and shows the reason when a delete fails', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    remove.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: 'Course has enrolments' } } })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Old Course' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Course has enrolments')
+    expect(screen.getByText('Old Course')).toBeInTheDocument()
+  })
+
+  it('does not delete when the confirmation is declined', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Old Course' }))
+
+    expect(remove).not.toHaveBeenCalled()
+  })
+})

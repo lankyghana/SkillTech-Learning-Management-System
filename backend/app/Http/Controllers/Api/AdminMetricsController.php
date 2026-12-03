@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\Currency;
+use App\Support\EnrollmentStatus;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,11 +24,21 @@ class AdminMetricsController extends Controller
         $totalStudents = (int) DB::table('users')->where('role', 'student')->count();
         $totalCourses = (int) DB::table('courses')->where('status', 'published')->count();
 
-        // "Active" enrollments: anything except failed.
-        $totalEnrollments = (int) DB::table('enrollments')->where('payment_status', '!=', 'failed')->count();
+        // "Active" enrollments: anything except failed, and except those an administrator withdrew.
+        $totalEnrollments = (int) EnrollmentStatus::exceptWithdrawn(
+            DB::table('enrollments')->where('payment_status', '!=', 'failed')
+        )->count();
 
-        // Revenue is sum of successful payments.
-        $totalRevenue = (float) (DB::table('payments')->where('status', 'successful')->sum('amount') ?? 0);
+        // Revenue is the sum of successful payments, one figure per currency: amounts in different
+        // currencies are never added together.
+        $revenueByCurrency = $this->revenueByCurrency();
+        // Kept for older clients, and only when it is honest: the one currency's total (0 when there
+        // are no payments). With two or more currencies there is no single figure, so it is null.
+        $totalRevenue = match (count($revenueByCurrency)) {
+            0 => 0.0,
+            1 => $revenueByCurrency[0]['total'],
+            default => null,
+        };
 
         $now = Carbon::now();
         $start = $now->copy()->startOfMonth()->subMonths($months - 1);
@@ -44,7 +56,7 @@ class AdminMetricsController extends Controller
             ];
         }
 
-        $rawTrend = DB::table('enrollments')
+        $rawTrend = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->selectRaw($this->monthBucketSelect('enrolled_at'))
             ->where('enrolled_at', '>=', $start->copy()->startOfMonth()->toDateTimeString())
             ->groupByRaw($this->monthBucketGroupBy('enrolled_at'))
@@ -58,7 +70,7 @@ class AdminMetricsController extends Controller
             }
         }
 
-        $topCourses = DB::table('enrollments')
+        $topCourses = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->join('courses', 'courses.id', '=', 'enrollments.course_id')
             ->select('courses.id', 'courses.title', DB::raw('COUNT(enrollments.id) as enrollment_count'))
             ->groupBy('courses.id', 'courses.title')
@@ -72,7 +84,7 @@ class AdminMetricsController extends Controller
             ])
             ->values();
 
-        $recentEnrollments = DB::table('enrollments')
+        $recentEnrollments = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->join('users', 'users.id', '=', 'enrollments.student_id')
             ->join('courses', 'courses.id', '=', 'enrollments.course_id')
             ->select([
@@ -106,11 +118,53 @@ class AdminMetricsController extends Controller
                 'total_courses' => $totalCourses,
                 'total_enrollments' => $totalEnrollments,
                 'total_revenue' => $totalRevenue,
+                'total_revenue_currency' => count($revenueByCurrency) === 1 ? $revenueByCurrency[0]['currency'] : null,
+                'revenue_by_currency' => $revenueByCurrency,
             ],
             'trend' => array_values($trend),
             'top_courses' => $topCourses,
             'recent_enrollments' => $recentEnrollments,
         ]);
+    }
+
+    /**
+     * Successful payments, all time, one entry per currency, largest first.
+     *
+     * A payment recorded without a currency is counted in its course's, else the platform's.
+     * Anything still unknown is reported under `currency: null` rather than guessed.
+     *
+     * @return list<array{currency: ?string, total_minor: int, total: float, payments: int}>
+     */
+    private function revenueByCurrency(): array
+    {
+        $groups = DB::table('payments')
+            ->leftJoin('courses', 'courses.id', '=', 'payments.course_id')
+            ->where('payments.status', 'successful')
+            ->groupBy('payments.currency', 'courses.currency')
+            ->selectRaw('payments.currency as payment_currency, courses.currency as course_currency, SUM(payments.amount) as total, COUNT(*) as n')
+            ->get();
+
+        $byCurrency = [];
+        foreach ($groups as $group) {
+            $currency = Currency::normalize((string) $group->payment_currency)
+                ?? Currency::normalize((string) $group->course_currency)
+                ?? (Currency::forCourse(null) ?: null);
+            $key = $currency ?? '';
+
+            $byCurrency[$key] ??= ['currency' => $currency, 'total_minor' => 0, 'payments' => 0];
+            $byCurrency[$key]['total_minor'] += (int) round(((float) $group->total) * 100);
+            $byCurrency[$key]['payments'] += (int) $group->n;
+        }
+
+        $rows = array_values($byCurrency);
+        usort($rows, fn (array $a, array $b) => [$b['total_minor'], (string) $a['currency']] <=> [$a['total_minor'], (string) $b['currency']]);
+
+        return array_map(fn (array $row) => [
+            'currency' => $row['currency'],
+            'total_minor' => $row['total_minor'],
+            'total' => (float) ($row['total_minor'] / 100),
+            'payments' => $row['payments'],
+        ], $rows);
     }
 
     private function monthBucketGroupBy(string $column): string

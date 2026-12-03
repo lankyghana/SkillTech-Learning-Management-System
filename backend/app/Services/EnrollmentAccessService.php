@@ -62,6 +62,16 @@ final class EnrollmentAccessService
             return EnrollmentAccessDecision::allow();
         }
 
+        // A withdrawn enrolment is kept as history but gives no access. Payments made after the
+        // withdrawal never change this.
+        if ($enrollment->isWithdrawn()) {
+            return EnrollmentAccessDecision::deny(403, [
+                'message' => 'Your enrolment in this course has ended. Please contact an administrator.',
+                'code' => 'ENROLLMENT_WITHDRAWN',
+                'course_id' => (string) $course->id,
+            ]);
+        }
+
         if (! Gate::forUser($user)->allows('access', $enrollment)) {
             return EnrollmentAccessDecision::deny(403, [
                 'code' => 'FORBIDDEN',

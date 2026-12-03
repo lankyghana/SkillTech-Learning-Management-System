@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Support\AuditTrail;
 use App\Support\Payments\GatewaySettings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -72,16 +74,36 @@ class PaymentGatewayController extends Controller
 
         // A field left out or left empty keeps its saved value.
         $changes = [GatewaySettings::KEY_ACTIVE_GATEWAY => $validated['active_gateway']];
+        $replaced = [];
         foreach (self::CREDENTIALS as $field => $setting) {
             if (filled($validated[$field] ?? null)) {
                 $changes[$setting] = $validated[$field];
+                $replaced[] = $field;
             }
         }
 
         $this->checkPaystackKeys($changes);
 
+        $previousGateway = GatewaySettings::activeGateway();
+
         try {
-            Setting::setValues($changes);
+            DB::transaction(function () use ($request, $changes, $replaced, $previousGateway) {
+                Setting::write($changes);
+
+                // Field names only. A value from this form can be a secret, so none is ever recorded.
+                AuditTrail::log(
+                    'settings.payment_gateway_updated',
+                    $request->user(),
+                    'settings',
+                    'payment_gateway',
+                    before: ['active_gateway' => $previousGateway],
+                    after: ['active_gateway' => $changes[GatewaySettings::KEY_ACTIVE_GATEWAY]],
+                    context: ['fields_replaced' => $replaced],
+                );
+            });
+
+            // After the commit, so that no request can cache the old values again in between.
+            Setting::flush();
         } catch (Throwable $e) {
             // A database error message repeats the values being written, so only its type is logged.
             Log::error('Payment gateway settings could not be saved.', ['exception' => $e::class]);

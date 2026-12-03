@@ -1,0 +1,93 @@
+// Calls to the admin API for enrolments, payments and installment plans.
+// Each function sends only what the contract allows. Totals, balances, statuses and currencies are
+// never sent: the server works them out (contracts section 0).
+import apiClient from '@/services/apiClient'
+import type {
+  Enrollment,
+  EnrollmentDetail,
+  EnrollmentStatus,
+  Installment,
+  InstallmentPlan,
+  OutstandingTotals,
+  OverdueInstallmentsPage,
+  Paginated,
+  PaymentDetail,
+  PaymentsPage,
+  PaymentReview,
+  PlanItem,
+  PlanStatus,
+  ReconciliationReport,
+  ReviewDecision,
+} from '@/types/adminApi'
+
+/** Query values that are empty are left out, so "any" filters are not sent as empty strings. */
+export type Query = Record<string, string | number | undefined | null>
+
+const clean = (params: Query): Record<string, string | number> =>
+  Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '')) as Record<string, string | number>
+
+// ---- Enrolments ----------------------------------------------------------------------------
+
+export const listEnrollments = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<Enrollment>>('/api/enrollments', { params: clean(params), signal })).data
+
+export const getEnrollment = async (id: string, signal?: AbortSignal) =>
+  (await apiClient.get<{ data: EnrollmentDetail }>(`/api/enrollments/${id}`, { signal })).data.data
+
+export const createEnrollment = async (body: { student_id: number; course_id: string; payment_deadline?: string; reason: string }) =>
+  (await apiClient.post<{ data: Enrollment }>('/api/enrollments', body)).data.data
+
+export const changeEnrollmentStatus = async (id: string, status: Exclude<EnrollmentStatus, 'pending'>, reason: string) =>
+  (await apiClient.put<{ data: Enrollment }>(`/api/enrollments/${id}`, { status, reason })).data.data
+
+export const issueInstallments = async (enrollmentId: string, planId: string, reason: string) =>
+  (await apiClient.post<{ data: Installment[] }>(`/api/enrollments/${enrollmentId}/installments`, { plan_id: planId, reason })).data.data
+
+// ---- Payments ------------------------------------------------------------------------------
+
+export const listPayments = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<PaymentsPage>('/api/admin/payments', { params: clean(params), signal })).data
+
+export const getPayment = async (id: string, signal?: AbortSignal) =>
+  (await apiClient.get<{ data: PaymentDetail }>(`/api/admin/payments/${id}`, { signal })).data.data
+
+export const getOutstanding = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<{ data: OutstandingTotals[] }>('/api/admin/payments/outstanding', { params: clean(params), signal })).data.data
+
+export const listOverdueInstallments = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<OverdueInstallmentsPage>('/api/admin/payments/overdue-installments', { params: clean(params), signal })).data
+
+export const getReconciliation = async (staleHours: number, signal?: AbortSignal) =>
+  (await apiClient.get<{ data: ReconciliationReport }>('/api/admin/payments/reconciliation', { params: { stale_hours: staleHours }, signal })).data.data
+
+export const reviewPayment = async (id: string, decision: ReviewDecision, note: string) =>
+  (await apiClient.post<{ data: PaymentReview }>(`/api/admin/payments/${id}/review`, { decision, ...(note.trim() ? { note: note.trim() } : {}) })).data.data
+
+export type ReverifyOutcome = 'successful' | 'pending' | 'failed' | 'amount_mismatch' | 'currency_mismatch'
+
+export const reverifyPayment = async (id: string, reason: string) =>
+  (await apiClient.post<{ outcome: ReverifyOutcome; message: string }>(`/api/admin/payments/${id}/reverify`, { reason })).data
+
+// ---- Installment plans ---------------------------------------------------------------------
+
+export const listPlans = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<InstallmentPlan>>('/api/admin/installment-plans', { params: clean(params), signal })).data
+
+export const getPlan = async (id: string, signal?: AbortSignal) =>
+  (await apiClient.get<{ data: InstallmentPlan }>(`/api/admin/installment-plans/${id}`, { signal })).data.data
+
+export interface PlanInput {
+  name: string
+  /** Left out, the platform default is used (new plans only). */
+  grace_days?: number
+  items: Pick<PlanItem, 'amount_minor' | 'due_on'>[]
+}
+
+export const createPlan = async (body: PlanInput & { course_id: string }) =>
+  (await apiClient.post<{ data: InstallmentPlan }>('/api/admin/installment-plans', body)).data.data
+
+export const updatePlan = async (id: string, body: PlanInput) =>
+  (await apiClient.put<{ data: InstallmentPlan }>(`/api/admin/installment-plans/${id}`, body)).data.data
+
+export const setPlanState = async (id: string, to: Extract<PlanStatus, 'active' | 'retired'>) =>
+  (await apiClient.post<{ data: InstallmentPlan }>(`/api/admin/installment-plans/${id}/${to === 'active' ? 'activate' : 'deactivate'}`)).data.data

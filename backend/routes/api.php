@@ -2,6 +2,14 @@
 
 use App\Http\Controllers\Api\AdminActivationController;
 use App\Http\Controllers\Api\AdminMetricsController;
+use App\Http\Controllers\Api\Admin\EnrollmentInstallmentController;
+use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
+use App\Http\Controllers\Api\Admin\InstallmentPlanController;
+use App\Http\Controllers\Api\Admin\AnnouncementController;
+use App\Http\Controllers\Api\Admin\AuditLogController;
+use App\Http\Controllers\Api\Admin\NoticeController;
+use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\Admin\PaymentManagementController;
 use App\Http\Controllers\Api\AssignmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BalanceController;
@@ -178,11 +186,51 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/courses/{id}', [CourseController::class, 'adminShow']);
         Route::post('/admin/courses/{id}/curriculum', [CurriculumController::class, 'upsert']);
 
-        // Enrollment routes (admin oversight)
-        Route::apiResource('enrollments', EnrollmentController::class);
+        // Enrollment management (admin oversight): list, detail, enrol, status change, guarded delete.
+        Route::apiResource('enrollments', EnrollmentManagementController::class);
+        Route::get('/enrollments/{enrollment}/installments', [EnrollmentInstallmentController::class, 'show']);
+        Route::post('/enrollments/{enrollment}/installments', [EnrollmentInstallmentController::class, 'store']);
+
+        // Installment plans
+        Route::get('/admin/installment-plans', [InstallmentPlanController::class, 'index']);
+        Route::post('/admin/installment-plans', [InstallmentPlanController::class, 'store']);
+        Route::get('/admin/installment-plans/{id}', [InstallmentPlanController::class, 'show'])->whereUuid('id');
+        Route::put('/admin/installment-plans/{id}', [InstallmentPlanController::class, 'update'])->whereUuid('id');
+        Route::post('/admin/installment-plans/{id}/activate', [InstallmentPlanController::class, 'activate'])->whereUuid('id');
+        Route::post('/admin/installment-plans/{id}/deactivate', [InstallmentPlanController::class, 'deactivate'])->whereUuid('id');
+
+        // Notices (to students) and announcements (broadcasts): lifecycle managed by administrators
+        Route::get('/admin/notices', [NoticeController::class, 'index']);
+        Route::post('/admin/notices', [NoticeController::class, 'store']);
+        Route::get('/admin/notices/{id}', [NoticeController::class, 'show'])->whereUuid('id');
+        Route::put('/admin/notices/{id}', [NoticeController::class, 'update'])->whereUuid('id');
+        Route::post('/admin/notices/{id}/publish', [NoticeController::class, 'publish'])->whereUuid('id');
+        Route::post('/admin/notices/{id}/unpublish', [NoticeController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/admin/notices/{id}/archive', [NoticeController::class, 'archive'])->whereUuid('id');
+        Route::delete('/admin/notices/{id}', [NoticeController::class, 'destroy'])->whereUuid('id');
+        Route::get('/admin/announcements', [AnnouncementController::class, 'index']);
+        Route::post('/admin/announcements', [AnnouncementController::class, 'store']);
+        Route::get('/admin/announcements/{id}', [AnnouncementController::class, 'show'])->whereUuid('id');
+        Route::put('/admin/announcements/{id}', [AnnouncementController::class, 'update'])->whereUuid('id');
+        Route::post('/admin/announcements/{id}/publish', [AnnouncementController::class, 'publish'])->whereUuid('id');
+        Route::post('/admin/announcements/{id}/unpublish', [AnnouncementController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/admin/announcements/{id}/archive', [AnnouncementController::class, 'archive'])->whereUuid('id');
+
+        // Audit trail: read only. There is deliberately no route that writes, changes or removes an entry.
+        Route::get('/admin/audit-logs', [AuditLogController::class, 'index']);
+        Route::get('/admin/audit-logs/events', [AuditLogController::class, 'events']);
+        Route::get('/admin/audit-logs/{id}', [AuditLogController::class, 'show']);
 
         // Payments (admin management)
         Route::get('/payments', [PaymentController::class, 'index']);
+        Route::get('/admin/payments', [PaymentManagementController::class, 'index']);
+        Route::get('/admin/payments/outstanding', [PaymentManagementController::class, 'outstanding']);
+        Route::get('/admin/payments/overdue-installments', [PaymentManagementController::class, 'overdueInstallments']);
+        Route::get('/admin/payments/reconciliation', [PaymentManagementController::class, 'reconciliation']);
+        Route::get('/admin/payments/{id}', [PaymentManagementController::class, 'show'])->whereUuid('id');
+        Route::post('/admin/payments/{id}/review', [PaymentManagementController::class, 'review'])->whereUuid('id');
+        Route::post('/admin/payments/{id}/reverify', [PaymentManagementController::class, 'reverify'])->whereUuid('id')->middleware('throttle:payments');
+        Route::get('/users/{id}/payments', [PaymentManagementController::class, 'forStudent']);
 
         // Admin dashboard metrics
         Route::get('/admin/metrics', [AdminMetricsController::class, 'index']);
@@ -190,6 +238,10 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         // Payment gateway configuration
         Route::get('/payment-gateway', [PaymentGatewayController::class, 'show']);
         Route::put('/payment-gateway', [PaymentGatewayController::class, 'update']);
+
+        // Editable platform settings (allow-listed, no credentials)
+        Route::get('/admin/settings', [SettingsController::class, 'show']);
+        Route::put('/admin/settings', [SettingsController::class, 'update']);
 
         // Platform settings
         Route::put('/platform-settings/currency', [PlatformSettingsController::class, 'updateCurrency']);

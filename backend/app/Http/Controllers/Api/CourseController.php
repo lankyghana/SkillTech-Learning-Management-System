@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Support\AuditTrail;
 use App\Support\Currency;
 use App\Support\UploadRules;
 use Illuminate\Http\Request;
@@ -141,19 +142,26 @@ class CourseController extends Controller
 
         $thumbnailPath = $this->storeThumbnail($request) ?? $validated['thumbnail_path'] ?? null;
 
-        $course = Course::create([
-            'id' => Str::uuid(),
-            'instructor_id' => $request->user()->id,
-            ...$validated,
-            'currency' => $currency,
-            'price_minor' => $priceMinor,
-            'price' => (array_key_exists('price', $validated) && $validated['price'] !== null)
-                ? $validated['price']
-                : ($priceMinor !== null ? ((float) $priceMinor) / 100 : 0),
-            'published' => $published,
-            'status' => $status,
-            'thumbnail_path' => $thumbnailPath,
-        ]);
+        // Created and recorded together: a course is never kept without its audit record.
+        $course = DB::transaction(function () use ($request, $validated, $currency, $priceMinor, $published, $status, $thumbnailPath) {
+            $course = Course::create([
+                'id' => Str::uuid(),
+                'instructor_id' => $request->user()->id,
+                ...$validated,
+                'currency' => $currency,
+                'price_minor' => $priceMinor,
+                'price' => (array_key_exists('price', $validated) && $validated['price'] !== null)
+                    ? $validated['price']
+                    : ($priceMinor !== null ? ((float) $priceMinor) / 100 : 0),
+                'published' => $published,
+                'status' => $status,
+                'thumbnail_path' => $thumbnailPath,
+            ]);
+
+            AuditTrail::log('course.created', $request->user(), 'course', $course->id, after: $this->courseSnapshot($course));
+
+            return $course;
+        });
 
         return response()->json($course->load('instructor'), 201);
     }
@@ -275,16 +283,68 @@ class CourseController extends Controller
             $validated['price_minor'] = (int) round(((float) $validated['price']) * 100);
         }
 
-        $course->update($validated);
+        DB::transaction(function () use ($course, $validated, $request) {
+            // Row lock first, so the check below and the change cannot be separated by another change to this course.
+            $course = Course::query()->lockForUpdate()->findOrFail($course->id);
+            $this->assertCurrencyMayChange($course, $validated);
+
+            $before = $this->courseSnapshot($course);
+            $course->update($validated);
+            $after = $this->courseSnapshot($course);
+
+            $changed = array_keys(array_diff_assoc(array_map('json_encode', $after), array_map('json_encode', $before)));
+            // Long text is recorded as "changed", never copied into the log.
+            $textChanged = array_values(array_filter(['description', 'short_description'], fn (string $field) => $course->wasChanged($field)));
+
+            if ($changed !== [] || $textChanged !== []) {
+                AuditTrail::log(
+                    'course.updated',
+                    $request->user(),
+                    'course',
+                    $course->id,
+                    before: array_intersect_key($before, array_flip($changed)),
+                    after: array_intersect_key($after, array_flip($changed)),
+                    context: ['fields' => array_merge($changed, $textChanged)],
+                );
+            }
+        });
 
         return response()->json($course->fresh('instructor'));
+    }
+
+    /**
+     * A course's currency is fixed once anyone has paid or enrolled. What an enrolment has paid is
+     * counted in the course's currency only (see PaidAmount), so changing it would make every
+     * earlier payment stop counting. Setting the currency it already has is not a change.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assertCurrencyMayChange(Course $course, array $validated): void
+    {
+        if (! array_key_exists('currency', $validated) || $validated['currency'] === Currency::forCourse($course->currency)) {
+            return;
+        }
+
+        $records = [
+            'enrollments' => DB::table('enrollments')->where('course_id', $course->id)->count(),
+            'payments' => DB::table('payments')->where('course_id', $course->id)->count(),
+        ];
+
+        if (array_sum($records) > 0) {
+            throw new \App\Support\Admin\Refused(
+                409,
+                'COURSE_CURRENCY_LOCKED',
+                'This course already has enrolments or payments, so its currency cannot be changed. Create a new course in the other currency instead.',
+                ['currency' => Currency::forCourse($course->currency), 'records' => $records],
+            );
+        }
     }
 
     public function destroy(Request $request, string $id)
     {
         \Illuminate\Support\Facades\Gate::authorize('delete', Course::findOrFail($id));
 
-        return DB::transaction(function () use ($id) {
+        return DB::transaction(function () use ($id, $request) {
             $course = Course::query()->lockForUpdate()->findOrFail($id);
 
             // Deleting a course cascades to these tables, so any such record blocks it.
@@ -294,6 +354,13 @@ class CourseController extends Controller
                 'enrollments' => DB::table('enrollments')->where('course_id', $course->id)->count(),
                 'payments' => DB::table('payments')->where('course_id', $course->id)->count(),
                 'certificates' => DB::table('certificates')->where('course_id', $course->id)->count(),
+                // Tables added by the Phase 3 migrations. Their foreign keys refuse the delete, so a
+                // row is reported here instead of surfacing as a database error. Skipped until the
+                // tables exist, so deleting a course works on either side of those migrations.
+                'installment_plans' => \Illuminate\Support\Facades\Schema::hasTable('installment_plans')
+                    ? DB::table('installment_plans')->where('course_id', $course->id)->count() : 0,
+                'notices' => \Illuminate\Support\Facades\Schema::hasTable('notices')
+                    ? DB::table('notices')->where('course_id', $course->id)->count() : 0,
                 'submissions' => DB::table('submissions')
                     ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')
                     ->where('assignments.course_id', $course->id)
@@ -308,10 +375,24 @@ class CourseController extends Controller
                 ], 409);
             }
 
+            AuditTrail::log('course.deleted', $request->user(), 'course', $course->id, before: $this->courseSnapshot($course));
             $course->delete();
 
             return response()->json(['message' => 'Course deleted successfully']);
         });
+    }
+
+    /**
+     * The fields of a course worth recording in the audit log. Dates are text so that two snapshots
+     * can be compared and stored; descriptions are left out on purpose.
+     *
+     * @return array<string, mixed>
+     */
+    private function courseSnapshot(Course $course): array
+    {
+        $fields = $course->only(['title', 'price', 'price_minor', 'currency', 'status', 'published', 'duration_weeks', 'start_date', 'end_date', 'instructor_id']);
+
+        return array_map(fn ($value) => $value instanceof \DateTimeInterface ? $value->format(DATE_ATOM) : $value, $fields);
     }
 
     /**

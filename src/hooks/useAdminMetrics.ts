@@ -1,71 +1,68 @@
-// Admin dashboard figures from the Laravel API: GET /api/admin/metrics?months=N
-// (AdminMetricsController@index). The response is { metrics, trend, top_courses, recent_enrollments },
-// matching the types below. Used by src/pages/admin/Dashboard.tsx.
-import { useState, useEffect } from 'react'
+// Admin dashboard figures from the Laravel API: GET /api/admin/metrics (AdminMetricsController@index).
+// Used by src/pages/admin/Dashboard.tsx.
+//
+// Only the figures the dashboard may show are read. `total_revenue` is deliberately ignored: it
+// covers all time and adds different currencies together.
+import { useCallback, useEffect, useState } from 'react'
 import apiClient from '@/services/apiClient'
+import { apiErrorMessage } from '@/lib/apiError'
 
-interface Metrics {
-  total_students: number;
-  total_courses: number;
-  total_enrollments: number;
-  total_revenue: number;
-  upcoming_sessions?: number;
+export interface AdminTotals {
+  /** Every student account, whatever its status. Null when the API did not send a usable count. */
+  students: number | null
+  /** Every enrolment except failed ones, so part-paid enrolments are included. */
+  enrollments: number | null
 }
 
-interface TrendPoint {
-  year: number;
-  month_index: number;
-  month: string;
-  enrollments: number;
-}
+export type AdminMetricsState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; totals: AdminTotals; loadedAt: Date }
 
-interface TopCourse {
-  id: string;
-  title: string;
-  enrollment_count: number;
-}
+const FAILED_MESSAGE = "We couldn't load the dashboard figures. Check your connection and try again."
 
-interface RecentEnrollment {
-  id: string;
-  student_id: string;
-  student_name: string;
-  student_email: string;
-  course_id: string;
-  course_title: string;
-  payment_status: string;
-  enrolled_at: string;
-}
+const toCount = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null
 
-export const useAdminMetrics = (months = 6) => {
-  const [metrics, setMetrics] = useState<Metrics | null>(null)
-  const [trend, setTrend] = useState<TrendPoint[]>([])
-  const [topCourses, setTopCourses] = useState<TopCourse[]>([])
-  const [recentEnrollments, setRecentEnrollments] = useState<RecentEnrollment[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+export const useAdminMetrics = () => {
+  const [state, setState] = useState<AdminMetricsState>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => setAttempt((current) => current + 1), [])
 
   useEffect(() => {
-    const fetchMetrics = async () => {
-      setLoading(true)
+    let cancelled = false
+    setState({ status: 'loading' })
+
+    const load = async () => {
       try {
-        const response = await apiClient.get('/api/admin/metrics', {
-          params: { months }
+        const { data } = await apiClient.get('/api/admin/metrics')
+        if (cancelled) return
+
+        const metrics = (data as { metrics?: Record<string, unknown> } | null)?.metrics
+        if (!metrics || typeof metrics !== 'object') {
+          setState({ status: 'error', message: 'The server sent an unexpected response.' })
+          return
+        }
+
+        setState({
+          status: 'ready',
+          totals: {
+            students: toCount(metrics.total_students),
+            enrollments: toCount(metrics.total_enrollments),
+          },
+          loadedAt: new Date(),
         })
-        const { data } = response
-        setMetrics(data.metrics)
-        setTrend(data.trend)
-        setTopCourses(data.top_courses)
-        setRecentEnrollments(data.recent_enrollments)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to fetch admin metrics')
-      } finally {
-        setLoading(false)
+      } catch (error) {
+        if (!cancelled) setState({ status: 'error', message: apiErrorMessage(error, FAILED_MESSAGE) })
       }
     }
 
-    fetchMetrics()
-  }, [months])
+    load()
 
-  return { metrics, trend, topCourses, recentEnrollments, loading, error }
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
+
+  return { state, retry }
 }
-

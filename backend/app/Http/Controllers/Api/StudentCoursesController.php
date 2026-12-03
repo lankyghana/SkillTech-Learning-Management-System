@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Support\CourseAccess;
+use App\Support\EnrollmentStatus;
 use App\Support\LessonFiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ class StudentCoursesController extends Controller
     {
         $user = $request->user();
 
-        $rows = DB::table('enrollments')
+        $rows = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->join('courses', 'courses.id', '=', 'enrollments.course_id')
             ->where('enrollments.student_id', $user->id)
             ->orderByDesc('enrollments.enrolled_at')
@@ -45,7 +46,7 @@ class StudentCoursesController extends Controller
     {
         $user = $request->user();
 
-        $enrollment = DB::table('enrollments')
+        $enrollment = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
             ->where('student_id', $user->id)
             ->where('course_id', $courseId)
             ->first();

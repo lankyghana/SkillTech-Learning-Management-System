@@ -69,6 +69,24 @@ class Currency
     }
 
     /**
+     * The currency a course is priced in: its own, else the platform's. Empty when neither is known,
+     * so that a read-only listing does not fail because settings are incomplete.
+     */
+    public static function forCourse(?string $courseCurrency): string
+    {
+        $own = self::normalize($courseCurrency);
+        if ($own !== null) {
+            return $own;
+        }
+
+        try {
+            return self::platform();
+        } catch (\RuntimeException) {
+            return '';
+        }
+    }
+
+    /**
      * Returns supported currencies from env (if provided).
      * Empty array means "no explicit allow-list".
      */

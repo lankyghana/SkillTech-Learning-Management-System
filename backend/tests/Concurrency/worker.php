@@ -158,7 +158,7 @@ $actions = [
         $admin = $make('admin');
         $course = Course::create([
             'title' => 'Concurrency course ' . Str::random(8), 'description' => 'd', 'instructor_id' => $make('instructor')->id,
-            'price' => $args['price'] ?? 100, 'currency' => 'GHS', 'duration_weeks' => 4,
+            'price' => $args['price'] ?? 100, 'currency' => array_key_exists('course_currency', $args) ? $args['course_currency'] : 'GHS', 'duration_weeks' => 4,
             'start_date' => now()->addWeek(), 'status' => 'published', 'published' => true,
         ]);
 
@@ -230,6 +230,29 @@ $actions = [
 
     'deactivate' => fn (array $args) => $send('POST', "/api/users/{$args['student_id']}/deactivate", [],
         ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    // Platform currency: an administrator changes it, enrols a student, and the state is read back.
+    'change_currency' => fn (array $args) => $send('PUT', '/api/platform-settings/currency', ['currency' => $args['currency']],
+        ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    'enrol' => fn (array $args) => $send('POST', '/api/enrollments', [
+        'student_id' => $args['student_id'], 'course_id' => $args['course_id'], 'reason' => 'concurrency test',
+    ], ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    'remove_currency_row' => function () {
+        DB::table('settings')->where('key', 'platform_currency')->delete();
+        cache()->flush();
+
+        return [];
+    },
+
+    'inspect_currency' => fn () => [
+        'rows' => DB::table('settings')->where('key', 'platform_currency')->pluck('value')->all(),
+        'payments' => DB::table('payments')->orderBy('created_at')->get(['currency', 'status', 'course_id'])->map(fn ($row) => (array) $row)->all(),
+        'enrollments' => DB::table('enrollments')->count(),
+        'audits' => DB::table('security_audit_logs')->where('event', 'settings.updated')->count(),
+        'deadlocks' => $deadlocks(),
+    ],
 
     'login' => fn (array $args) => $send('POST', '/api/login', [
         'email' => $args['email'], 'password' => $args['password'], 'login_as' => 'student',

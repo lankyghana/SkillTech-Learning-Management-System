@@ -131,7 +131,14 @@ class AdminAuditLogTest extends TestCase
         $this->withBearer($this->admin)->postJson("{$url}/reactivate")->assertOk();
         $this->withBearer($this->admin)->deleteJson($url)->assertOk();
 
-        $this->assertDatabaseCount('security_audit_logs', 0);
+        // Phase 3 records these changes as `user.*` events (see AuditLogReaderTest), in the order they
+        // happened and nothing else. What this test protects is that they are never mistaken for
+        // events about administrator accounts, and that no other change is recorded for them.
+        $this->assertSame(0, SecurityAuditLog::where('event', 'like', 'admin.%')->count());
+        $this->assertSame(
+            ['user.updated', 'user.deactivated', 'user.reactivated', 'user.deleted'],
+            SecurityAuditLog::query()->orderBy('id')->pluck('event')->all(),
+        );
     }
 
     public function test_invitations_that_are_withdrawn_refused_or_undelivered_are_recorded(): void
@@ -293,8 +300,14 @@ class AdminAuditLogTest extends TestCase
         }
 
         $this->entry('test.event');
-        $routes = collect(Route::getRoutes())->map(fn ($route) => $route->uri())->filter(fn (string $uri) => str_contains($uri, 'audit'));
-        $this->assertCount(0, $routes, 'No route may reach the audit history.');
+        // Phase 3 added read-only audit endpoints (see AuditLogReaderTest). What this protects is that no route
+        // can change or remove the history, so every route that reaches it may only read.
+        $tampering = collect(Route::getRoutes())
+            ->filter(fn ($route) => str_contains($route->uri(), 'audit'))
+            ->flatMap(fn ($route) => collect($route->methods())
+                ->reject(fn (string $method) => in_array($method, ['GET', 'HEAD'], true))
+                ->map(fn (string $method) => "{$method} /{$route->uri()}"));
+        $this->assertCount(0, $tampering, 'No route may change or remove the audit history: ' . $tampering->implode(', '));
     }
 
     public function test_an_administrator_change_is_not_kept_without_its_record(): void

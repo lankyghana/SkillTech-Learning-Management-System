@@ -1,78 +1,90 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import clsx from 'clsx'
-import {
-  LayoutDashboard,
-  BookOpen,
-  Users,
-  CreditCard,
-  Settings,
-  Calendar,
-  Award,
-  ShieldCheck,
-  UserCog,
-} from 'lucide-react'
-import { Button } from '@/components/ui/Button'
+import { LogOut } from 'lucide-react'
+import logo from '@/assets/skilltech-cohort-logo.png'
+import { adminNavigation, type AdminNavItem } from '@/components/layouts/adminNavigation'
 
-const navItems = [
-  { path: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/admin/courses', label: 'Courses', icon: BookOpen },
-  { path: '/admin/students', label: 'Students', icon: Users },
-  { path: '/admin/users', label: 'User Management', icon: UserCog },
-  { path: '/admin/payments', label: 'Payments', icon: CreditCard },
-  { path: '/admin/payment-gateway', label: 'Payment Gateway', icon: Settings },
-  { path: '/admin/schedule', label: 'Schedule', icon: Calendar },
-  { path: '/admin/certificates', label: 'Certificates', icon: Award },
-]
+interface AdminSidebarProps {
+  onSignOut: () => void
+  /** Called when a link is followed, so the mobile drawer can close. */
+  onNavigate?: () => void
+}
 
-export const AdminSidebar = () => {
-  const location = useLocation()
+const itemStyles = 'relative flex h-11 w-full items-center gap-4 pl-7 pr-3 text-[15px]'
+
+const interactiveStyles =
+  'transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary'
+
+const SidebarItem = ({ item, onNavigate }: { item: AdminNavItem; onNavigate?: () => void }) => {
+  const Icon = item.icon
+
+  if (!item.path) {
+    return (
+      <span className={clsx(itemStyles, 'cursor-default text-slate-400')} aria-disabled="true" title="Not available yet">
+        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        <span className="-ml-2.5 text-[10px] font-semibold" aria-hidden="true">
+          Soon
+        </span>
+        <span className="sr-only">(not available yet)</span>
+      </span>
+    )
+  }
 
   return (
-    <aside className="w-full lg:w-72 shrink-0">
-      <div className="sticky top-32 space-y-6">
-        <nav className="rounded-3xl border border-white/60 bg-white/90 p-3 shadow-xl shadow-slate-200/60 backdrop-blur">
-          <ul className="space-y-1">
-            {navItems.map((item) => {
-              const Icon = item.icon
-              const isActive = location.pathname === item.path
-
-              return (
-                <li key={item.path}>
-                  <Link
-                    to={item.path}
-                    className={clsx(
-                      'group flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium transition-all',
-                      isActive
-                        ? 'bg-primary text-white shadow-lg shadow-primary/30'
-                        : 'text-text/70 hover:bg-primary/10 hover:text-primary'
-                    )}
-                  >
-                    <Icon className={clsx('h-5 w-5', isActive ? 'text-white' : 'text-primary')} />
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-
-        <div className="rounded-3xl bg-gradient-to-br from-primary to-primary-dark p-5 text-white shadow-2xl">
-          <div className="flex items-start gap-3">
-            <div className="rounded-2xl bg-white/20 p-2">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold">Need a status report?</p>
-              <p className="text-xs text-white/80">Export payments, enrollments, or certificate logs in one click.</p>
-            </div>
-          </div>
-          <Button variant="ghost" size="sm" className="mt-4 w-full bg-white/20 text-white hover:bg-white/30">
-            Generate report
-          </Button>
-        </div>
-      </div>
-    </aside>
+    <NavLink
+      to={item.path}
+      end={item.end}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        clsx(itemStyles, interactiveStyles, isActive ? 'font-bold text-text' : 'text-text-soft')
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && <span className="absolute left-0 top-1.5 h-8 w-1 rounded-r-full bg-primary" aria-hidden="true" />}
+          <Icon className={clsx('h-[18px] w-[18px] shrink-0', isActive && 'text-primary')} aria-hidden="true" />
+          <span className="truncate">{item.label}</span>
+        </>
+      )}
+    </NavLink>
   )
 }
 
+export const AdminSidebar = ({ onSignOut, onNavigate }: AdminSidebarProps) => (
+  <div className="flex min-h-full flex-col rounded-[24px] bg-admin-panel pb-4 pt-6 font-admin">
+    <Link
+      to="/admin"
+      onClick={onNavigate}
+      className="mx-4 block w-fit rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      {/* The logo is a JPEG-style image on white; multiply lets the panel colour show through. */}
+      <img src={logo} alt="Skilltech Cohort" width={572} height={163} className="h-auto w-[176px] mix-blend-multiply" />
+    </Link>
 
+    <nav aria-label="Admin navigation" className="mt-4">
+      {adminNavigation.map((group) => (
+        <div key={group.title} className="mt-4">
+          <p
+            id={`admin-nav-${group.title.toLowerCase()}`}
+            className="px-5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500"
+          >
+            {group.title}
+          </p>
+          <ul aria-labelledby={`admin-nav-${group.title.toLowerCase()}`}>
+            {group.items.map((item) => (
+              <li key={item.label}>
+                <SidebarItem item={item} onNavigate={onNavigate} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+
+    <button type="button" onClick={onSignOut} className={clsx(itemStyles, interactiveStyles, 'text-text-soft')}>
+      <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+      Log out
+    </button>
+  </div>
+)

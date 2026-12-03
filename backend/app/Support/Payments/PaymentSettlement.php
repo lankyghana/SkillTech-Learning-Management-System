@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
 /**
@@ -61,6 +62,10 @@ class PaymentSettlement
                 }
 
                 $locked->status = $outcome === self::SUCCESSFUL ? self::SUCCESSFUL : self::FAILED;
+                // When the provider's confirmation was applied. Only this server-side path writes it.
+                if ($outcome === self::SUCCESSFUL && self::recordsVerifiedAt() && $locked->verified_at === null) {
+                    $locked->verified_at = now();
+                }
                 if ($gateway === 'paystack' && is_array($result['raw'] ?? null)) {
                     $locked->paystack_response = $result['raw'];
                 }
@@ -80,6 +85,14 @@ class PaymentSettlement
 
             return self::SUCCESSFUL;
         }, 3);
+    }
+
+    /** False until the verified_at migration has run, so settlement works on either side of it. */
+    public static function recordsVerifiedAt(): bool
+    {
+        static $supported = null;
+
+        return $supported ??= Schema::hasColumn('payments', 'verified_at');
     }
 
     private static function outcome(Payment $payment, array $result): string
