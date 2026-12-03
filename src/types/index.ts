@@ -8,6 +8,8 @@ export interface User {
   bio?: string | null
   avatar_url: string | null
   role: 'student' | 'admin' | 'instructor'
+  /** Account state set by administrators (e.g. 'active', 'pending', 'suspended'). */
+  status?: string
   created_at: string
   updated_at: string
 }

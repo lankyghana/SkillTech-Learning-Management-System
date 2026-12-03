@@ -1,30 +1,98 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
-import { LayoutDashboard, BookOpen, Award, Settings, ClipboardList } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
-import { useEffect, useMemo, useState } from 'react'
 import apiClient from '@/services/apiClient'
+import { PortalIcon, PortalLogo, type PortalIconName } from '@/components/layouts/portal/PortalAssets'
 
-const navGroups = [
-  {
-    label: 'Learning',
-    items: [
-      { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-      { path: '/dashboard/courses', label: 'My Courses', icon: BookOpen },
-    ],
-  },
-  {
-    label: 'Work',
-    items: [
-      { path: '/dashboard/assignments', label: 'Assignments', icon: ClipboardList },
-      { path: '/dashboard/certificates', label: 'Certificates', icon: Award },
-    ],
-  },
-  {
-    label: 'Account',
-    items: [{ path: '/dashboard/profile', label: 'Profile', icon: Settings }],
-  },
-] as const
+// Student portal sidebar, from the Figma "Student / Dashboard" and "Student / Profile" screens.
+// Items whose pages do not exist yet are shown as "Soon" instead of linking to nothing.
+
+type NavItem = {
+  label: string
+  icon: PortalIconName
+  to?: string
+  badge?: 'courses'
+}
+
+const MENU: NavItem[] = [
+  { label: 'Dashboard', icon: 'grid', to: '/dashboard' },
+  { label: 'My courses', icon: 'book', to: '/dashboard/courses', badge: 'courses' },
+  { label: 'Assignments', icon: 'clip', to: '/dashboard/assignments' },
+  { label: 'Quizzes', icon: 'list' },
+  { label: 'Grades', icon: 'chart' },
+  { label: 'Payments', icon: 'wallet' },
+  { label: 'Notices', icon: 'note' },
+  { label: 'Profile', icon: 'user', to: '/dashboard/profile' },
+]
+
+const GENERAL: NavItem[] = [
+  { label: 'Settings', icon: 'settings' },
+  { label: 'Help', icon: 'help', to: '/help-center' },
+]
+
+const isCurrent = (pathname: string, to: string) =>
+  pathname === to || (to !== '/dashboard' && pathname.startsWith(`${to}/`))
+
+const itemClasses = 'relative flex w-full items-center gap-3.5 rounded-xl px-2 py-2.5 text-[15px] font-medium'
+
+const SectionLabel = ({ children }: { children: string }) => (
+  <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">{children}</p>
+)
+
+const CountBadge = ({ value }: { value: number }) => (
+  <span className="rounded-md bg-blue-950 px-1.5 py-0.5 font-portal-mono text-[10px] font-medium text-white">{value}</span>
+)
+
+const SoonBadge = () => (
+  <span className="rounded-md bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">Soon</span>
+)
+
+const NavRow = ({ item, current, count, onNavigate }: { item: NavItem; current: boolean; count?: number; onNavigate?: () => void }) => {
+  if (!item.to) {
+    return (
+      <span className={clsx(itemClasses, 'cursor-not-allowed text-slate-400')} aria-disabled="true" title={`${item.label} is coming soon`}>
+        <PortalIcon name={item.icon} />
+        <span className="flex-1">{item.label}</span>
+        <SoonBadge />
+      </span>
+    )
+  }
+
+  return (
+    <Link
+      to={item.to}
+      onClick={() => onNavigate?.()}
+      aria-current={current ? 'page' : undefined}
+      className={clsx(
+        itemClasses,
+        'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        current ? 'font-semibold text-slate-900' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+      )}
+    >
+      {current ? <span aria-hidden="true" className="absolute -left-5 top-1.5 h-[30px] w-1 rounded-r bg-primary" /> : null}
+      <PortalIcon name={item.icon} className={current ? 'text-primary' : undefined} />
+      <span className="flex-1">{item.label}</span>
+      {count ? <CountBadge value={count} /> : null}
+    </Link>
+  )
+}
+
+const AppPromo = () => (
+  <div className="relative overflow-hidden rounded-[20px] bg-blue-950 px-4 pb-4 pt-[18px] text-white">
+    <img src="/portal/texture-contour.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
+    <div className="relative">
+      <img src="/portal/app-icon.svg" alt="" aria-hidden="true" className="h-9 w-9" />
+      <p className="mt-3 text-xl font-semibold leading-[1.12] tracking-[-0.02em]">
+        Download our
+        <br />
+        mobile app
+      </p>
+      <p className="mt-1.5 text-xs text-white/60">Learn anywhere, even offline.</p>
+      <p className="mt-2.5 w-full rounded-full bg-white/10 py-3 text-center text-sm font-semibold text-white/80">Coming soon</p>
+    </div>
+  </div>
+)
 
 interface Props {
   variant?: 'sidebar' | 'drawer'
@@ -32,42 +100,22 @@ interface Props {
 }
 
 export const DashboardSidebar = ({ variant = 'sidebar', onNavigate }: Props) => {
-  const location = useLocation()
+  const { pathname } = useLocation()
   const navigate = useNavigate()
-
-  const { user, appUser, signOut } = useAuthStore()
-  const [progress, setProgress] = useState(0)
+  const { user, signOut } = useAuthStore()
   const [courseCount, setCourseCount] = useState(0)
-
-  const displayName = useMemo(() => {
-    return appUser?.full_name || user?.email || 'Student'
-  }, [appUser?.full_name, user?.email])
 
   useEffect(() => {
     if (!user) return
-
     let cancelled = false
     apiClient
-      .get('/api/student/dashboard')
+      .get<unknown[]>('/api/student/courses')
       .then(({ data }) => {
-        if (cancelled) return
-        const enrollments = (data?.enrollments || []) as Array<{ progress_percentage?: number }>
-        const count = enrollments.length
-        const avg = count
-          ? Math.round(
-              enrollments.reduce((sum, e) => sum + (Number(e.progress_percentage) || 0), 0) / count
-            )
-          : 0
-
-        setCourseCount(count)
-        setProgress(avg)
+        if (!cancelled) setCourseCount(Array.isArray(data) ? data.length : 0)
       })
       .catch(() => {
-        if (cancelled) return
-        setCourseCount(0)
-        setProgress(0)
+        if (!cancelled) setCourseCount(0)
       })
-
     return () => {
       cancelled = true
     }
@@ -79,86 +127,61 @@ export const DashboardSidebar = ({ variant = 'sidebar', onNavigate }: Props) => 
     navigate('/login')
   }
 
+  const counts = { courses: courseCount }
+
   return (
     <aside
       className={clsx(
-        variant === 'drawer'
-          ? 'w-full'
-          : 'w-full shrink-0 rounded-[32px] border border-white/70 bg-white/90 p-4 shadow-card backdrop-blur lg:w-72 lg:sticky lg:top-28'
+        'flex flex-col gap-7 font-portal',
+        variant === 'sidebar' && 'h-full w-[236px] rounded-[28px] bg-slate-100 px-5 pb-5 pt-7'
       )}
     >
-      {variant === 'drawer' ? null : (
-        <div className="rounded-[28px] border border-white/70 bg-white/80 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">Signed in as</p>
-          <p className="mt-2 truncate text-sm font-semibold text-text">{displayName}</p>
-          <p className="mt-1 text-sm text-text-soft">
-            {courseCount > 0 ? `Enrolled in ${courseCount} course${courseCount === 1 ? '' : 's'}` : 'No cohort yet'}
-          </p>
+      {variant === 'sidebar' ? (
+        <Link to="/dashboard" aria-label="SkillTech Cohort dashboard" className="self-start">
+          <PortalLogo />
+        </Link>
+      ) : null}
 
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-xs text-text-soft">
-              <span>Progress</span>
-              <span className="font-semibold text-text">{progress}%</span>
-            </div>
-            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-primary/10">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
-            </div>
-            {courseCount === 0 ? (
-              <p className="mt-2 text-xs text-text-muted">Progress starts after enrolling.</p>
-            ) : null}
+      <nav aria-label="Student navigation" className="flex flex-col gap-7">
+        <div>
+          <SectionLabel>Menu</SectionLabel>
+          <div className="flex flex-col gap-0.5">
+            {MENU.map((item) => (
+              <NavRow
+                key={item.label}
+                item={item}
+                current={!!item.to && isCurrent(pathname, item.to)}
+                count={item.badge ? counts[item.badge] : undefined}
+                onNavigate={onNavigate}
+              />
+            ))}
           </div>
         </div>
-      )}
 
-      <nav className="mt-5 space-y-5" aria-label="Student navigation">
-        {navGroups.map((group) => (
-          <div key={group.label}>
-            <p className="px-2 text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">{group.label}</p>
-            <div className="mt-2 space-y-2">
-              {group.items.map((item) => {
-                const Icon = item.icon
-                const isActive =
-                  location.pathname === item.path ||
-                  (item.path !== '/dashboard' && location.pathname.startsWith(`${item.path}/`))
-
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={() => onNavigate?.()}
-                    className={clsx(
-                      'flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2',
-                      isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-text-soft hover:bg-primary/5 hover:text-primary'
-                    )}
-                    aria-current={isActive ? 'page' : undefined}
-                  >
-                    <Icon className={clsx('h-5 w-5', isActive ? 'text-primary' : 'text-primary/80')} />
-                    <span className="flex-1">{item.label}</span>
-                    {isActive ? <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" /> : null}
-                  </Link>
-                )
-              })}
-            </div>
+        <div>
+          <SectionLabel>General</SectionLabel>
+          <div className="flex flex-col gap-0.5">
+            {GENERAL.map((item) => (
+              <NavRow key={item.label} item={item} current={!!item.to && isCurrent(pathname, item.to)} onNavigate={onNavigate} />
+            ))}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className={clsx(itemClasses, 'text-left text-slate-600 transition-colors hover:bg-white/70 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary')}
+            >
+              <PortalIcon name="logout" />
+              <span className="flex-1">Log out</span>
+            </button>
           </div>
-        ))}
+        </div>
       </nav>
 
-      {variant === 'drawer' ? (
-        <div className="mt-6 border-t border-slate-200/70 pt-4">
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex min-h-[44px] w-full items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold text-red-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 hover:bg-red-50"
-          >
-            Logout
-            <span className="text-red-400" aria-hidden="true">→</span>
-          </button>
-        </div>
+      {variant === 'sidebar' ? (
+        <>
+          <div className="flex-1" />
+          <AppPromo />
+        </>
       ) : null}
     </aside>
   )
 }
-
-
