@@ -1,273 +1,121 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '@/store/authStore'
-import { Bell, Menu, User } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { useState } from 'react'
+import { useAuthStore } from '@/store/authStore'
+import { PortalAvatar, PortalIcon, PortalLogo } from '@/components/layouts/portal/PortalAssets'
+
+// Student portal top bar, from the Figma "Student / Dashboard" and "Student / Profile" screens.
+// Search and messages are not built yet, so they are shown disabled.
 
 interface Props {
   onMenuClick?: () => void
 }
 
+const roundButton =
+  'relative inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
+
+const popover = 'absolute right-0 top-full z-50 mt-2 rounded-2xl border border-slate-200 bg-white p-3 text-sm shadow-xl'
+
 export const DashboardHeader = ({ onMenuClick }: Props) => {
   const navigate = useNavigate()
   const { user, appUser, signOut } = useAuthStore()
-  const [showDropdown, setShowDropdown] = useState(false)
-  const [showNotifications, setShowNotifications] = useState(false)
+  const [open, setOpen] = useState<'notifications' | 'account' | null>(null)
 
-  const toggleNotifications = () => {
-    setShowDropdown(false)
-    setShowNotifications((v) => !v)
-  }
+  const name = appUser?.full_name || appUser?.name || 'Student'
+  const email = appUser?.email || user?.email || ''
+
+  const toggle = (menu: 'notifications' | 'account') => setOpen((current) => (current === menu ? null : menu))
 
   const handleSignOut = async () => {
+    setOpen(null)
     await signOut()
     navigate('/login')
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-shell-light/80 backdrop-blur">
-      <div className="px-3 py-2 sm:px-6 lg:px-10 lg:pt-6">
-        <div className="glass-panel rounded-none px-3 py-2 sm:px-4 lg:rounded-[28px] lg:px-6 lg:py-4">
-          {/* Mobile header */}
-          <div className="grid grid-cols-3 items-center gap-2 lg:hidden">
-            <div className="flex items-center">
-              {onMenuClick ? (
-                <button
-                  type="button"
-                  onClick={onMenuClick}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/60 bg-white/80 text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  aria-label="Open navigation"
-                >
-                  <Menu className="h-5 w-5" />
-                </button>
-              ) : null}
-            </div>
+    <header className="flex items-center gap-3 rounded-3xl bg-slate-100 px-3 py-3 font-portal sm:px-4">
+      {onMenuClick ? (
+        <button type="button" onClick={onMenuClick} className={`${roundButton} lg:hidden`} aria-label="Open navigation">
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        </button>
+      ) : null}
 
-            <Link to="/dashboard" className="text-center text-sm font-semibold text-text">
-              My Dashboard
+      <Link to="/dashboard" className="hidden sm:block lg:hidden" aria-label="SkillTech Cohort dashboard">
+        <PortalLogo />
+      </Link>
+
+      <div
+        className="hidden w-[340px] items-center gap-2.5 rounded-full bg-white py-2.5 pl-4 pr-2.5 text-slate-600 lg:flex"
+        title="Search is coming soon"
+      >
+        <PortalIcon name="search" size={18} />
+        <input
+          type="search"
+          disabled
+          placeholder="Search lessons"
+          aria-label="Search lessons (coming soon)"
+          className="min-w-0 flex-1 cursor-not-allowed bg-transparent text-sm text-slate-600 placeholder:text-slate-600 focus:outline-none"
+        />
+        <kbd className="rounded-lg bg-slate-100 px-[7px] py-[3px] font-portal-mono text-[11px] font-medium text-slate-600">Ctrl K</kbd>
+      </div>
+
+      <div className="flex-1" />
+
+      <button type="button" disabled className={`${roundButton} hidden cursor-not-allowed sm:inline-flex`} aria-label="Messages (coming soon)" title="Messages are coming soon">
+        <PortalIcon name="mail" />
+      </button>
+
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => toggle('notifications')}
+          className={`${roundButton} hover:bg-slate-50`}
+          aria-label="Notifications"
+          aria-expanded={open === 'notifications'}
+          aria-controls="student-notifications-menu"
+        >
+          <PortalIcon name="bell" />
+        </button>
+        {open === 'notifications' ? (
+          <div id="student-notifications-menu" role="dialog" aria-label="Notifications" className={`${popover} w-72`}>
+            <p className="px-1 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">Notifications</p>
+            <div className="mt-2 rounded-xl bg-slate-50 px-3 py-3">
+              <p className="font-semibold text-slate-900">No notifications yet</p>
+              <p className="mt-1 text-xs text-slate-600">Updates about your cohort will appear here.</p>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => toggle('account')}
+          className="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 text-left transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:pl-2"
+          aria-label="Account menu"
+          aria-expanded={open === 'account'}
+          aria-haspopup="menu"
+        >
+          <PortalAvatar name={name} src={appUser?.avatar_url} />
+          <span className="hidden min-w-0 flex-col sm:flex">
+            <span className="max-w-[180px] truncate text-[15px] font-semibold text-slate-900">{name}</span>
+            <span className="max-w-[180px] truncate text-xs text-slate-600">{email}</span>
+          </span>
+        </button>
+        {open === 'account' ? (
+          <div role="menu" aria-label="Account" className={`${popover} w-56`}>
+            <Link role="menuitem" to="/dashboard/profile" onClick={() => setOpen(null)} className="block rounded-xl px-3 py-2 text-slate-900 hover:bg-slate-50">
+              Profile
             </Link>
-
-            <div className="flex items-center justify-end gap-2">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={toggleNotifications}
-                  className="relative inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-white/60 bg-white/80 text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  aria-label="Notifications"
-                  aria-expanded={showNotifications}
-                  aria-controls="student-notifications-menu"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span
-                    className="absolute right-2 top-2 inline-flex h-2 w-2 rounded-full bg-accent"
-                    aria-hidden="true"
-                  />
-                </button>
-
-                {showNotifications && (
-                  <div
-                    id="student-notifications-menu"
-                    role="dialog"
-                    aria-label="Notifications"
-                    className="absolute right-0 mt-2 w-72 rounded-2xl border border-white/70 bg-white/95 p-3 text-sm shadow-2xl"
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="px-1 text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">
-                        Notifications
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setShowNotifications(false)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/60 bg-white/80 text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                        aria-label="Close notifications"
-                      >
-                        <span aria-hidden="true" className="text-lg leading-none">
-                          ×
-                        </span>
-                      </button>
-                    </div>
-                    <div className="mt-3 rounded-xl bg-primary/5 px-3 py-3 text-text">
-                      <p className="text-sm font-semibold">No notifications yet</p>
-                      <p className="mt-1 text-xs text-text-soft">
-                        Updates about your cohort will appear here.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowNotifications(false)
-                    setShowDropdown((v) => !v)
-                  }}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                  aria-label="Account menu"
-                  aria-expanded={showDropdown}
-                >
-                  {appUser?.avatar_url ? (
-                    <img
-                      src={appUser.avatar_url}
-                      alt={appUser.full_name || 'User'}
-                      className="h-9 w-9 rounded-full border-2 border-white/40"
-                    />
-                  ) : (
-                    <User className="h-5 w-5" aria-hidden="true" />
-                  )}
-                </button>
-
-                {showDropdown && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-white/70 bg-white/95 p-3 text-sm shadow-2xl">
-                    <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">Account</p>
-                    <Link
-                      to="/dashboard/profile"
-                      className="block rounded-xl px-3 py-2 text-text hover:bg-primary/5"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      Profile
-                    </Link>
-                    <Link
-                      to="/dashboard/certificates"
-                      className="block rounded-xl px-3 py-2 text-text hover:bg-primary/5"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      Certificates
-                    </Link>
-                    <button
-                      onClick={handleSignOut}
-                      className="mt-2 flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 py-2 text-red-600 transition hover:bg-red-50"
-                    >
-                      Logout
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+            <Link role="menuitem" to="/dashboard/certificates" onClick={() => setOpen(null)} className="block rounded-xl px-3 py-2 text-slate-900 hover:bg-slate-50">
+              Certificates
+            </Link>
+            <button role="menuitem" type="button" onClick={handleSignOut} className="mt-1 block w-full rounded-xl px-3 py-2 text-left text-red-600 hover:bg-red-50">
+              Log out
+            </button>
           </div>
-
-          {/* Desktop header (existing) */}
-          <div className="hidden items-center justify-between lg:flex">
-            <div className="flex items-center gap-3">
-              <Link to="/dashboard" className="flex flex-col">
-                <span className="text-xs font-semibold uppercase tracking-[0.3em] text-primary">Student Portal</span>
-                <span className="text-2xl font-heading font-semibold text-slate-900">My Dashboard</span>
-                <span className="text-sm text-text-soft">Central view for your cohort, live sessions, and deliverables.</span>
-              </Link>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={toggleNotifications}
-                  className="relative rounded-2xl border border-white/60 bg-white/80 p-2 text-text transition-colors hover:text-primary"
-                  aria-label="Notifications"
-                  aria-expanded={showNotifications}
-                  aria-controls="student-notifications-menu-desktop"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span
-                    className="absolute right-2 top-2 inline-flex h-2 w-2 rounded-full bg-accent"
-                    aria-hidden="true"
-                  />
-                </button>
-
-                {showNotifications && (
-                  <div
-                    id="student-notifications-menu-desktop"
-                    role="dialog"
-                    aria-label="Notifications"
-                    className="absolute right-0 mt-2 w-80 rounded-2xl border border-white/70 bg-white/95 p-3 text-sm shadow-2xl"
-                  >
-                    <div className="flex items-center justify-between">
-                      <p className="px-1 text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">
-                        Notifications
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setShowNotifications(false)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/60 bg-white/80 text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                        aria-label="Close notifications"
-                      >
-                        <span aria-hidden="true" className="text-lg leading-none">
-                          ×
-                        </span>
-                      </button>
-                    </div>
-                    <div className="mt-3 rounded-xl bg-primary/5 px-3 py-3 text-text">
-                      <p className="text-sm font-semibold">No notifications yet</p>
-                      <p className="mt-1 text-xs text-text-soft">
-                        Updates about your cohort will appear here.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    setShowNotifications(false)
-                    setShowDropdown(!showDropdown)
-                  }}
-                  className="flex items-center gap-2 rounded-2xl bg-primary px-3 py-2 text-sm font-medium text-white shadow-lg shadow-primary/30 transition-colors hover:bg-primary-soft"
-                  aria-expanded={showDropdown}
-                >
-                  {appUser?.avatar_url ? (
-                    <img
-                      src={appUser.avatar_url}
-                      alt={appUser.full_name || 'User'}
-                      className="h-8 w-8 rounded-full border-2 border-white/40"
-                    />
-                  ) : (
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20">
-                      <User className="h-5 w-5" />
-                    </div>
-                  )}
-                  <span className="max-w-[160px] truncate">
-                    {appUser?.full_name || user?.email}
-                  </span>
-                </button>
-
-                {showDropdown && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-white/70 bg-white/95 p-3 text-sm shadow-2xl">
-                    <Link
-                      to="/dashboard"
-                      className="block rounded-xl px-3 py-2 text-text hover:bg-primary/5"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      Dashboard
-                    </Link>
-                    <Link
-                      to="/dashboard/profile"
-                      className="block rounded-xl px-3 py-2 text-text hover:bg-primary/5"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      Profile Settings
-                    </Link>
-                    <Link
-                      to="/dashboard/certificates"
-                      className="block rounded-xl px-3 py-2 text-text hover:bg-primary/5"
-                      onClick={() => setShowDropdown(false)}
-                    >
-                      Certificates
-                    </Link>
-                    <button
-                      onClick={handleSignOut}
-                      className="mt-2 flex w-full items-center justify-between rounded-xl px-3 py-2 text-red-600 transition hover:bg-red-50"
-                    >
-                      Logout
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        ) : null}
       </div>
     </header>
   )
 }
-
-
