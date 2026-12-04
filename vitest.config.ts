@@ -10,7 +10,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    setupFiles: './src/setupTests.ts',
+    setupFiles: path.resolve(__dirname, './src/setupTests.ts'),
     coverage: {
       reporter: ['text', 'lcov'],
     },
