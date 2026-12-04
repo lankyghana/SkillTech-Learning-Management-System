@@ -1,8 +1,9 @@
 <?php
 
 /*
- * PROPOSED, NOT APPROVED. This folder is not read by `php artisan migrate`.
- * After Member 7 approves, move this file into database/migrations.
+ * Approved by Member 7 under #20 and moved from database/migrations-proposed with a new
+ * timestamp (docs/database/MIGRATIONS.md, A6). Recorded in the destructive-change register,
+ * docs/database/MIGRATION_SAFETY.md. Requires the qd-required label.
  *
  * Stops the database from silently deleting academic, financial and communication history
  * when a parent row is deleted outside the application's own checks. No rows are changed.
