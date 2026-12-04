@@ -30,10 +30,24 @@ return new class extends Migration
             $table->index('status');
             $table->index('start_date');
         });
+
+        // course_modules is created just before this table (same timestamp, earlier name),
+        // so its key to courses is added here. Added under #16; see docs/database/MIGRATIONS.md.
+        if (Schema::hasTable('course_modules')) {
+            Schema::table('course_modules', function (Blueprint $table) {
+                $table->foreign('course_id')->references('id')->on('courses')->onDelete('cascade');
+            });
+        }
     }
 
     public function down(): void
     {
+        if (Schema::hasTable('course_modules')) {
+            Schema::table('course_modules', function (Blueprint $table) {
+                $table->dropForeign(['course_id']);
+            });
+        }
+
         Schema::dropIfExists('courses');
     }
 };

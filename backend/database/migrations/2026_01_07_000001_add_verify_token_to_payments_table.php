@@ -21,7 +21,17 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('payments', function (Blueprint $table) {
+        // Drop this migration's indexes before their columns: SQLite refuses to drop an
+        // indexed column. The check keeps older databases without the index working. (#16)
+        $indexes = array_column(Schema::getIndexes('payments'), 'name');
+
+        Schema::table('payments', function (Blueprint $table) use ($indexes) {
+            if (in_array('payments_verify_token_hash_index', $indexes, true)) {
+                $table->dropIndex('payments_verify_token_hash_index');
+            }
+            if (in_array('payments_verify_token_used_at_index', $indexes, true)) {
+                $table->dropIndex('payments_verify_token_used_at_index');
+            }
             if (Schema::hasColumn('payments', 'verify_token_used_at')) {
                 $table->dropColumn('verify_token_used_at');
             }
