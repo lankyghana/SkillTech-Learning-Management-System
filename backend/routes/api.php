@@ -1,15 +1,15 @@
 <?php
 
-use App\Http\Controllers\Api\AdminActivationController;
-use App\Http\Controllers\Api\AdminMetricsController;
+use App\Http\Controllers\Api\Admin\AnnouncementController;
+use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\EnrollmentInstallmentController;
 use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
 use App\Http\Controllers\Api\Admin\InstallmentPlanController;
-use App\Http\Controllers\Api\Admin\AnnouncementController;
-use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\NoticeController;
-use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
+use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\AdminActivationController;
+use App\Http\Controllers\Api\AdminMetricsController;
 use App\Http\Controllers\Api\AssignmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BalanceController;

@@ -1,0 +1,1 @@
+const r=t=>{try{const s=new URL(t);return s.protocol==="http:"||s.protocol==="https:"}catch{return!1}},e=t=>{if(!t.startsWith("/")||t.startsWith("//")||t.includes("\\"))return!1;try{return new URL(t,"https://localhost").origin==="https://localhost"}catch{return!1}};export{e as a,r as i};

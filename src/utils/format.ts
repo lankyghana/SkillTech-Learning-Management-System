@@ -18,6 +18,7 @@ export const formatCurrency = (amount: number, currency?: string): string => {
   return new Intl.NumberFormat(undefined, {
     style: 'currency',
     currency: normalizedCurrency,
+    currencyDisplay: 'code',
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(amount)
