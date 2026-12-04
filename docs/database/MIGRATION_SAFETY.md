@@ -132,7 +132,7 @@ php artisan db:snapshot r4-after-remigrate
 php artisan db:snapshot-compare r2-after-migrate r4-after-remigrate
 ```
 
-* After `migrate:fresh`, the `migrate:rollback --step=<N>` line takes the schema back to its oldest form (just after the November 2025 migrations). <N> is the number of migrations dated 2026 or later; it is **18** as of #20.
+* After `migrate:fresh`, the `migrate:rollback --step=<N>` line takes the schema back to its oldest form (just after the November 2025 migrations). <N> is the number of migrations dated 2026 or later; **18** after #20, **31** after #17 (which also counts the team's `2026_12_01` migrations). `scripts/rehearse-migrations.ps1` counts it automatically.
 * With a production copy, skip the first three commands and start at the first snapshot.
 
 **What passing means:** all three comparisons print "All checks passed: no records lost or changed". In other words:
@@ -181,6 +181,8 @@ Every migration classed as data-changing or destructive gets a row here **before
 |---|---|---|---|---|
 | `2026_12_04_000001_restrict_historical_record_deletes` | Destructive (changes delete rules) | 18 FK delete rules; no rows | None changed. Stops on orphans or unexpected rules. Rehearsed (section 8) | Dadzie15 (Member 7), PR #____, date ________; Quality & Debt Lead ________ |
 
+| `2026_12_05_000004_backfill_course_instructors_from_courses` (#17) | Data-changing (insert only) | Adds one current `lead` row in `course_instructors` for each course's existing `instructor_id`, starting on the course's creation date. No existing row changes. Idempotent; stops if any course is left without an assignment | Dadzie15 (Member 7), PR #____ |
+
 **Applied before this policy (recorded retrospectively, no approval on record):**
 
 | Migration | Class | What it changed |
@@ -202,7 +204,9 @@ Every migration classed as data-changing or destructive gets a row here **before
 |---|---|---|---|---|
 | 4 Dec 2026 | Cloud test app (Laravel 13, PHP 8.3) on MariaDB 10.11 | `RehearsalSeeder` on the November 2025 schema; 18 migrations run over it | Migrate: all checks passed. Rollback of 18: all checks passed. Migrate again: all checks passed. Backfills reconciled: `price_minor` and `amount_minor` equal ROUND(value×100); 0 enrolments with a wrong balance; 91 students flagged active = 91 with a paid enrolment. Deleting a student with history refused (FK) | `rehearsals/2026-12-04-mariadb-cloud.txt` |
 | 4 Dec 2026 | Same, on SQLite | Same | All three comparisons passed | (same run, summarised here) |
-| ________ | Team machine (XAMPP MySQL/MariaDB) | `RehearsalSeeder` | ________ | `rehearsals/<date>-xampp.txt` |
+| 4 Dec 2026 | Team machine (XAMPP, MariaDB 10.11.19) | `RehearsalSeeder` | REHEARSAL PASSED (#20 set, 18 migrations) | `rehearsals/2026-12-04-xampp.txt` |
+| 4 Dec 2026 | Cloud test app on MariaDB 10.11, #17 set (31 migrations from 2026, including the team's `2026_12_01` ones) | `RehearsalSeeder` | All three comparisons passed. Enrolments: 139 paid → active, 42 part-paid → active, 21 pending and 17 failed → pending (team's status backfill); every `cohort_id` empty as designed; 8 of 8 courses got a lead assignment | `rehearsals/2026-12-04-17-mariadb-cloud.txt` |
+| ________ | Team machine (XAMPP), #17 set | `RehearsalSeeder` | ________ | `rehearsals/<date>-xampp.txt` |
 | ________ | Copy of production (with #108) | Production backup | ________ | ________ |
 
 ---

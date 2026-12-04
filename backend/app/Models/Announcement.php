@@ -24,12 +24,18 @@ class Announcement extends Model
 
     public const AUDIENCE_COURSE = 'course';
 
+    /**
+     * One cohort (cohort_id set). The column and relationship exist from #17; the value is kept
+     * out of AUDIENCES until the feed shows cohort announcements to that cohort's students (#40).
+     */
+    public const AUDIENCE_COHORT = 'cohort';
+
     public const AUDIENCES = [
         self::AUDIENCE_PLATFORM, self::AUDIENCE_STUDENTS, self::AUDIENCE_INSTRUCTORS, self::AUDIENCE_COURSE,
     ];
 
     protected $fillable = [
-        'title', 'content', 'audience', 'course_id', 'author_id', 'status',
+        'title', 'content', 'audience', 'course_id', 'cohort_id', 'author_id', 'status',
         'publish_at', 'expires_at', 'published_at', 'unpublished_at',
     ];
 
@@ -46,6 +52,11 @@ class Announcement extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function cohort(): BelongsTo
+    {
+        return $this->belongsTo(Cohort::class);
     }
 
     public function author(): BelongsTo
