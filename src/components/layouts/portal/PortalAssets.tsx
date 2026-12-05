@@ -19,6 +19,10 @@ export type PortalIconName =
   | 'search'
   | 'mail'
   | 'bell'
+  | 'upright'
+  | 'up'
+  | 'video'
+  | 'plus'
 
 /**
  * A Figma icon drawn through a CSS mask, so it keeps the exact Figma shape while its colour
