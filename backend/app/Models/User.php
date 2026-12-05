@@ -98,4 +98,36 @@ class User extends Authenticatable
     {
         return $this->role === 'student';
     }
+
+    /** The student's enrolments (#17). */
+    public function enrollments()
+    {
+        return $this->hasMany(Enrollment::class, 'student_id');
+    }
+
+    /** Courses the student is actively enrolled in (#17, STU-001). */
+    public function enrolledCourses()
+    {
+        return $this->belongsToMany(Course::class, 'enrollments', 'student_id', 'course_id')
+            ->withPivot(['id', 'cohort_id', 'status', 'payment_status'])
+            ->wherePivot('status', Enrollment::STATUS_ACTIVE);
+    }
+
+    /** The instructor's course assignments, past and present (#17). */
+    public function courseAssignments()
+    {
+        return $this->hasMany(CourseInstructor::class, 'instructor_id');
+    }
+
+    /** Courses the instructor is assigned to today (#17, INS-003). */
+    public function taughtCourses()
+    {
+        $today = now()->toDateString();
+
+        return $this->belongsToMany(Course::class, 'course_instructors', 'instructor_id', 'course_id')
+            ->withPivot(['id', 'role', 'starts_on', 'ends_on'])
+            ->wherePivot('starts_on', '<=', $today)
+            ->where(fn ($query) => $query->whereNull('course_instructors.ends_on')
+                ->orWhere('course_instructors.ends_on', '>=', $today));
+    }
 }

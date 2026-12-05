@@ -31,6 +31,7 @@ class Enrollment extends Model
         'id',
         'student_id',
         'course_id',
+        'cohort_id',
         'payment_status',
         'amount_paid',
         'total_price',
@@ -59,6 +60,12 @@ class Enrollment extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    /** The intake this enrolment belongs to, if one has been assigned (#17). */
+    public function cohort(): BelongsTo
+    {
+        return $this->belongsTo(Cohort::class);
     }
 
     public function installments(): HasMany

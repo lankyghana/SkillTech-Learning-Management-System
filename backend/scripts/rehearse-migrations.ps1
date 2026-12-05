@@ -1,5 +1,5 @@
 <#
-  Migration rehearsal (#20, docs/database/MIGRATION_SAFETY.md section 4).
+  Migration rehearsal (#20 and later, docs/database/MIGRATION_SAFETY.md section 4).
 
   Builds the oldest schema in a THROWAWAY database, loads RehearsalSeeder, then migrates,
   rolls back and migrates again, comparing record counts and totals at each step.
@@ -16,13 +16,18 @@ param(
     [string]$Port = "3306",
     [string]$Username = "root",
     [string]$Password = "",
-    [int]$Steps = 18,
+    [int]$Steps = 0,
     [string]$Label = "xampp"
 )
 
 # "Continue": in Windows PowerShell 5.1, "Stop" turns any stderr line from php into an error.
 # Failures are detected from the exit code instead.
 $ErrorActionPreference = "Continue"
+
+# Steps = number of migrations dated 2026 or later (everything after the November 2025 schema).
+if ($Steps -le 0) {
+    $Steps = @(Get-ChildItem (Join-Path $PSScriptRoot "..\database\migrations\*.php") | Where-Object { $_.Name -ge "2026" }).Count
+}
 
 if ($Database -notmatch "test|rehears") {
     throw "Refusing to run: the database name must contain 'test' or 'rehears' (it is wiped)."
