@@ -182,3 +182,21 @@ Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so
 | `grading_queue` | Up to 5 ungraded submissions, oldest first (`submission_id`, `assignment_id`, `assignment_title`, `course_title`, `student { id, name, avatar_url }`, `submitted_at`, `late_by_minutes`, 0 when on time). These are the items that need the instructor's action. |
 
 The platform does not record lesson progress or quizzes yet, so the dashboard has no progress or quiz figures; they can be added with #55 and #72/#73.
+
+## Student restrictions (#63)
+
+`GET /api/student/restrictions` (students only, `portal.student` + `financial.read.self`). Lists the student's current (not withdrawn) enrolments whose learning access is paused, by course title.
+
+```json
+{ "data": { "restricted": true, "restrictions": [ { "course_id": "…", "course_title": "Web Development", "cause": "overdue_balance", "…": "…" } ] } }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `cause` | `admin_hold` when an administrator locked the enrolment (`access_locked`), otherwise `overdue_balance`. A hold wins when both apply. |
+| `overdue`, `admin_hold` | Each rule on its own (same checks as `EnrollmentAccessService::isOverdue` / `isManuallyRestricted`). |
+| `can_pay_to_release` | `true` only for an overdue balance without a hold: paying it releases access as soon as the payment is verified. |
+| `currency`, `total_price`, `amount_paid`, `balance_due` | The enrolment's money figures. |
+| `payment_deadline`, `paused_since`, `days_overdue` | When the balance was due; `paused_since` is that deadline when overdue, else `null`. |
+
+The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:courseId`) or `ACCESS_RESTRICTED` (sent to `/dashboard/access`) from course content. Account-wide restriction (`ACCOUNT_RESTRICTED`) is not listed here yet; separating it from course restrictions is #33.

@@ -3,6 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { DashboardHeader } from '@/components/layouts/DashboardHeader'
 import { DashboardSidebar } from '@/components/layouts/DashboardSidebar'
 import { PortalLogo } from '@/components/layouts/portal/PortalAssets'
+import { AccessPausedBanner } from '@/components/student/AccessPausedBanner'
+import { useAuthStore } from '@/store/authStore'
+import { useRestrictionStore, useRestrictionWatcher } from '@/store/restrictionStore'
 
 // Student portal frame from the Figma redesign: a grey sidebar on the left, and a column with
 // the top bar above a grey rounded panel that holds the page.
@@ -12,6 +15,11 @@ export const DashboardLayout = () => {
   const openSidebar = useCallback(() => setSidebarOpen(true), [])
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
   const { pathname } = useLocation()
+  const isStudent = useAuthStore((state) => state.user?.role === 'student')
+  const restrictions = useRestrictionStore((state) => state.restrictions)
+
+  // Paused courses (#63): checked on load, on focus and every minute, so release shows at once.
+  useRestrictionWatcher(isStudent)
 
   // Close the mobile menu whenever the page changes.
   useEffect(() => {
@@ -26,8 +34,11 @@ export const DashboardLayout = () => {
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <DashboardHeader onMenuClick={openSidebar} />
-        <main className="flex-1 rounded-[28px] bg-slate-100 p-4 sm:p-7">
-          <Outlet />
+        <main className="flex flex-1 flex-col gap-5 rounded-[28px] bg-slate-100 p-4 sm:p-7">
+          {pathname !== '/dashboard/access' ? <AccessPausedBanner restrictions={restrictions} /> : null}
+          <div className="min-w-0">
+            <Outlet />
+          </div>
         </main>
       </div>
 

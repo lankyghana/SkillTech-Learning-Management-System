@@ -121,6 +121,14 @@ apiClient.interceptors.response.use(
         }
       }
 
+      // An administrator's hold on the course (#63): paying will not lift it, so show why instead.
+      if (data && typeof data === 'object' && (data as { code?: unknown }).code === 'ACCESS_RESTRICTED') {
+        const courseId = (data as { course_id?: unknown }).course_id;
+        if (typeof courseId === 'string' && courseId.trim() !== '' && window.location.pathname !== '/dashboard/access') {
+          window.location.href = '/dashboard/access';
+        }
+      }
+
       if (data && typeof data === 'object' && (data as { code?: unknown }).code === 'OUTSTANDING_BALANCE') {
         const courseId = (data as { course_id?: unknown }).course_id;
         if (typeof courseId === 'string' && courseId.trim() !== '') {

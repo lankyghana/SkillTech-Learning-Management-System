@@ -60,6 +60,7 @@ return [
         'GET api/enrollment-status/{courseId}' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/enrollments' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/payments' => ['portal.student', 'financial.read.self'],
+        'GET api/student/restrictions' => ['portal.student', 'financial.read.self'],
         'GET api/student/submissions/{id}' => ['portal.student', 'submission.read.self'],
         'GET api/student/assignments' => ['portal.student', 'assignment.read.self'],
         'GET api/student/assignments/{id}' => ['portal.student', 'assignment.read.self'],
