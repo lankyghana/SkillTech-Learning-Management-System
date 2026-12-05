@@ -27,12 +27,13 @@ A user may access only the portal matching their `users.role`. Public registrati
 | Submit own work | `submission.create.self` | Yes | No | No |
 | Own course content and certificates metadata | `course.content.read`, `certificate.read.self` | Yes | No | No |
 | Course resource list | `course.resources.read` | Yes (enrolled) | Yes (own courses only) | Yes |
-| Course/assignment teaching operations | `teaching.manage` | No | Yes (own courses only) | Yes |
+| Course/assignment teaching operations | `teaching.manage` | No | Yes (assigned courses only) | Yes |
 | All administrative endpoints | `admin.manage` | No | No | Yes |
 
-Permissions are cumulative by role: an admin may perform teaching operations at the API level, but the instructor portal is restricted to the instructor role by both middleware and frontend guards. Instructor access to courses, assignments and submissions is additionally narrowed to records they own by `CoursePolicy`, `AssignmentPolicy`, `SubmissionPolicy` and owner-scoped queries. Student enrollment ownership is enforced by `EnrollmentPolicy` and owner-scoped queries. Students never receive `teaching.manage` or `admin.manage`.
+Permissions are cumulative by role: an admin may perform teaching operations at the API level, but the instructor portal is restricted to the instructor role by both middleware and frontend guards. Instructor access to courses, assignments and submissions is additionally narrowed to the courses they are currently assigned to by `CoursePolicy`, `AssignmentPolicy`, `SubmissionPolicy` and owner-scoped queries. Student enrollment ownership is enforced by `EnrollmentPolicy` and owner-scoped queries. Students never receive `teaching.manage` or `admin.manage`.
 
-- An assignment can be edited or deleted by an admin or by the instructor of its course, whoever created it. An assignment without a course belongs to the instructor who created it.
+- **Instructor scope (#37).** An instructor may work on a course only while they hold a current assignment to it in `course_instructors`: from its `starts_on` day up to and including its `ends_on` day (open-ended when empty). `App\Support\InstructorScope` is the single check every instructor permission uses; `courses.instructor_id` only records who created the course. Administrators assign, re-date and end assignments (`/api/admin/courses/{courseId}/instructors`, `/api/admin/course-instructors/{id}`), so access changes immediately. Assignments are ended, never deleted, and each change is audited (`course_instructor.assigned`, `.updated`, `.ended`). An instructor who creates a course is given a current lead assignment to it.
+- An assignment can be edited or deleted by an admin or by an instructor currently assigned to its course, whoever created it. An assignment without a course belongs to the instructor who created it.
 - Only admins delete courses. An instructor archives their own course instead.
 
 ## Enforcement

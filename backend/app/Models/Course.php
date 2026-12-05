@@ -114,6 +114,27 @@ class Course extends Model
                 $course->slug = Str::slug($course->title);
             }
         });
+
+        // An instructor who creates a course leads it from that day (#37), the same rule the
+        // #17 backfill applied to existing courses. Without this row the creator would have no
+        // access, because instructor access comes only from current assignments.
+        static::created(function (Course $course) {
+            if (! $course->instructor_id) {
+                return;
+            }
+
+            $creator = User::query()->find($course->instructor_id);
+            if (! $creator?->isInstructor()) {
+                return;
+            }
+
+            CourseInstructor::query()->create([
+                'course_id' => $course->getKey(),
+                'instructor_id' => $creator->getKey(),
+                'role' => CourseInstructor::ROLE_LEAD,
+                'starts_on' => now()->toDateString(),
+            ]);
+        });
     }
 
     public function scopePublished($query)

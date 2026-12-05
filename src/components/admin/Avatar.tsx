@@ -2,6 +2,7 @@ import { useState } from 'react'
 import clsx from 'clsx'
 
 const SIZES = {
+  sm: 'h-7 w-7 text-[11px]',
   md: 'h-11 w-11 text-sm',
   lg: 'h-24 w-24 text-3xl',
 } as const

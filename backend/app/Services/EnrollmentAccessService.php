@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Support\Currency;
 use App\Support\EnrollmentAccess\InstallmentEligibilityContract;
+use App\Support\InstructorScope;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Gate;
 
@@ -101,7 +102,8 @@ final class EnrollmentAccessService
             return true;
         }
 
-        return (string) $course->instructor_id === (string) $user->getAuthIdentifier();
+        // Course staff: an instructor currently assigned to the course (#37).
+        return InstructorScope::teaches($user, $course);
     }
 
     private function restrictionPayload(Enrollment $enrollment, Course $course): ?array

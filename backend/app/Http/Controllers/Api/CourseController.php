@@ -29,6 +29,11 @@ class CourseController extends Controller
             $query->published();
         }
 
+        // Administrators also see who is assigned to teach each course now, with the period (#37).
+        if ($isAdmin) {
+            $query->with('currentInstructors:id,name,full_name,email,avatar_url');
+        }
+
         if ($isAdmin && $request->has('status')) {
             $query->where('status', $request->status);
         }
@@ -375,7 +380,20 @@ class CourseController extends Controller
                 ], 409);
             }
 
-            AuditTrail::log('course.deleted', $request->user(), 'course', $course->id, before: $this->courseSnapshot($course));
+            // Instructor assignments are staffing history of this course only, so they go with it
+            // (#37). Who was assigned is kept in the deletion's audit record.
+            $assignments = $course->instructorAssignments()->get(['instructor_id', 'role', 'starts_on', 'ends_on']);
+            $before = $this->courseSnapshot($course) + [
+                'instructor_assignments' => $assignments->map(fn ($assignment) => [
+                    'instructor_id' => $assignment->instructor_id,
+                    'role' => $assignment->role,
+                    'starts_on' => $assignment->starts_on?->toDateString(),
+                    'ends_on' => $assignment->ends_on?->toDateString(),
+                ])->all(),
+            ];
+
+            AuditTrail::log('course.deleted', $request->user(), 'course', $course->id, before: $before);
+            $course->instructorAssignments()->delete();
             $course->delete();
 
             return response()->json(['message' => 'Course deleted successfully']);

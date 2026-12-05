@@ -13,7 +13,12 @@ const remove = vi.mocked(apiClient.delete)
 const courses = [
   {
     id: 'c1', title: 'Web Development', short_description: 'Build sites', price: '1200.00', currency: 'GHS',
-    duration_weeks: 12, status: 'published', instructor: { id: 2, name: 'Kwabena Asare', email: 'k@example.com' },
+    duration_weeks: 12, status: 'published', instructor: { id: 1, name: 'Admin', email: 'admin@example.com' },
+    // Who teaches now comes from the current assignments (#37), not from who created the course.
+    current_instructors: [
+      { id: 3, name: 'Efua Darko', email: 'e@example.com', pivot: { role: 'assistant', starts_on: '2026-09-14', ends_on: '2026-12-31' } },
+      { id: 2, name: 'Kwabena Asare', email: 'k@example.com', pivot: { role: 'lead', starts_on: '2026-09-14', ends_on: '2026-12-18' } },
+    ],
   },
   { id: 'c2', title: 'Spreadsheets', short_description: null, price: 300, currency: 'GHS', duration_weeks: null, status: 'draft', instructor: null },
   { id: 'c3', title: 'Old Course', short_description: 'Retired', price: 100, currency: 'GHS', duration_weeks: 4, status: 'archived', instructor: null },
@@ -46,17 +51,21 @@ describe('Courses page', () => {
     expect(screen.queryByText('There are no courses yet.')).not.toBeInTheDocument()
   })
 
-  it('lists each course with its instructor, duration, price and status', async () => {
+  it('lists each course with its instructor, teaching period, duration, price and status', async () => {
     get.mockResolvedValue({ data: courses } as never)
     renderPage()
 
     expect(await screen.findByText('3 courses, 1 published.')).toBeInTheDocument()
     const [web, sheets] = rows()
     expect(web).toHaveTextContent('Web Development')
-    expect(web).toHaveTextContent('Kwabena Asare')
+    // The lead instructor is shown first, with the others counted.
+    expect(within(web).getByRole('button', { name: 'Instructors for Web Development: Kwabena Asare, Efua Darko' })).toHaveTextContent('Kwabena Asare+1 more')
+    expect(web).not.toHaveTextContent('Admin')
+    expect(web).toHaveTextContent('14 Sep 2026 to 18 Dec 2026'.replace(/ 2026/g, new Date().getFullYear() === 2026 ? '' : ' 2026'))
     expect(web).toHaveTextContent('12 weeks')
     expect(web).toHaveTextContent('Published')
-    expect(sheets).toHaveTextContent('Not assigned')
+    expect(within(sheets).getByRole('button', { name: 'Assign an instructor to Spreadsheets' })).toHaveTextContent('Assign instructor')
+    expect(sheets).toHaveTextContent('—')
     expect(sheets).toHaveTextContent('No summary yet')
     expect(sheets).toHaveTextContent('Draft')
     expect(within(web).getByRole('link', { name: 'Edit Web Development' })).toHaveAttribute('href', '/admin/courses/c1/edit')

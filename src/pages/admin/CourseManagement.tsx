@@ -4,9 +4,12 @@ import { Search } from 'lucide-react'
 import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
 import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import { adminButton } from '@/components/admin/adminButtonStyles'
+import { Avatar } from '@/components/admin/Avatar'
+import { CourseInstructorsDialog } from '@/components/admin/CourseInstructorsDialog'
 import { StatusChip, type ChipTone } from '@/components/admin/StatusChip'
-import { useAdminCourses, type AdminCourse } from '@/hooks/useAdminCourses'
+import { useAdminCourses, type AdminCourse, type CurrentInstructor } from '@/hooks/useAdminCourses'
 import { apiErrorMessage } from '@/lib/apiError'
+import { formatTeachingPeriod } from '@/lib/teachingPeriod'
 import apiClient from '@/services/apiClient'
 import { formatCurrency } from '@/utils/format'
 
@@ -19,8 +22,47 @@ const STATUSES: Record<AdminCourse['status'], { label: string; tone: ChipTone }>
 const actionStyles =
   'rounded font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary hover:underline'
 
+/** Lead instructors first, then by name, so the row shows the person in charge. */
+const teachingNow = (course: AdminCourse): CurrentInstructor[] =>
+  [...(course.current_instructors ?? [])].sort(
+    (a, b) => Number(b.pivot?.role === 'lead') - Number(a.pivot?.role === 'lead') || (a.full_name || a.name).localeCompare(b.full_name || b.name)
+  )
+
+/** Who teaches the course now (#37), as in the Figma table; opens the assignments dialog. */
+const InstructorCell = ({ course, onManage }: { course: AdminCourse; onManage: () => void }) => {
+  const [first, ...others] = teachingNow(course)
+
+  if (!first) {
+    return (
+      <button type="button" onClick={onManage} className={`${actionStyles} text-primary`} aria-label={`Assign an instructor to ${course.title}`}>
+        Assign instructor
+      </button>
+    )
+  }
+
+  const name = first.full_name || first.name
+  return (
+    <button
+      type="button"
+      onClick={onManage}
+      aria-label={`Instructors for ${course.title}: ${[name, ...others.map((other) => other.full_name || other.name)].join(', ')}`}
+      className="flex items-center gap-2.5 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <Avatar name={name} src={first.avatar_url} size="sm" />
+      <span className="text-text hover:underline">{name}</span>
+      {others.length > 0 && <span className="whitespace-nowrap text-xs text-text-soft">+{others.length} more</span>}
+    </button>
+  )
+}
+
+const periodOf = (course: AdminCourse) => {
+  const pivot = teachingNow(course)[0]?.pivot
+  return pivot ? formatTeachingPeriod(pivot.starts_on, pivot.ends_on) : null
+}
+
 export const CourseManagement = () => {
-  const { state, retry, removeCourse } = useAdminCourses()
+  const { state, retry, refresh, removeCourse } = useAdminCourses()
+  const [managing, setManaging] = useState<AdminCourse | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<AdminCourse['status'] | 'all'>('all')
   const [deleteError, setDeleteError] = useState('')
@@ -119,11 +161,12 @@ export const CourseManagement = () => {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
+              <table className="w-full min-w-[920px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-text-soft">
                     <th scope="col" className="py-3 pr-4 font-normal">Course</th>
                     <th scope="col" className="py-3 pr-4 font-normal">Instructor</th>
+                    <th scope="col" className="py-3 pr-4 font-normal">Teaching period</th>
                     <th scope="col" className="py-3 pr-4 font-normal">Duration</th>
                     <th scope="col" className="py-3 pr-4 font-normal">Price</th>
                     <th scope="col" className="py-3 pr-4 font-normal">Status</th>
@@ -139,7 +182,10 @@ export const CourseManagement = () => {
                           <p className="truncate text-[15px] font-semibold text-text">{course.title}</p>
                           <p className="truncate text-xs text-text-soft">{course.short_description || 'No summary yet'}</p>
                         </td>
-                        <td className="py-4 pr-4 text-text">{course.instructor?.name || <span className="text-slate-300">Not assigned</span>}</td>
+                        <td className="py-4 pr-4">
+                          <InstructorCell course={course} onManage={() => setManaging(course)} />
+                        </td>
+                        <td className="whitespace-nowrap py-4 pr-4 text-text-soft">{periodOf(course) ?? '—'}</td>
                         <td className="whitespace-nowrap py-4 pr-4 text-text-soft">
                           {course.duration_weeks ? `${course.duration_weeks} weeks` : '—'}
                         </td>
@@ -154,6 +200,9 @@ export const CourseManagement = () => {
                             <Link to={`/admin/courses/${course.id}/edit`} aria-label={`Edit ${course.title}`} className={`${actionStyles} text-primary`}>
                               Edit
                             </Link>
+                            <button type="button" onClick={() => setManaging(course)} aria-label={`Instructors for ${course.title}`} className={`${actionStyles} text-primary`}>
+                              Instructors
+                            </button>
                             <Link to={`/admin/courses/${course.id}/curriculum`} aria-label={`Curriculum for ${course.title}`} className={`${actionStyles} text-primary`}>
                               Curriculum
                             </Link>
@@ -171,6 +220,8 @@ export const CourseManagement = () => {
           )}
         </section>
       )}
+
+      {managing && <CourseInstructorsDialog course={managing} onClose={() => setManaging(null)} onChanged={refresh} />}
     </div>
   )
 }

@@ -13,6 +13,17 @@ export interface AdminCourse {
   duration_weeks?: number | null
   status: 'draft' | 'published' | 'archived'
   instructor?: { id: number; name: string; email: string } | null
+  /** Instructors assigned to teach the course today, with their period (#37). */
+  current_instructors?: CurrentInstructor[]
+}
+
+export interface CurrentInstructor {
+  id: number
+  name: string
+  full_name?: string | null
+  email: string
+  avatar_url?: string | null
+  pivot?: { role: 'lead' | 'assistant'; starts_on: string; ends_on: string | null }
 }
 
 export type AdminCoursesState =
@@ -57,6 +68,9 @@ export const useAdminCourses = () => {
     }
   }, [attempt])
 
+  /** Reloads the list in the background, keeping the current rows on screen until it arrives. */
+  const refresh = useCallback(() => setAttempt((current) => current + 1), [])
+
   /** Drops a deleted course from the list without another request. */
   const removeCourse = useCallback((id: string) => {
     setState((current) =>
@@ -64,5 +78,5 @@ export const useAdminCourses = () => {
     )
   }, [])
 
-  return { state, retry, removeCourse }
+  return { state, retry, refresh, removeCourse }
 }

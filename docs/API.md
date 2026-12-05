@@ -93,3 +93,49 @@ This endpoint verifies a Paystack payment transaction and creates a course enrol
     "error": "Internal server error"
   }
   ```
+
+### Instructor assignments (#37)
+
+Administrators assign instructors to courses for a period. All five endpoints require `admin.manage`; anyone else receives `403`. An assignment is **current** from `starts_on` up to and including `ends_on` (open-ended when `ends_on` is `null`), and only a current assignment lets an instructor work on the course. Assignments are ended, never deleted, and every change is written to the audit log.
+
+Each assignment is returned as:
+
+```json
+{
+  "id": "uuid",
+  "course_id": "uuid",
+  "instructor": { "id": 12, "name": "Efua Darko", "email": "efua@example.com", "avatar_url": null },
+  "role": "lead",
+  "starts_on": "2026-09-14",
+  "ends_on": "2026-12-31",
+  "status": "current",
+  "assigned_by": { "id": 1, "name": "Admin" },
+  "created_at": "2026-09-01T10:00:00+00:00",
+  "updated_at": "2026-09-01T10:00:00+00:00"
+}
+```
+
+- `role`: `lead` or `assistant`.
+- `status` (as of today): `upcoming`, `current`, `ended`, or `cancelled` (ended before it gave a full day of access; its `ends_on` is the day before `starts_on`).
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/admin/instructors` | Instructor accounts that can be assigned (not restricted): `{ "data": [{ id, name, email, avatar_url }] }`. |
+| `GET /api/admin/courses/{courseId}/instructors` | Every assignment of the course, newest period first: `{ "data": [assignment, ...] }`. |
+| `POST /api/admin/courses/{courseId}/instructors` | Assign. Body: `instructor_id` (required), `starts_on` (required, `YYYY-MM-DD`), `ends_on` (optional, on or after `starts_on`), `role` (optional, default `lead`), `reason` (optional, recorded). Returns `201 { "data": assignment }`. |
+| `PUT /api/admin/course-instructors/{id}` | Change `role`, `starts_on` or `ends_on` (send `null` to make it open-ended), with an optional `reason`. The course and instructor cannot change. Returns `{ "data": assignment }`. |
+| `POST /api/admin/course-instructors/{id}/end` | End now, with an optional `reason`. A current assignment gives no access from today (`ends_on` becomes yesterday); an upcoming one is cancelled. Returns `{ "data": assignment }`. |
+
+Refusals use `{ "message", "code" }`:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 422 | `NOT_AN_INSTRUCTOR` | The user is not an instructor account. |
+| 409 | `INSTRUCTOR_ACCOUNT_RESTRICTED` | The instructor account is restricted. |
+| 422 | `INVALID_ASSIGNMENT_PERIOD` | The end date is before the start date. |
+| 409 | `ASSIGNMENT_OVERLAP` | The instructor already holds an assignment to this course for part of that period (`conflicting_assignment_id`). |
+| 409 | `ASSIGNMENT_ALREADY_STARTED` | Moving the start date of an assignment that is already current. |
+| 409 | `ASSIGNMENT_ENDED` | Changing or ending an assignment that has ended or was cancelled. |
+
+`GET /api/admin/courses` also returns each course's `current_instructors` (`id`, `name`, `full_name`, `email`, `avatar_url`, and `pivot` with `role`, `starts_on`, `ends_on`).
+

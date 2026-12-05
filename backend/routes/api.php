@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\AuditLogController;
+use App\Http\Controllers\Api\Admin\CourseInstructorController;
 use App\Http\Controllers\Api\Admin\EnrollmentInstallmentController;
 use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
 use App\Http\Controllers\Api\Admin\InstallmentPlanController;
@@ -185,6 +186,13 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/courses', [CourseController::class, 'adminIndex']);
         Route::get('/admin/courses/{id}', [CourseController::class, 'adminShow']);
         Route::post('/admin/courses/{id}/curriculum', [CurriculumController::class, 'upsert']);
+
+        // Instructor assignments to courses, with a period (#37). Ended, never deleted.
+        Route::get('/admin/instructors', [CourseInstructorController::class, 'instructors']);
+        Route::get('/admin/courses/{courseId}/instructors', [CourseInstructorController::class, 'index'])->whereUuid('courseId');
+        Route::post('/admin/courses/{courseId}/instructors', [CourseInstructorController::class, 'store'])->whereUuid('courseId');
+        Route::put('/admin/course-instructors/{id}', [CourseInstructorController::class, 'update'])->whereUuid('id');
+        Route::post('/admin/course-instructors/{id}/end', [CourseInstructorController::class, 'end'])->whereUuid('id');
 
         // Enrollment management (admin oversight): list, detail, enrol, status change, guarded delete.
         Route::apiResource('enrollments', EnrollmentManagementController::class);
