@@ -8,7 +8,7 @@ import {
 
 const navItems = [
   { path: '/instructor', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/instructor/courses', label: 'Courses', icon: BookOpen },
+  { path: '/instructor/courses', label: 'My courses', icon: BookOpen },
   { path: '/instructor/assignments', label: 'Assignments', icon: ClipboardList },
 ]
 

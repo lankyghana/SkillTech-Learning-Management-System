@@ -73,6 +73,9 @@ return [
         'GET api/student/certificates' => ['portal.student', 'certificate.read.self'],
         'GET api/student/certificates/{id}/pdf' => ['portal.student', 'certificate.read.self'],
 
+        'GET api/instructor/courses' => ['portal.instructor'],
+        'GET api/instructor/courses/{id}' => ['portal.instructor'],
+
         'POST api/uploads' => ['teaching.manage'],
         'POST api/courses' => ['teaching.manage'],
         'PUT api/courses/{id}' => ['teaching.manage'],

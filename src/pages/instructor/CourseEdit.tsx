@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { instructorService } from '@/services/instructor'
 import CourseForm, { type CourseFormValues } from '@/components/instructor/CourseForm'
@@ -9,14 +9,21 @@ export const CourseEdit = () => {
   const { id } = useParams()
   const navigate = useNavigate()
   const [course, setCourse] = useState<Partial<CourseFormValues> | null>(null)
+  const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     if (!id) return
+    let active = true
     const load = async () => {
       const { data, error } = await instructorService.getCourse(id)
-      if (!error && data) setCourse(data)
+      if (!active) return
+      if (error || !data) setLoadError(error?.message ?? "We couldn't load this course.")
+      else setCourse(data)
     }
     load()
+    return () => {
+      active = false
+    }
   }, [id])
 
   const handleUpdate = async (values: CourseFormValues) => {
@@ -34,6 +41,17 @@ export const CourseEdit = () => {
       thumbnail_url: values.thumbnail_url ?? null,
     })
     navigate('/instructor/courses')
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="rounded-3xl border border-red-200 bg-red-50 p-8 text-center text-sm text-red-800">
+        <p>{loadError}</p>
+        <Link to="/instructor/courses" className="mt-3 inline-block font-semibold underline">
+          Back to my courses
+        </Link>
+      </div>
+    )
   }
 
   if (!course) {

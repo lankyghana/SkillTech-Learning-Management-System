@@ -139,3 +139,30 @@ Refusals use `{ "message", "code" }`:
 
 `GET /api/admin/courses` also returns each course's `current_instructors` (`id`, `name`, `full_name`, `email`, `avatar_url`, and `pivot` with `role`, `starts_on`, `ends_on`).
 
+
+## Instructor courses (#66)
+
+Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so the list is exactly the courses the instructor holds a current assignment for (drafts included), and it changes as soon as an assignment starts, is re-dated or ends.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/instructor/courses` | `{ "data": [course, ...] }`, ordered by title. |
+| `GET /api/instructor/courses/{id}` | `{ "data": course }` with `description`, `price`, `currency` and `max_students` added. `403` when the instructor does not teach the course today, `404` when it does not exist. |
+
+```json
+{
+  "id": "9b1d…",
+  "title": "Web Development Foundations",
+  "slug": "web-development-foundations",
+  "short_description": "Build sites",
+  "thumbnail_url": null,
+  "status": "published",
+  "start_date": "2026-09-14T00:00:00+00:00",
+  "end_date": null,
+  "modules_count": 4,
+  "students_count": 42,
+  "assignment": { "role": "lead", "starts_on": "2026-09-14", "ends_on": "2026-12-18" }
+}
+```
+
+`students_count` counts active enrolments. `GET /api/assignments` lists, for an instructor, the assignments of these courses (plus their own course-less ones), and `GET /api/courses?instructor_id=` filters the catalogue by current assignment rather than by who created the course.

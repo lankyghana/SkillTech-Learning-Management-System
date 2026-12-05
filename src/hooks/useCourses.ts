@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { instructorService } from '@/services/instructor'
 import { useAuth } from '@/hooks/useAuth'
-import type { Course } from '@/types'
+import type { InstructorCourse } from '@/services/instructorCourses'
 
 export const useCourses = () => {
   const { appUser } = useAuth()
-  const [courses, setCourses] = useState<Course[]>([])
+  const [courses, setCourses] = useState<InstructorCourse[]>([])
   const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
@@ -13,8 +13,8 @@ export const useCourses = () => {
     setLoading(true)
     const { data, error } = await instructorService.getCourses()
     if (!error) {
-      const list = ((data as Course[]) ?? []).filter((c) => c.status === 'published')
-      setCourses(list)
+      // Every course the instructor teaches now, drafts included (#66).
+      setCourses(data ?? [])
     }
     setLoading(false)
   }, [appUser])

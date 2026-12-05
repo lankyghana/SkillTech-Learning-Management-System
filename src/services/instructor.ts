@@ -2,6 +2,8 @@ import apiClient from './apiClient'
 import type { Course } from '@/types'
 import type { CourseFormValues } from '@/components/instructor/CourseForm'
 import { usePlatformStore } from '@/store/platformStore'
+import { apiErrorMessage } from '@/lib/apiError'
+import { getMyCourse, listMyCourses, type InstructorCourse } from '@/services/instructorCourses'
 
 function toDatetimeLocalValue(iso: string | null | undefined): string | null {
   if (!iso) return null
@@ -35,10 +37,10 @@ type CourseUpsertPayload = Partial<Pick<Course,
 >>
 
 export const instructorService = {
-  getCourses: async (): ServiceResult<Course[]> => {
+  // Only the courses the instructor is assigned to teach now (#66), never the public catalogue.
+  getCourses: async (): ServiceResult<InstructorCourse[]> => {
     try {
-      const { data } = await apiClient.get('/api/courses')
-      return { data: (data ?? []) as Course[] }
+      return { data: await listMyCourses() }
     } catch (err: unknown) {
       return { error: err instanceof Error ? err : new Error('Failed to load courses') }
     }
@@ -46,8 +48,8 @@ export const instructorService = {
 
   getCourse: async (id: string): ServiceResult<Partial<CourseFormValues>> => {
     try {
-      const { data } = await apiClient.get(`/api/courses/${id}`)
-      const course = data as Course
+      // Drafts included; refused with 403 unless the instructor teaches the course now (#66).
+      const course = await getMyCourse(id)
       const { currency: platformCurrency, currencyAliases } = usePlatformStore.getState()
       const raw = String(course.currency || '').toUpperCase().trim()
       const normalized = (currencyAliases && raw && currencyAliases[raw]) ? currencyAliases[raw] : raw
@@ -55,20 +57,19 @@ export const instructorService = {
       return {
         data: {
           id: course.id,
-          instructor_id: course.instructor_id,
           title: course.title,
           short_description: course.short_description,
           description: course.description,
-          price: course.price,
+          price: course.price === null ? undefined : Number(course.price),
           currency,
           max_students: course.max_students ?? null,
           start_date: toDatetimeLocalValue(course.start_date),
-          status: course.status,
-          thumbnail_url: course.thumbnail_url,
+          status: course.status as CourseFormValues['status'],
+          thumbnail_url: course.thumbnail_url ?? undefined,
         },
       }
     } catch (err: unknown) {
-      return { error: err instanceof Error ? err : new Error('Failed to load course') }
+      return { error: new Error(apiErrorMessage(err, "We couldn't load this course.")) }
     }
   },
 
