@@ -55,6 +55,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Drop the indexes from up() first. MySQL/MariaDB otherwise keep them, shortened,
+        // and running up() again fails with "Duplicate key name". Fixed under #16.
+        Schema::table('enrollments', function (Blueprint $table) {
+            $table->dropIndex(['student_id', 'course_id', 'balance_due']);
+            $table->dropIndex(['student_id', 'access_locked']);
+        });
+
         Schema::table('enrollments', function (Blueprint $table) {
             foreach (['total_price', 'balance_due', 'payment_deadline', 'access_locked', 'last_balance_reminder_sent_at'] as $col) {
                 if (Schema::hasColumn('enrollments', $col)) {

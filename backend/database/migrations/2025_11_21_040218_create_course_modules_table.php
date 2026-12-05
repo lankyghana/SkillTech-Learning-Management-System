@@ -16,7 +16,10 @@ return new class extends Migration
             $table->integer('order_index')->default(0);
             $table->timestamps();
 
-            $table->foreign('course_id')->references('id')->on('courses')->onDelete('cascade');
+            // The foreign key to courses is added by 2025_11_21_040218_create_courses_table.
+            // Both files share a timestamp and Laravel runs them by name, so this one runs
+            // first, before `courses` exists. MySQL/MariaDB reject a key to a missing table.
+            // Changed under #16; the resulting schema is the same. See docs/database/MIGRATIONS.md.
             $table->index('course_id');
         });
     }
