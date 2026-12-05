@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { useAuthStore } from '@/store/authStore'
+import { usePortalRedirect } from '@/hooks/usePortalRedirect'
 import { RoleMismatchError } from '@/store/authStore'
 
 interface LoginForm {
@@ -15,6 +16,7 @@ interface LoginForm {
 
 export const AdminLogin = () => {
   const navigate = useNavigate()
+  const { destinationAfterSignIn, signedInRedirect } = usePortalRedirect('admin')
   const { initialize } = useAuthStore()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -30,7 +32,7 @@ export const AdminLogin = () => {
       await signIn({ email: data.email, password: data.password, login_as: 'admin' })
       await initialize()
 
-      navigate('/admin')
+      navigate(destinationAfterSignIn(), { replace: true })
     } catch (err) {
       if (err instanceof RoleMismatchError) {
         setError(err.message)
@@ -40,6 +42,11 @@ export const AdminLogin = () => {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  // Already signed in: go straight to the portal instead of showing the form again.
+  if (signedInRedirect && !isLoading) {
+    return <Navigate to={signedInRedirect} replace />
   }
 
   return (

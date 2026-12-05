@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { Eye, EyeOff } from 'lucide-react'
 
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { useAuthStore } from '@/store/authStore'
+import { usePortalRedirect } from '@/hooks/usePortalRedirect'
 import { NextStepError } from '@/store/authStore'
 import { RoleMismatchError } from '@/store/authStore'
 
@@ -17,6 +18,7 @@ interface LoginForm {
 
 export const Login = () => {
   const navigate = useNavigate()
+  const { destinationAfterSignIn, signedInRedirect } = usePortalRedirect('student')
   const { signIn, initialize } = useAuthStore()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -38,7 +40,7 @@ export const Login = () => {
 
       await initialize()
 
-      navigate('/dashboard')
+      navigate(destinationAfterSignIn(), { replace: true })
     } catch (err) {
       if (err instanceof NextStepError && err.next_step === 'select-course') {
         navigate('/select-course')
@@ -54,6 +56,11 @@ export const Login = () => {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  // Already signed in: go straight to the portal instead of showing the form again.
+  if (signedInRedirect && !isLoading) {
+    return <Navigate to={signedInRedirect} replace />
   }
 
   return (
