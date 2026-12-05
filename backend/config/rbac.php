@@ -102,6 +102,12 @@ return [
         'GET api/admin/courses' => ['admin.manage'],
         'GET api/admin/courses/{id}' => ['admin.manage'],
         'POST api/admin/courses/{id}/curriculum' => ['admin.manage'],
+        // Instructor assignments to courses (#37)
+        'GET api/admin/instructors' => ['admin.manage'],
+        'GET api/admin/courses/{courseId}/instructors' => ['admin.manage'],
+        'POST api/admin/courses/{courseId}/instructors' => ['admin.manage'],
+        'PUT api/admin/course-instructors/{id}' => ['admin.manage'],
+        'POST api/admin/course-instructors/{id}/end' => ['admin.manage'],
         'GET api/enrollments' => ['admin.manage'],
         'POST api/enrollments' => ['admin.manage'],
         'GET api/enrollments/{enrollment}' => ['admin.manage'],

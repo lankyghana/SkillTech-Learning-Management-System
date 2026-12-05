@@ -3,8 +3,8 @@
 namespace App\Policies;
 
 use App\Models\Assignment;
-use App\Models\Course;
 use App\Models\User;
+use App\Support\InstructorScope;
 
 class AssignmentPolicy
 {
@@ -36,11 +36,8 @@ class AssignmentPolicy
             return $this->created($user, $assignment);
         }
 
-        // Queried directly: callers may have eager-loaded the course without instructor_id.
-        return Course::query()
-            ->whereKey($assignment->course_id)
-            ->where('instructor_id', $user->id)
-            ->exists();
+        // Only an instructor currently assigned to the course (#37).
+        return InstructorScope::teaches($user, (string) $assignment->course_id);
     }
 
     public function grade(User $user, Assignment $assignment): bool
@@ -50,7 +47,7 @@ class AssignmentPolicy
 
     /**
      * Whoever may read an assignment may also change it: any administrator, or the course's
-     * current instructor. Without a course, that is the instructor who created it.
+     * currently assigned instructor. Without a course, that is the instructor who created it.
      */
     public function update(User $user, Assignment $assignment): bool
     {

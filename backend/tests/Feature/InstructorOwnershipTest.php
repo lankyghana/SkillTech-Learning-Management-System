@@ -87,7 +87,13 @@ class InstructorOwnershipTest extends TestCase
 
     public function test_instructor_loses_access_after_the_course_is_reassigned(): void
     {
-        $this->course->forceFill(['instructor_id' => $this->intruder->id])->save();
+        // Reassignment is done with assignments (#37): the owner's ends, the new instructor's starts.
+        $this->course->instructorAssignments()->where('instructor_id', $this->owner->id)
+            ->update(['ends_on' => now()->subDay()->toDateString()]);
+        $this->course->instructorAssignments()->create([
+            'instructor_id' => $this->intruder->id,
+            'starts_on' => now()->toDateString(),
+        ]);
         $id = $this->assignment->id;
 
         $this->withBearer($this->owner)->getJson("/api/assignments/{$id}/submissions")->assertForbidden();

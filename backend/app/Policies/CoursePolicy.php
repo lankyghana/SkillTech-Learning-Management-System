@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Course;
 use App\Models\User;
+use App\Support\InstructorScope;
 
 class CoursePolicy
 {
@@ -13,12 +14,12 @@ class CoursePolicy
     }
 
     /**
-     * Whether the user runs this course: any administrator, or its assigned instructor.
+     * Whether the user runs this course: any administrator, or an instructor with a current
+     * assignment to it (#37). An ended or not-yet-started assignment gives no access.
      */
     public function teach(User $user, Course $course): bool
     {
-        return $user->isAdmin()
-            || ($user->isInstructor() && (string) $course->instructor_id === (string) $user->id);
+        return $user->isAdmin() || InstructorScope::teaches($user, $course);
     }
 
     public function update(User $user, Course $course): bool

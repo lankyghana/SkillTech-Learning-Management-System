@@ -98,6 +98,8 @@ class DemoDataSeeder extends Seeder
             DB::table('enrollments')->whereIn('student_id', $studentIds)->orWhereIn('course_id', $courseIds)->delete();
             DB::table('payments')->where('reference', 'like', self::REFERENCE_PREFIX . '%')
                 ->orWhereIn('student_id', $studentIds)->orWhereIn('course_id', $courseIds)->delete();
+            // Instructor assignments (#37) refuse the course delete, so they go first.
+            DB::table('course_instructors')->whereIn('course_id', $courseIds)->delete();
             DB::table('courses')->whereIn('id', $courseIds)->delete();
             DB::table('users')->whereIn('id', $studentIds)->delete();
         });
@@ -173,6 +175,17 @@ class DemoDataSeeder extends Seeder
                 'enrollment_count' => 0,
                 'start_date' => $start,
                 'end_date' => $start->copy()->addWeeks($def['weeks']),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            // The demo instructor teaches every demo course (#37: access comes from assignments).
+            DB::table('course_instructors')->insert([
+                'id' => (string) Str::uuid(),
+                'course_id' => $id,
+                'instructor_id' => $instructorId,
+                'role' => 'lead',
+                'starts_on' => $now->toDateString(),
+                'ends_on' => null,
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);

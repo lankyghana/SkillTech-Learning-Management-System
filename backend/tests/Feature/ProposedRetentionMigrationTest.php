@@ -169,6 +169,8 @@ class ProposedRetentionMigrationTest extends TestCase
             'id' => $messageId, 'course_id' => (string) $discussed->id, 'sender_id' => $admin->id,
             'recipient_id' => $this->ids['student'], 'subject' => 'Kept', 'content' => 'Body',
         ]);
+        // A course's instructor assignments are deleted with it, as CourseController@destroy does (#37).
+        DB::table('course_instructors')->where('course_id', $discussed->id)->delete();
         DB::table('courses')->where('id', $discussed->id)->delete();
 
         $this->assertDatabaseHas('messages', ['id' => $messageId, 'course_id' => null, 'subject' => 'Kept']);
