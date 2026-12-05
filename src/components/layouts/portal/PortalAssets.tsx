@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import type { CSSProperties } from 'react'
 
-// Assets exported from the Figma design system ("SkillTech" file, Student portal).
+// Assets exported from the Figma design system ("SkillTech" file, Student and Instructor portals).
 // Files live in public/portal/.
 
 export type PortalIconName =
@@ -23,6 +23,9 @@ export type PortalIconName =
   | 'up'
   | 'video'
   | 'plus'
+  | 'users'
+  | 'mega'
+  | 'cal'
 
 /**
  * A Figma icon drawn through a CSS mask, so it keeps the exact Figma shape while its colour

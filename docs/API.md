@@ -166,3 +166,19 @@ Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so
 ```
 
 `students_count` counts active enrolments. `GET /api/assignments` lists, for an instructor, the assignments of these courses (plus their own course-less ones), and `GET /api/courses?instructor_id=` filters the catalogue by current assignment rather than by who created the course.
+
+## Instructor dashboard (#65)
+
+`GET /api/instructor/dashboard` (instructors only, `portal.instructor`). Everything in it is limited to the courses the instructor teaches today (`InstructorScope`), so a course whose assignment has ended drops out at once.
+
+| Key | Contents |
+| --- | --- |
+| `courses` | The same list as `GET /api/instructor/courses`, each with `students_count` (active enrolments). |
+| `stats` | `courses`, `students` (distinct students with an active enrolment in those courses), `waiting_to_grade` (submissions without a grade), `submitted_today`, `due_this_week` (assignments due in the next 7 days). |
+| `submissions_this_week` | Seven `{ date, count }` entries, Sunday to Saturday of the current week. |
+| `marking` | `{ marked, waiting }` for submissions made this week. |
+| `next_session` | The running or next `scheduled`/`live` session (`id`, `title`, `course_id`, `course_title`, `scheduled_at`, `duration_minutes`, `status`, `meeting_link`), or `null`. |
+| `deadlines` | Up to 5 upcoming assignments, soonest first (`id`, `title`, `course_id`, `course_title`, `due_at`, `submissions_count`). |
+| `grading_queue` | Up to 5 ungraded submissions, oldest first (`submission_id`, `assignment_id`, `assignment_title`, `course_title`, `student { id, name, avatar_url }`, `submitted_at`, `late_by_minutes`, 0 when on time). These are the items that need the instructor's action. |
+
+The platform does not record lesson progress or quizzes yet, so the dashboard has no progress or quiz figures; they can be added with #55 and #72/#73.

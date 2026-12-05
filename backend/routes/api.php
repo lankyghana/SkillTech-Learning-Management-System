@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
 use App\Http\Controllers\Api\InstructorCoursesController;
+use App\Http\Controllers\Api\InstructorDashboardController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
@@ -141,8 +142,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
             ->middleware('permission:certificate.read.self');
     });
 
-    // The instructor's own courses: only those with a current assignment (#66).
+    // The instructor's dashboard and own courses: only those with a current assignment (#65, #66).
     Route::middleware(['permission:portal.instructor'])->group(function () {
+        Route::get('/instructor/dashboard', InstructorDashboardController::class);
         Route::get('/instructor/courses', [InstructorCoursesController::class, 'index']);
         Route::get('/instructor/courses/{id}', [InstructorCoursesController::class, 'show'])->whereUuid('id');
     });
