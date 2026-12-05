@@ -135,4 +135,28 @@ class Course extends Model
     {
         return $this->hasMany(Enrollment::class);
     }
+
+    /** Cohorts this course runs in (#17). Attach with ['created_at' => now()]. */
+    public function cohorts()
+    {
+        return $this->belongsToMany(Cohort::class, 'cohort_course')->withPivot('created_at');
+    }
+
+    /** Every instructor assignment, past and present (#17). */
+    public function instructorAssignments()
+    {
+        return $this->hasMany(CourseInstructor::class);
+    }
+
+    /** Instructors assigned to this course today, with role and period on the pivot (#17). */
+    public function currentInstructors()
+    {
+        $today = now()->toDateString();
+
+        return $this->belongsToMany(User::class, 'course_instructors', 'course_id', 'instructor_id')
+            ->withPivot(['id', 'role', 'starts_on', 'ends_on'])
+            ->wherePivot('starts_on', '<=', $today)
+            ->where(fn ($query) => $query->whereNull('course_instructors.ends_on')
+                ->orWhere('course_instructors.ends_on', '>=', $today));
+    }
 }
