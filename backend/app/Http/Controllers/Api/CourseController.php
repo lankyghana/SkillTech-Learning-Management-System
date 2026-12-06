@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseInstructor;
 use App\Support\AuditTrail;
+use App\Support\CourseFields;
 use App\Support\Currency;
 use App\Support\UploadRules;
 use Illuminate\Http\Request;
@@ -216,8 +217,18 @@ class CourseController extends Controller
         $course = Course::findOrFail($id);
         \Illuminate\Support\Facades\Gate::authorize('update', $course);
 
-        if (! $request->user()->isAdmin() && ! $course->published) {
-            throw new \Illuminate\Auth\Access\AuthorizationException;
+        // An assigned instructor edits the teaching content only, on drafts too (they prepare
+        // them). Price, currency, schedule and publication are refused outright (#67).
+        if (! $request->user()->isAdmin()) {
+            $refused = CourseFields::adminOnlyIn($request->all());
+
+            if ($refused !== []) {
+                return response()->json([
+                    'message' => 'Only an administrator can change ' . implode(', ', $refused) . '.',
+                    'code' => 'ADMIN_ONLY_FIELDS',
+                    'fields' => $refused,
+                ], 403);
+            }
         }
 
         $validated = $request->validate([

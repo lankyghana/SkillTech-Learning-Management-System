@@ -60,6 +60,7 @@ class StudentDashboardController extends Controller
             ? collect()
             : DB::table('resources')
                 ->whereIn('course_id', $courseIds)
+                ->where('published', true)
                 ->orderByDesc('created_at')
                 ->limit(10)
                 ->get(['id', 'title', 'type', 'created_at'])
