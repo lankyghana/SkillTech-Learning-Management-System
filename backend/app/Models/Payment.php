@@ -44,6 +44,18 @@ class Payment extends Model
         return $this->belongsTo(Course::class);
     }
 
+    /** The installments this payment paid (#18). */
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(PaymentAllocation::class);
+    }
+
+    /** The enrolment this payment is for (#18). Empty only for payments with no matching enrolment. */
+    public function enrollment(): BelongsTo
+    {
+        return $this->belongsTo(Enrollment::class);
+    }
+
     public function reviews(): HasMany
     {
         // `created_at` has one-second precision, so reviews made in the same second are ordered by
