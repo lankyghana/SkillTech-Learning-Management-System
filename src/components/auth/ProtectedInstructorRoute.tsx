@@ -1,23 +1,24 @@
 import { ReactNode, useEffect } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { Loading } from '@/components/ui/Loading'
+import { PORTAL_HOME, PORTAL_LOGIN, portalHomeFor } from '@/lib/portalRouting'
 
 interface Props { children: ReactNode }
 
 export const ProtectedInstructorRoute = ({ children }: Props) => {
-  const { user, loading, initialized, initialize, isAdmin, isInstructor } = useAuth()
+  const { user, loading, initialized, initialize, isInstructor, role } = useAuth()
+  const location = useLocation()
 
   useEffect(() => {
     if (!initialized) initialize()
   }, [initialized, initialize])
 
   if (loading || !initialized) return <Loading fullScreen text="Loading..." />
-  if (!user) return <Navigate to="/instructor-login" replace />
-  if (isAdmin) return <Navigate to="/admin" replace />
-  if (!isInstructor) return <Navigate to="/dashboard" replace />
+  // Remember the deep link so the instructor login can return here.
+  if (!user) return <Navigate to={PORTAL_LOGIN.instructor} replace state={{ from: location }} />
+  if (!isInstructor) return <Navigate to={portalHomeFor(role) ?? PORTAL_HOME.student} replace />
   return <>{children}</>
 }
 
 export default ProtectedInstructorRoute
-

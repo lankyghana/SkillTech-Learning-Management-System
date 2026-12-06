@@ -1,14 +1,16 @@
 import { ReactNode, useEffect } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import { Loading } from '@/components/ui/Loading'
+import { PORTAL_HOME, PORTAL_LOGIN, portalHomeFor } from '@/lib/portalRouting'
 
 interface AdminRouteProps {
   children: ReactNode
 }
 
 export const AdminRoute = ({ children }: AdminRouteProps) => {
-  const { user, loading, isAdmin, isInstructor, initialized, initialize } = useAuth()
+  const { user, loading, isAdmin, role, initialized, initialize } = useAuth()
+  const location = useLocation()
 
   useEffect(() => {
     if (!initialized) {
@@ -21,14 +23,13 @@ export const AdminRoute = ({ children }: AdminRouteProps) => {
   }
 
   if (!user) {
-    return <Navigate to="/admin-login" replace />
+    // Remember the deep link so the admin login can return here.
+    return <Navigate to={PORTAL_LOGIN.admin} replace state={{ from: location }} />
   }
 
   if (!isAdmin) {
-    return <Navigate to={isInstructor ? '/instructor' : '/dashboard'} replace />
+    return <Navigate to={portalHomeFor(role) ?? PORTAL_HOME.student} replace />
   }
 
   return <>{children}</>
 }
-
-
