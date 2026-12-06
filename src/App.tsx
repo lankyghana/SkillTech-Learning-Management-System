@@ -47,6 +47,7 @@ const ProfileSettings = lazy(() => import('@/pages/student/ProfileSettings').the
 const StudentAssignments = lazy(() => import('@/pages/student/Assignments'))
 const AssignmentView = lazy(() => import('@/pages/student/AssignmentView'))
 const CourseStartsSoon = lazy(() => import('@/pages/student/CourseStartsSoon').then((m) => ({ default: m.CourseStartsSoon })))
+const AccessPaused = lazy(() => import('@/pages/student/AccessPaused'))
 const PayBalance = lazy(() => import('@/pages/student/PayBalance').then((m) => ({ default: m.PayBalance })))
 
 // Admin Dashboard Pages
@@ -128,6 +129,7 @@ function App() {
               <Route path="/dashboard" element={<StudentDashboard />} />
               <Route path="/course-starts-soon/:courseId" element={<CourseStartsSoon />} />
               <Route path="/pay-balance/:courseId" element={<PayBalance />} />
+              <Route path="/dashboard/access" element={<AccessPaused />} />
               <Route path="/dashboard/courses" element={<MyCourses />} />
               <Route path="/dashboard/courses/:id" element={<CourseDashboard />} />
               <Route path="/dashboard/courses/:id/session/:sessionId" element={<LiveSession />} />

@@ -22,6 +22,8 @@ use App\Http\Controllers\Api\CourseSessionsController;
 use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
+use App\Http\Controllers\Api\InstructorCoursesController;
+use App\Http\Controllers\Api\InstructorDashboardController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
@@ -30,6 +32,7 @@ use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
 use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\StudentDashboardController;
+use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserProfileController;
@@ -106,6 +109,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
             ->middleware('permission:enrollment.read.self');
         Route::get('/student/payments', [PaymentController::class, 'studentIndex'])
             ->middleware('permission:financial.read.self');
+        // Which courses are paused and why (#63); readable while restricted, like payments.
+        Route::get('/student/restrictions', StudentRestrictionsController::class)
+            ->middleware('permission:financial.read.self');
         Route::get('/student/submissions/{id}', [SubmissionController::class, 'show'])
             ->middleware('permission:submission.read.self');
 
@@ -138,6 +144,13 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
             ->middleware('permission:certificate.read.self');
         Route::get('/student/certificates/{id}/pdf', [CertificateController::class, 'downloadStudent'])
             ->middleware('permission:certificate.read.self');
+    });
+
+    // The instructor's dashboard and own courses: only those with a current assignment (#65, #66).
+    Route::middleware(['permission:portal.instructor'])->group(function () {
+        Route::get('/instructor/dashboard', InstructorDashboardController::class);
+        Route::get('/instructor/courses', [InstructorCoursesController::class, 'index']);
+        Route::get('/instructor/courses/{id}', [InstructorCoursesController::class, 'show'])->whereUuid('id');
     });
 
     Route::middleware(['permission:teaching.manage'])->group(function () {

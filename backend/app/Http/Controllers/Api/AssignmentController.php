@@ -7,6 +7,7 @@ use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\Submission;
 use App\Support\AssignmentFiles;
+use App\Support\InstructorScope;
 use App\Support\Submissions;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -26,11 +27,12 @@ class AssignmentController extends Controller
 
         $query = Assignment::with(['creator:id,name,email', 'course:id,title']);
 
-        // Instructors see their own courses' assignments, plus their own ones that have no course.
+        // Instructors see the assignments of the courses they currently teach (#66), plus their own
+        // ones that have no course.
         $user = $request->user();
         if (! $user->isAdmin()) {
             $query->where(function ($visible) use ($user) {
-                $visible->whereIn('course_id', Course::query()->where('instructor_id', $user->id)->select('id'))
+                $visible->whereIn('course_id', InstructorScope::courseIds($user))
                     ->orWhere(function ($own) use ($user) {
                         $own->whereNull('course_id')->where('created_by', $user->id);
                     });

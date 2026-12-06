@@ -3,6 +3,9 @@ import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import apiClient from '@/services/apiClient'
+import { payableRestriction, useRestrictionStore } from '@/store/restrictionStore'
+import { formatCurrency } from '@/utils/format'
+import type { StudentRestriction } from '@/services/studentRestrictions'
 import { PortalIcon, PortalLogo, type PortalIconName } from '@/components/layouts/portal/PortalAssets'
 
 // Student portal sidebar, from the Figma "Student / Dashboard" and "Student / Profile" screens.
@@ -94,6 +97,27 @@ const AppPromo = () => (
   </div>
 )
 
+// While a course is paused for an overdue balance, the promo space offers the payment instead (#63).
+const PayPromo = ({ restriction }: { restriction: StudentRestriction }) => {
+  const amount = formatCurrency(restriction.balance_due, restriction.currency ?? undefined)
+  return (
+    <div className="relative overflow-hidden rounded-[20px] bg-blue-950 px-4 pb-4 pt-[18px] text-white">
+      <img src="/portal/texture-contour.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
+      <div className="relative">
+        <p className="text-xl font-semibold leading-[1.12] tracking-[-0.02em]">Pay {amount} to restore access</p>
+        <p className="mt-1.5 text-xs text-white/60">{restriction.course_title} opens again once the payment is confirmed.</p>
+        <Link
+          to={`/pay-balance/${restriction.course_id}`}
+          onClick={() => sessionStorage.setItem('balance_next', `/dashboard/courses/${restriction.course_id}`)}
+          className="mt-2.5 block w-full rounded-full bg-white py-3 text-center text-sm font-semibold text-blue-950 transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        >
+          Pay now
+        </Link>
+      </div>
+    </div>
+  )
+}
+
 interface Props {
   variant?: 'sidebar' | 'drawer'
   onNavigate?: () => void
@@ -104,6 +128,7 @@ export const DashboardSidebar = ({ variant = 'sidebar', onNavigate }: Props) => 
   const navigate = useNavigate()
   const { user, signOut } = useAuthStore()
   const [courseCount, setCourseCount] = useState(0)
+  const payable = useRestrictionStore((state) => payableRestriction(state.restrictions))
 
   useEffect(() => {
     if (!user) return
@@ -179,7 +204,7 @@ export const DashboardSidebar = ({ variant = 'sidebar', onNavigate }: Props) => 
       {variant === 'sidebar' ? (
         <>
           <div className="flex-1" />
-          <AppPromo />
+          {payable ? <PayPromo restriction={payable} /> : <AppPromo />}
         </>
       ) : null}
     </aside>

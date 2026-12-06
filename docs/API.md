@@ -139,3 +139,64 @@ Refusals use `{ "message", "code" }`:
 
 `GET /api/admin/courses` also returns each course's `current_instructors` (`id`, `name`, `full_name`, `email`, `avatar_url`, and `pivot` with `role`, `starts_on`, `ends_on`).
 
+
+## Instructor courses (#66)
+
+Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so the list is exactly the courses the instructor holds a current assignment for (drafts included), and it changes as soon as an assignment starts, is re-dated or ends.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/instructor/courses` | `{ "data": [course, ...] }`, ordered by title. |
+| `GET /api/instructor/courses/{id}` | `{ "data": course }` with `description`, `price`, `currency` and `max_students` added. `403` when the instructor does not teach the course today, `404` when it does not exist. |
+
+```json
+{
+  "id": "9b1d…",
+  "title": "Web Development Foundations",
+  "slug": "web-development-foundations",
+  "short_description": "Build sites",
+  "thumbnail_url": null,
+  "status": "published",
+  "start_date": "2026-09-14T00:00:00+00:00",
+  "end_date": null,
+  "modules_count": 4,
+  "students_count": 42,
+  "assignment": { "role": "lead", "starts_on": "2026-09-14", "ends_on": "2026-12-18" }
+}
+```
+
+`students_count` counts active enrolments. `GET /api/assignments` lists, for an instructor, the assignments of these courses (plus their own course-less ones), and `GET /api/courses?instructor_id=` filters the catalogue by current assignment rather than by who created the course.
+
+## Instructor dashboard (#65)
+
+`GET /api/instructor/dashboard` (instructors only, `portal.instructor`). Everything in it is limited to the courses the instructor teaches today (`InstructorScope`), so a course whose assignment has ended drops out at once.
+
+| Key | Contents |
+| --- | --- |
+| `courses` | The same list as `GET /api/instructor/courses`, each with `students_count` (active enrolments). |
+| `stats` | `courses`, `students` (distinct students with an active enrolment in those courses), `waiting_to_grade` (submissions without a grade), `submitted_today`, `due_this_week` (assignments due in the next 7 days). |
+| `submissions_this_week` | Seven `{ date, count }` entries, Sunday to Saturday of the current week. |
+| `marking` | `{ marked, waiting }` for submissions made this week. |
+| `next_session` | The running or next `scheduled`/`live` session (`id`, `title`, `course_id`, `course_title`, `scheduled_at`, `duration_minutes`, `status`, `meeting_link`), or `null`. |
+| `deadlines` | Up to 5 upcoming assignments, soonest first (`id`, `title`, `course_id`, `course_title`, `due_at`, `submissions_count`). |
+| `grading_queue` | Up to 5 ungraded submissions, oldest first (`submission_id`, `assignment_id`, `assignment_title`, `course_title`, `student { id, name, avatar_url }`, `submitted_at`, `late_by_minutes`, 0 when on time). These are the items that need the instructor's action. |
+
+The platform does not record lesson progress or quizzes yet, so the dashboard has no progress or quiz figures; they can be added with #55 and #72/#73.
+
+## Student restrictions (#63)
+
+`GET /api/student/restrictions` (students only, `portal.student` + `financial.read.self`). Lists the student's current (not withdrawn) enrolments whose learning access is paused, by course title.
+
+```json
+{ "data": { "restricted": true, "restrictions": [ { "course_id": "…", "course_title": "Web Development", "cause": "overdue_balance", "…": "…" } ] } }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `cause` | `admin_hold` when an administrator locked the enrolment (`access_locked`), otherwise `overdue_balance`. A hold wins when both apply. |
+| `overdue`, `admin_hold` | Each rule on its own (same checks as `EnrollmentAccessService::isOverdue` / `isManuallyRestricted`). |
+| `can_pay_to_release` | `true` only for an overdue balance without a hold: paying it releases access as soon as the payment is verified. |
+| `currency`, `total_price`, `amount_paid`, `balance_due` | The enrolment's money figures. |
+| `payment_deadline`, `paused_since`, `days_overdue` | When the balance was due; `paused_since` is that deadline when overdue, else `null`. |
+
+The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:courseId`) or `ACCESS_RESTRICTED` (sent to `/dashboard/access`) from course content. Account-wide restriction (`ACCOUNT_RESTRICTED`) is not listed here yet; separating it from course restrictions is #33.

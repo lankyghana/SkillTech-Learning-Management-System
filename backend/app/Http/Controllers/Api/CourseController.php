@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseInstructor;
 use App\Support\AuditTrail;
 use App\Support\Currency;
 use App\Support\UploadRules;
@@ -38,8 +39,10 @@ class CourseController extends Controller
             $query->where('status', $request->status);
         }
 
-        if ($request->has('instructor_id')) {
-            $query->where('instructor_id', $request->instructor_id);
+        // Courses this instructor teaches now (#66), not the ones they happened to create.
+        if ($request->filled('instructor_id')) {
+            $query->whereIn('id', CourseInstructor::query()->select('course_id')
+                ->where('instructor_id', $request->integer('instructor_id'))->current());
         }
 
         if ($request->filled('search')) {

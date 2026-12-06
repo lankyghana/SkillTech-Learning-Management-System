@@ -60,6 +60,7 @@ return [
         'GET api/enrollment-status/{courseId}' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/enrollments' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/payments' => ['portal.student', 'financial.read.self'],
+        'GET api/student/restrictions' => ['portal.student', 'financial.read.self'],
         'GET api/student/submissions/{id}' => ['portal.student', 'submission.read.self'],
         'GET api/student/assignments' => ['portal.student', 'assignment.read.self'],
         'GET api/student/assignments/{id}' => ['portal.student', 'assignment.read.self'],
@@ -72,6 +73,10 @@ return [
         'GET api/sessions/{sessionId}' => ['portal.student', 'course.content.read'],
         'GET api/student/certificates' => ['portal.student', 'certificate.read.self'],
         'GET api/student/certificates/{id}/pdf' => ['portal.student', 'certificate.read.self'],
+
+        'GET api/instructor/dashboard' => ['portal.instructor'],
+        'GET api/instructor/courses' => ['portal.instructor'],
+        'GET api/instructor/courses/{id}' => ['portal.instructor'],
 
         'POST api/uploads' => ['teaching.manage'],
         'POST api/courses' => ['teaching.manage'],

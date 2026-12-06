@@ -374,6 +374,10 @@ class DemoDataSeeder extends Seeder
             'payment_id' => $linkedPaymentId,
             'enrolled_at' => $enrolledAt,
             'payment_status' => $paymentStatus,
+            // Paid in part or in full, so active: what a verified payment sets (and the
+            // status migration's backfill rule), and what instructor student counts read.
+            'status' => 'active',
+            'activated_at' => $enrolledAt,
             'amount_paid' => $paid,
             'total_price' => $total,
             'balance_due' => max(0, $total - $paid),
