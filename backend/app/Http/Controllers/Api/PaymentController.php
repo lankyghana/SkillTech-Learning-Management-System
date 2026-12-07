@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Support\Currency;
 use App\Support\EnrollmentStatus;
+use App\Support\Payments\CourseLock;
 use App\Support\Payments\GatewayManager;
 use App\Support\Payments\GatewaySettings;
 use App\Support\Payments\GatewayUnavailableException;
@@ -323,8 +324,12 @@ class PaymentController extends Controller
             ], 422);
         }
 
+        // Shared lock on the course, last in the order student, intent, currency, course, held to the
+        // end of this transaction: an edit of the course's price or currency waits for the payment
+        // recorded here, and this payment waits for an edit in progress and then reads what it
+        // wrote. See CourseLock. The provider is not called while it is held (see initiate()).
         /** @var Course $course */
-        $course = Course::query()->findOrFail($validated['course_id']);
+        $course = CourseLock::shared($validated['course_id']);
         $isPublished = (bool) ($course->published ?? false);
         if (! $isPublished && $course->status !== 'published') {
             return response()->json([

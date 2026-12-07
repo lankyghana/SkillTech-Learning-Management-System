@@ -156,11 +156,15 @@ $actions = [
         ]);
         $student = $make('student', $args['student'] ?? []);
         $admin = $make('admin');
-        $course = Course::create([
-            'title' => 'Concurrency course ' . Str::random(8), 'description' => 'd', 'instructor_id' => $make('instructor')->id,
-            'price' => $args['price'] ?? 100, 'currency' => array_key_exists('course_currency', $args) ? $args['course_currency'] : 'GHS', 'duration_weeks' => 4,
-            'start_date' => now()->addWeek(), 'status' => 'published', 'published' => true,
-        ]);
+        // A course given by id is shared with the other seeds, so that several students contend for it.
+        $course = ! empty($args['course_id'])
+            ? Course::query()->findOrFail($args['course_id'])
+            : Course::create([
+                'title' => 'Concurrency course ' . Str::random(8), 'description' => 'd', 'instructor_id' => $make('instructor')->id,
+                'price' => $args['price'] ?? 100, 'price_minor' => (int) round(($args['price'] ?? 100) * 100),
+                'currency' => array_key_exists('course_currency', $args) ? $args['course_currency'] : 'GHS', 'duration_weeks' => 4,
+                'start_date' => now()->addWeek(), 'status' => 'published', 'published' => true,
+            ]);
 
         $payments = [];
         foreach ($args['payments'] ?? [] as $spec) {
@@ -238,6 +242,20 @@ $actions = [
     'enrol' => fn (array $args) => $send('POST', '/api/enrollments', [
         'student_id' => $args['student_id'], 'course_id' => $args['course_id'], 'reason' => 'concurrency test',
     ], ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    // Course price and currency: an administrator edits a course, and the state is read back.
+    'update_course' => fn (array $args) => $send('PUT', "/api/courses/{$args['course_id']}", $args['body'],
+        ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    'inspect_course' => fn (array $args) => [
+        'course' => (array) DB::table('courses')->where('id', $args['course_id'])->first(['price', 'currency']),
+        'payments' => DB::table('payments')->where('course_id', $args['course_id'])->orderBy('created_at')
+            ->get(['currency', 'amount_minor', 'status'])->map(fn ($row) => (array) $row)->all(),
+        'enrollments' => DB::table('enrollments')->where('course_id', $args['course_id'])
+            ->get(['total_price', 'amount_paid', 'balance_due', 'payment_status'])->map(fn ($row) => (array) $row)->all(),
+        'edits' => DB::table('security_audit_logs')->where('event', 'course.updated')->count(),
+        'deadlocks' => $deadlocks(),
+    ],
 
     'remove_currency_row' => function () {
         DB::table('settings')->where('key', 'platform_currency')->delete();

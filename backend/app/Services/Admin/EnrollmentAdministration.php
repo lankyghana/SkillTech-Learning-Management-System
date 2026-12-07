@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Support\Admin\Refused;
 use App\Support\AuditTrail;
+use App\Support\Payments\CourseLock;
 use App\Support\Payments\PaidAmount;
 use App\Support\Payments\PlatformCurrencyLock;
 use App\Support\Payments\StudentPaymentLock;
@@ -60,8 +61,11 @@ final class EnrollmentAdministration
             // waits for a change in progress. See PlatformCurrencyLock.
             $platform = PlatformCurrencyLock::inForce(PlatformCurrencyLock::shared()) ?? '';
 
+            // Shared lock on the course, after the platform currency's, held to the end of this
+            // transaction: an edit of its price or currency waits for this enrolment, and this
+            // enrolment is priced with what that edit wrote. See CourseLock.
             /** @var Course $course */
-            $course = Course::query()->findOrFail($courseId);
+            $course = CourseLock::shared($courseId);
             if (! $course->published && $course->status !== 'published') {
                 throw new Refused(422, 'COURSE_NOT_AVAILABLE', 'The course is not published, so students cannot be enrolled in it.');
             }

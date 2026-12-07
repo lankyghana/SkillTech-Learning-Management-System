@@ -12,8 +12,8 @@ use App\Models\User;
  *  - MySQL (REPEATABLE READ) fixes what a transaction can see at its first ordinary read.
  *    A transaction that read before waiting for this lock would total payments without
  *    those confirmed while it waited.
- *  - One order (student, enrollment intent, payment, enrollment) keeps transactions from
- *    deadlocking each other.
+ *  - One order keeps transactions from deadlocking each other: student, enrollment intent,
+ *    platform currency (PlatformCurrencyLock), course (CourseLock), then payment and enrollment rows.
  *
  * Under this lock, find rows with ordinary reads and lock or update them by primary key.
  * Locking a search that matches nothing, or a range, also locks gaps that other students'

@@ -8,6 +8,7 @@ use App\Models\CourseInstructor;
 use App\Support\AuditTrail;
 use App\Support\CourseFields;
 use App\Support\Currency;
+use App\Support\Payments\CourseLock;
 use App\Support\UploadRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -304,7 +305,10 @@ class CourseController extends Controller
 
         DB::transaction(function () use ($course, $validated, $request) {
             // Row lock first, so the check below and the change cannot be separated by another change to this course.
-            $course = Course::query()->lockForUpdate()->findOrFail($course->id);
+            // Exclusive: it also waits for every payment, enrolment and settlement that has this course
+            // locked shared, and keeps new ones out until this commits. This transaction takes no other
+            // lock, so it cannot be one end of a cycle. See CourseLock.
+            $course = CourseLock::exclusive($course->id);
             $this->assertCurrencyMayChange($course, $validated);
 
             $before = $this->courseSnapshot($course);

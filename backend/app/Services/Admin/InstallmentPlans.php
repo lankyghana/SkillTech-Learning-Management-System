@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Admin\Refused;
 use App\Support\AuditTrail;
 use App\Support\Currency;
+use App\Support\Payments\CourseLock;
 use App\Support\Payments\StudentPaymentLock;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -194,14 +195,21 @@ final class InstallmentPlans
      */
     public function issue(User $actor, string $enrollmentId, string $planId, string $reason): array
     {
-        $studentId = DB::table('enrollments')->where('id', $enrollmentId)->value('student_id');
-        if ($studentId === null) {
+        // Whose enrolment, and for which course: neither ever changes, and both are needed to lock
+        // in the order student, course, enrolment before reading anything else.
+        $owner = DB::table('enrollments')->where('id', $enrollmentId)->first(['student_id', 'course_id']);
+        if ($owner === null) {
             throw (new ModelNotFoundException)->setModel(Enrollment::class, [$enrollmentId]);
         }
+        $studentId = $owner->student_id;
 
-        DB::transaction(function () use ($actor, $studentId, $enrollmentId, $planId, $reason) {
+        DB::transaction(function () use ($actor, $studentId, $owner, $enrollmentId, $planId, $reason) {
             $student = StudentPaymentLock::acquire($studentId)
                 ?? throw (new ModelNotFoundException)->setModel(User::class, [$studentId]);
+
+            // Shared, after the student's lock and before the enrolment's row: the fee compared
+            // below cannot change before this transaction ends. See CourseLock.
+            $course = CourseLock::shared($owner->course_id);
 
             $row = DB::table('enrollments')->where('id', $enrollmentId)->lockForUpdate()->first()
                 ?? throw (new ModelNotFoundException)->setModel(Enrollment::class, [$enrollmentId]);
@@ -219,7 +227,6 @@ final class InstallmentPlans
                 throw new Refused(422, 'PLAN_COURSE_MISMATCH', 'The plan belongs to a different course.');
             }
 
-            $course = Course::query()->findOrFail($row->course_id);
             if (! self::reconciles($plan, $course)) {
                 throw new Refused(409, 'PLAN_OUT_OF_SYNC', 'The plan no longer adds up to the course fee.', [
                     'fee_minor' => self::feeMinor($course),

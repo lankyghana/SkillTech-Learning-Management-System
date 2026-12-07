@@ -3,7 +3,6 @@
 namespace App\Support\Payments;
 
 use App\Http\Controllers\Api\PaymentController;
-use App\Models\Course;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +50,12 @@ class PaymentSettlement
             // First statement, so that later reads include every payment confirmed before this one.
             StudentPaymentLock::acquire($payment->student_id);
 
+            // Shared, second, as everywhere (student, ..., course, then payment rows): a new enrolment
+            // takes the course price as it is here, so an edit of that price waits for this
+            // transaction. A payment's course never changes, so it is known before the payment is
+            // locked. Not held during the provider call above. See CourseLock.
+            $course = CourseLock::sharedOrNull($payment->course_id);
+
             /** @var Payment $locked */
             $locked = Payment::query()->whereKey($payment->getKey())->lockForUpdate()->firstOrFail();
 
@@ -78,7 +83,6 @@ class PaymentSettlement
 
             // Same transaction as the status change: if fulfilment fails, the payment stays retryable.
             $user = User::query()->find($locked->student_id);
-            $course = Course::query()->find($locked->course_id);
             if ($user && $course) {
                 PaymentController::fulfillPayment($locked, $reference, $user, $course);
             }
