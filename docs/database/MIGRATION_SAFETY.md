@@ -180,8 +180,13 @@ Every migration classed as data-changing or destructive gets a row here **before
 | Migration | Class | What it changes | Data at risk / safeguard | Approval |
 |---|---|---|---|---|
 | `2026_12_04_000001_restrict_historical_record_deletes` | Destructive (changes delete rules) | 18 FK delete rules; no rows | None changed. Stops on orphans or unexpected rules. Rehearsed (section 8) | Dadzie15 (Member 7), PR #____, date ________; Quality & Debt Lead ________ |
-
 | `2026_12_05_000004_backfill_course_instructors_from_courses` (#17) | Data-changing (insert only) | Adds one current `lead` row in `course_instructors` for each course's existing `instructor_id`, starting on the course's creation date. No existing row changes. Idempotent; stops if any course is left without an assignment | Dadzie15 (Member 7), PR #____ |
+| `2026_12_06_000002_backfill_restrictions_from_flags` (#18) | Data-changing (insert only) | Adds an active `restrictions` row for each enrolment with `access_locked = 1` and each user whose status is not ''/pending/active. Flags unchanged. Idempotent; stops if a locked enrolment has no record | Dadzie15 (Member 7), PR #____ |
+| `2026_12_06_000003_add_enrollment_to_payments_table` (#18) | Data-changing (fills new column) | Sets `payments.enrollment_id` from `enrollments.payment_id`, then from the unique (student_id, course_id) pair. No amount, status or reference changes | Dadzie15 (Member 7), PR #____ |
+| `2026_12_06_000005_backfill_payment_allocations` (#18) | Data-changing (insert only) | For enrolments with a schedule, records which current installments their successful payments paid (oldest payment first, by sequence). Idempotent; `down()` removes only `backfill` rows | Dadzie15 (Member 7), PR #____ |
+| `2026_12_06_000006_add_status_to_student_installments_table` (#18) | Data-changing (fills new column) | Sets the new `status` from `superseded_at`, allocations and dates | Dadzie15 (Member 7), PR #____ |
+| `2026_12_07_000001_extend_assignments_table` (#19) | Data-changing (fills new columns) | Adds marks, opening time, submission rules and publication state. Every existing assignment set to `published` (`published_at = created_at`, `submission_type = text_and_file`) so students see exactly what they see today. No existing column changed | Dadzie15 (Member 7), PR #____ |
+| `2026_12_07_000003_extend_grades_for_release_and_quizzes` (#19) | Data-changing (loosens a constraint, fills new column) | `grades.submission_id` becomes nullable (a grade now belongs to a submission or a quiz attempt); adds `quiz_attempt_id`, `released_at`, `released_by`. Every existing grade set released (`released_at = updated_at`), so nothing students see changes. `down()` refuses while quiz grades exist | Dadzie15 (Member 7), PR #____ |
 
 **Applied before this policy (recorded retrospectively, no approval on record):**
 
@@ -206,6 +211,9 @@ Every migration classed as data-changing or destructive gets a row here **before
 | 4 Dec 2026 | Same, on SQLite | Same | All three comparisons passed | (same run, summarised here) |
 | 4 Dec 2026 | Team machine (XAMPP, MariaDB 10.11.19) | `RehearsalSeeder` | REHEARSAL PASSED (#20 set, 18 migrations) | `rehearsals/2026-12-04-xampp.txt` |
 | 4 Dec 2026 | Cloud test app on MariaDB 10.11, #17 set (31 migrations from 2026, including the team's `2026_12_01` ones) | `RehearsalSeeder` | All three comparisons passed. Enrolments: 139 paid → active, 42 part-paid → active, 21 pending and 17 failed → pending (team's status backfill); every `cohort_id` empty as designed; 8 of 8 courses got a lead assignment | `rehearsals/2026-12-04-17-mariadb-cloud.txt` |
+| 6 Dec 2026 | Cloud test app on MariaDB 10.11, #18 set (37 migrations from 2026) | `RehearsalSeeder`, plus a schedule / restriction scenario | All three comparisons passed; every backfill checked (see evidence) | `rehearsals/2026-12-06-18-mariadb-cloud.txt` |
+| 6 Dec 2026 | Team machine (XAMPP, MariaDB 10.11.19), #18 set (37 migrations from 2026) | `RehearsalSeeder` | REHEARSAL PASSED: all three comparisons passed, no records lost or changed | `rehearsals/2026-12-06-xampp.txt` |
+| 7 Dec 2026 | Cloud test app on MariaDB 10.11 and SQLite, #19 set (35 migrations from 2026, without #18) | `RehearsalSeeder`, plus a quiz scenario | All three comparisons passed. 17 assignments → `published`; 220 grades → released, none lost; quiz rules, grade revisions and delete protection checked (see evidence) | `rehearsals/2026-12-07-19-mariadb-cloud.txt` |
 | ________ | Team machine (XAMPP), #17 set | `RehearsalSeeder` | ________ | `rehearsals/<date>-xampp.txt` |
 | ________ | Copy of production (with #108) | Production backup | ________ | ________ |
 
