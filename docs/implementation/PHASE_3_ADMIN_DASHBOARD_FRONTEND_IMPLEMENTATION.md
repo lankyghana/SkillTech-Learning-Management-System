@@ -111,20 +111,21 @@ The greeting adds "Current totals as of …". That is the time the browser recei
 
 | Design element | Treatment | Reason | Dependency |
 |---|---|---|---|
-| Confirmed amount and monthly change | "Not available yet" | `total_revenue` is all-time and adds currencies together. It is not shown or recalculated | B-1, B-2 |
-| Overdue amount and students | "Not available yet" | No overdue total | B-1, B-8 |
+| Confirmed amount and monthly change | **Built 2026-12-07** from `GET /api/admin/payments` totals for this and last month, one line per currency, change shown for the biggest currency. Payments are counted by the day they were *started* (the API filters on `created_at`), not confirmed; `total_revenue` is still ignored | Exact confirmation date would need B-2 | B-2 |
+| Overdue amount and students | **Built 2026-12-07** from `GET /api/admin/payments/outstanding`: amount per currency and the number of *enrolments* past their payment deadline. "Students" and "paused" are not shown (no student count or pause state). This is the enrolment-level figure, so it can differ from the installments list | B-8 |
 | "9 joined this week" | Omitted | No weekly count | B-3 |
 | "3 active cohorts" | Omitted | Cohorts do not exist | B-5 |
-| Collections by week | Omitted | No weekly totals or payment confirmation date | B-2 |
-| Waiting for you | Omitted | No approval process. Overdue access is blocked automatically, so it is not presented as pending approval | B-8 |
-| Needs attention | Omitted | None of its five sources exists | B-5, B-7, B-9, B-10, B-11 |
-| Recent activity | Omitted | No audit read API | B-6 |
-| Cohort payments | Omitted | No cohorts or installment plans | B-5, B-7 |
-| Next reminder run | Omitted | No scheduled reminder job | B-13 |
+| Collections by week | **Built 2026-12-07**: seven weeks, one payments-totals request each, in the currency with the most money (others noted, not drawn). This week's bar is hatched. Counted by start date, as above | B-2 for confirmation date | B-2 |
+| Waiting for you | Panel kept in the design's position, saying there is no approval step (2026-12-07); no number or button | No approval process. Overdue access is blocked automatically, so it is not presented as pending approval | B-8 |
+| Needs attention | **Partly built 2026-12-07**: only the two items with a source (overdue installments, payment records needing a check), the same checks as the header bell. Offline payments, instructor assignments, enrolments with no plan, announcement drafts and role changes are not shown | B-5, B-7, B-9, B-10, B-11 |
+| Recent activity | **Built 2026-12-07** from `GET /api/admin/audit-logs` (newest five): who, what, category chip, time. Names are emails as recorded; there are no avatars. The *Audit log* button is omitted because that page does not exist | Audit log page |
+| Cohort payments | Panel kept in position, saying "Not available yet" (2026-12-07); no gauge or figure | No cohorts or installment plans | B-5, B-7 |
+| Next reminder run | Navy panel kept in position, saying nothing is scheduled (2026-12-07); no countdown or controls | No scheduled reminder job | B-13 |
 | Export report | Omitted | No endpoint or definition | B-14 |
 | Payments badge "28" | Omitted | No source | B-1 |
 | Mobile app card | Omitted | No mobile app found in the repository | Product decision |
-| Messages, notifications | Omitted (decided 2026-12-01: no placeholder controls) | No such feature | B-12 |
+| Messages | Omitted (decided 2026-12-01: no placeholder controls) | No such feature | B-12 |
+| Notifications | Bell added 2026-12-07 showing live alerts (overdue installments, payment records needing a check) read from the payments API. No stored notifications, read state or delivery | Stored notifications need #7 | B-12 |
 | Search payments | Box says "Search users" | No payment search | B-14 |
 | Enrolments, Notices, Audit log screens | Not built; sidebar items stay disabled | No enrolment list endpoint (`GET /api/enrollments` is empty), no notices or audit read API | B-4, B-6, B-9 |
 | Users: Cohort and Payment columns and filters, *Import CSV* | Omitted | No cohorts; no per-user payment summary; no import endpoint | B-5, B-1 |

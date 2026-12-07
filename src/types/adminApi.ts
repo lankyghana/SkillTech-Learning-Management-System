@@ -183,3 +183,16 @@ export interface InstallmentPlan {
   created_at: string
   updated_at: string
 }
+
+/** One line of the audit trail (GET /api/admin/audit-logs). Emails are as they were at the time. */
+export interface AuditEntry {
+  id: number
+  event: string
+  category: string
+  actor: { id: number; email: string } | null
+  subject: { id: number; email: string } | null
+  target: { type: string; id: string } | null
+  reason: string | null
+  source: string
+  created_at: string
+}

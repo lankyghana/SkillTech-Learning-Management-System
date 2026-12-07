@@ -3,6 +3,7 @@
 // never sent: the server works them out (contracts section 0).
 import apiClient from '@/services/apiClient'
 import type {
+  AuditEntry,
   Enrollment,
   EnrollmentDetail,
   EnrollmentStatus,
@@ -13,6 +14,7 @@ import type {
   Paginated,
   PaymentDetail,
   PaymentsPage,
+  PaymentTotals,
   PaymentReview,
   PlanItem,
   PlanStatus,
@@ -47,6 +49,10 @@ export const issueInstallments = async (enrollmentId: string, planId: string, re
 
 export const listPayments = async (params: Query, signal?: AbortSignal) =>
   (await apiClient.get<PaymentsPage>('/api/admin/payments', { params: clean(params), signal })).data
+
+/** Confirmed, pending and failed totals for payments started in a period, one entry per currency. */
+export const getPaymentTotals = async (range: { from: string; to: string }, signal?: AbortSignal): Promise<PaymentTotals[]> =>
+  (await listPayments({ from: range.from, to: range.to, per_page: 1 }, signal)).totals
 
 export const getPayment = async (id: string, signal?: AbortSignal) =>
   (await apiClient.get<{ data: PaymentDetail }>(`/api/admin/payments/${id}`, { signal })).data.data
@@ -91,3 +97,8 @@ export const updatePlan = async (id: string, body: PlanInput) =>
 
 export const setPlanState = async (id: string, to: Extract<PlanStatus, 'active' | 'retired'>) =>
   (await apiClient.post<{ data: InstallmentPlan }>(`/api/admin/installment-plans/${id}/${to === 'active' ? 'activate' : 'deactivate'}`)).data.data
+
+// ---- Audit log -----------------------------------------------------------------------------
+
+export const listAuditLogs = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<AuditEntry>>('/api/admin/audit-logs', { params: clean(params), signal })).data

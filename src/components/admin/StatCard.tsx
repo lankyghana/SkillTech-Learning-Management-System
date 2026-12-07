@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpRight } from 'lucide-react'
 
 /** A figure is a real number, or says why there is none. It never falls back to zero. */
 export type Figure =
   | { status: 'loading' }
   | { status: 'ready'; value: number; hint: string }
+  /** Money in one or more currencies, never added together. The first line is the biggest. */
+  | { status: 'money'; lines: { currency: string; compact: string; exact: string }[]; hint: string; tone?: 'alert'; trend?: 'up' | 'down' }
   | { status: 'error' }
   | { status: 'unavailable'; reason: string }
 
@@ -71,6 +73,28 @@ export const StatCard = ({ title, figure, featured = false, link }: StatCardProp
           <>
             <p className="text-[52px] font-bold leading-none tracking-tight">{figure.value.toLocaleString('en-GB')}</p>
             <p className={clsx('mt-3 text-xs', featured ? 'text-white/85' : 'text-primary')}>{figure.hint}</p>
+          </>
+        )}
+
+        {figure.status === 'money' && (
+          <>
+            {figure.lines.map((line, index) => (
+              <p
+                key={line.currency}
+                className={clsx(index === 0 ? 'text-[36px] font-bold leading-none tracking-tight xl:text-[40px]' : 'mt-1.5 text-lg font-semibold leading-tight')}
+              >
+                <span aria-hidden="true">{line.compact}</span>
+                <span className="sr-only">{line.exact}</span>
+              </p>
+            ))}
+            <p className={clsx('mt-3 flex items-center gap-2 text-xs', featured ? 'text-white/85' : figure.tone === 'alert' ? 'text-red-600' : 'text-primary')}>
+              {figure.trend && (
+                <span aria-hidden="true" className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border border-current">
+                  {figure.trend === 'up' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+                </span>
+              )}
+              {figure.hint}
+            </p>
           </>
         )}
 
