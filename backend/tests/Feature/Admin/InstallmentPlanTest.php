@@ -345,9 +345,11 @@ class InstallmentPlanTest extends AdminTestCase
         $course = $this->priced();
         $enrolment = $this->enrolment($student, $course);
         $first = $this->activePlan($course, ['name' => 'First']);
-        $second = $this->activePlan($course, ['name' => 'Second', 'items' => $this->items([50000, 50000])]);
-
         $this->asAdmin()->postJson("/api/enrollments/{$enrolment}/installments", ['plan_id' => $first, 'reason' => 'Initial'])->assertCreated();
+
+        // A course has one active plan, so the first is retired before the second takes over.
+        $this->asAdmin()->postJson("/api/admin/installment-plans/{$first}/deactivate")->assertOk();
+        $second = $this->activePlan($course, ['name' => 'Second', 'items' => $this->items([50000, 50000])]);
         $this->asAdmin()->postJson("/api/enrollments/{$enrolment}/installments", ['plan_id' => $second, 'reason' => 'Student wanted fewer parts'])
             ->assertCreated()->assertJsonCount(2, 'data');
 

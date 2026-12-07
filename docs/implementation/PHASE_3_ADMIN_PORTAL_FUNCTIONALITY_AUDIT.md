@@ -707,6 +707,18 @@ Not fixed here. The test belongs with #20 and #18: update it for the promoted mi
 
 ---
 
+## 14. Individual installment schedules (#43), 2026-12-07
+
+Not committed or deployed when written. Rules and API: [PHASE_3_INSTALLMENT_SCHEDULES.md](PHASE_3_INSTALLMENT_SCHEDULES.md).
+
+- A new enrolment now gets its schedule in the same transaction, from both places that create one (administrator enrolment and payment confirmation).
+- A student can read their own schedule through the API. There is still no student screen (#61).
+- A course may have only one active plan, and issuing the same plan version twice writes nothing.
+- No migration. The six safeguards in section 6.1 are unchanged.
+- **Accepted exception:** an enrolment priced differently from the active plan gets no schedule. It is audited and not shown on any screen.
+- **Open:** schedules do not control access (#46, #47); payments are not allocated to installments (#44).
+- **Tests:** 823 on SQLite, 5 failing (the retention proposal tests, as before); 49 concurrency tests on local MySQL 8.4.8 pass. Not run on MariaDB or production.
+
 ## Appendix: the five tasks to do next
 
 1. **P0-3** *Lock and price rule done 2026-12-07 (sections 12 and 13).* Still to do: approve and run migration `2026_12_07_000005`, verify on production's database engine, check production for 0 totals.

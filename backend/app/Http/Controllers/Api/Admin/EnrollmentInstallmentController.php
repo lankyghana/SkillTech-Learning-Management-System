@@ -26,13 +26,14 @@ class EnrollmentInstallmentController extends Controller
 
     public function store(IssueInstallmentScheduleRequest $request, string $enrollment): JsonResponse
     {
-        $schedule = $this->plans->issue(
+        $issued = $this->plans->issue(
             $request->user(),
             $enrollment,
             (string) $request->validated('plan_id'),
             (string) $request->validated('reason'),
         );
 
-        return response()->json(['data' => $schedule], 201);
+        // 200 when the enrolment already had this version of the plan, so nothing was written.
+        return response()->json(['data' => $issued['schedule']], $issued['created'] ? 201 : 200);
     }
 }

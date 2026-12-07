@@ -270,10 +270,27 @@ $actions = [
             ],
         ], $auth);
         $id = $created['body']['data']['id'] ?? null;
+        if (! ($args['activate'] ?? true)) {
+            return ['plan_id' => $id, 'status' => $created['status']];
+        }
         $activated = $send('POST', "/api/admin/installment-plans/{$id}/activate", [], $auth);
 
         return ['plan_id' => $id, 'status' => $activated['status']];
     },
+
+    'activate_plan' => fn (array $args) => $send('POST', "/api/admin/installment-plans/{$args['plan_id']}/activate", [],
+        ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    // Every enrolment of a course with its schedule rows, and the course's active plans.
+    'inspect_schedules' => fn (array $args) => [
+        'enrollments' => DB::table('enrollments')->where('course_id', $args['course_id'])->orderBy('student_id')->get(['id', 'student_id', 'total_price'])
+            ->map(fn ($row) => (array) $row + ['rows' => DB::table('student_installments')->where('enrollment_id', $row->id)
+                ->whereNull('superseded_at')->orderBy('sequence')->get(['sequence', 'plan_version', 'amount_minor'])
+                ->map(fn ($item) => (array) $item)->all(),
+                'all_rows' => DB::table('student_installments')->where('enrollment_id', $row->id)->count()])->all(),
+        'active_plans' => DB::table('installment_plans')->where('course_id', $args['course_id'])->where('status', 'active')->count(),
+        'deadlocks' => $deadlocks(),
+    ],
 
     'update_plan' => fn (array $args) => $send('PUT', "/api/admin/installment-plans/{$args['plan_id']}", $args['body'],
         ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),

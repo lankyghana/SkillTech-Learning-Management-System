@@ -148,6 +148,8 @@ Only for an enrolment that never took effect. Refused with `409 ENROLLMENT_HAS_R
 
 A plan is a template tied to a course. **Issuing** a plan to an enrolment copies its items into that enrolment's own schedule. After that, nothing about the plan reaches the enrolment: editing, re-pricing, retiring or replacing the plan leaves every issued schedule exactly as it was. Re-issuing replaces an enrolment's current schedule and keeps the old rows as history.
 
+**A schedule is also issued automatically** when an enrolment is created for a course with an active plan, and **a course has at most one active plan** (#43). Full rules, including the student endpoint: [PHASE_3_INSTALLMENT_SCHEDULES.md](PHASE_3_INSTALLMENT_SCHEDULES.md).
+
 A schedule is a reminder structure, not a ledger. It never changes an enrolment's balance and never writes a payment. What a student owes remains the enrolment's agreed total less successful payments. The paid part of each installment is calculated on every read from the enrolment's successful payments in the schedule's currency, applied to installments oldest first; payments in another currency are ignored, never converted.
 
 ### Plan object
@@ -198,7 +200,7 @@ Body, all optional: `name`, `grace_days`, `items` (replaces the whole list and i
 
 ### `POST /api/admin/installment-plans/{id}/activate`
 
-Draft or retired to active. Refused `409 PLAN_OUT_OF_SYNC` (with `fee_minor`, `plan_total_minor`, currencies) if the plan no longer adds up to the course fee; `409 INVALID_STATE` if already active.
+Draft or retired to active. Refused `409 COURSE_HAS_ACTIVE_PLAN` (with `active_plan_id`) while the course has another active plan; `409 PLAN_OUT_OF_SYNC` (with `fee_minor`, `plan_total_minor`, currencies) if the plan no longer adds up to the course fee; `409 INVALID_STATE` if already active.
 
 ### `POST /api/admin/installment-plans/{id}/deactivate`
 
@@ -220,7 +222,7 @@ Active to retired. `409 INVALID_STATE` otherwise. Issued schedules are untouched
 
 ### `POST /api/enrollments/{id}/installments`
 
-Issue a plan to an enrolment. Body: `plan_id` (UUID, required), `reason` (required). `201` `{ "data": [ <installment row> ] }`. The enrolment row and all payments are unchanged. Refusals:
+Issue a plan to an enrolment. Body: `plan_id` (UUID, required), `reason` (required). `201` `{ "data": [ <installment row> ] }`, or `200` with the same body when the enrolment already has this version of the plan and nothing was written. The enrolment row and all payments are unchanged. Refusals:
 
 | Status | `code` | Meaning |
 |---|---|---|

@@ -9,6 +9,7 @@ use App\Models\EnrollmentIntent;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Admin\InstallmentPlans;
 use App\Support\Currency;
 use App\Support\EnrollmentStatus;
 use App\Support\Payments\CourseLock;
@@ -695,6 +696,9 @@ class PaymentController extends Controller
                     'created_at' => now(),
                     'updated_at' => now(),
                 ] + (EnrollmentStatus::supported() ? ['status' => 'active', 'activated_at' => now()] : []));
+
+                // From the course's active plan, for the total this enrolment was agreed at.
+                app(InstallmentPlans::class)->generateForNewEnrollment($enrollmentId, $course, (int) round($totalPrice * 100), $student);
             } else {
                 DB::table('enrollments')
                     ->where('id', $existing->id)
