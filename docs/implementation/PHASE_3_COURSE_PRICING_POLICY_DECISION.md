@@ -60,6 +60,7 @@ These follow from the rules or from how the system already works. Any of them ca
 - **c. A checkout's price does not expire.** A link started months ago, confirmed now, still gets the old total. The system has no expiry rule; adding one is a business decision.
 - **d. Payments started before the migration runs.** An enrolment-fee payment among them has no stored total, so its enrolment takes the course price at confirmation. Until the migration runs this applies to **every** enrolment-fee payment, and nothing is flagged. See section 7.
 - **e. After a price change, an enrolment at the old price cannot be given a new schedule.** A plan must add up to the course fee to be created or issued (`PLAN_OUT_OF_SYNC`), and a plan at the new fee does not match the old total (`PLAN_FEE_MISMATCH`). This existing protection was kept. Schedules already issued are unaffected. If old-price enrolments need schedules after a change, the rule "a plan must match the course fee" would have to give way to "a plan must match the enrolment's total".
+- **f. The same applies to automatic schedules** (#43). An enrolment created at the old price after the fee changed gets no schedule; the audit log records why ([PHASE_3_INSTALLMENT_SCHEDULES.md](PHASE_3_INSTALLMENT_SCHEDULES.md), section 2).
 
 ## 5. The adjustment process (rule 7): not built
 

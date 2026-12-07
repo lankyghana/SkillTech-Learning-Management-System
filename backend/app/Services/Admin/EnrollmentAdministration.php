@@ -123,6 +123,9 @@ final class EnrollmentAdministration
             $student->has_active_enrollment = true;
             $student->save();
 
+            // Same transaction: the enrolment and its schedule appear together or not at all.
+            app(InstallmentPlans::class)->generateForNewEnrollment($enrollmentId, $course, (int) round($price * 100), $student, $actor);
+
             AuditTrail::log(
                 'enrollment.created',
                 $actor,

@@ -16,10 +16,14 @@ use App\Support\Payments\StudentPaymentLock;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Administrator-managed installment plans, and issuing a plan's schedule to an enrolment.
+ *
+ * A course has at most one active plan. A new enrolment gets its schedule from that plan, in the
+ * transaction that creates it (generateForNewEnrollment); an administrator can also issue one.
  *
  * How plan changes reach existing enrolments: they do not. A schedule issued to an enrolment is a
  * copy of the plan's items taken at that moment (see StudentInstallment). Editing, retiring or
@@ -36,6 +40,9 @@ final class InstallmentPlans
     public const MAX_ITEMS = 24;
 
     public const MAX_GRACE_DAYS = 90;
+
+    /** The reason recorded for a schedule made by enrolling, not by an administrator's request. */
+    public const GENERATED = 'Generated when the enrolment was created.';
 
     /** The fee a plan must add up to: the course price in minor units. */
     public static function feeMinor(Course $course): int
@@ -139,7 +146,15 @@ final class InstallmentPlans
 
     public function activate(User $actor, string $planId): InstallmentPlan
     {
-        return DB::transaction(function () use ($actor, $planId) {
+        // A plan's course never changes, so it can be read before locking: the course has to be
+        // locked first, in the order everything else uses (course, then plan).
+        $courseId = InstallmentPlan::query()->findOrFail($planId)->course_id;
+
+        return DB::transaction(function () use ($actor, $planId, $courseId) {
+            // Exclusive: two activations for one course run one after the other, so the check
+            // below cannot pass for both.
+            $course = CourseLock::exclusive($courseId);
+
             /** @var InstallmentPlan $plan */
             $plan = InstallmentPlan::query()->lockForUpdate()->findOrFail($planId);
 
@@ -147,7 +162,16 @@ final class InstallmentPlans
                 throw new Refused(409, 'INVALID_STATE', 'The plan is already active.', ['status' => $plan->status]);
             }
 
-            $course = Course::query()->findOrFail($plan->course_id);
+            $other = InstallmentPlan::query()
+                ->where('course_id', $plan->course_id)
+                ->where('status', InstallmentPlan::ACTIVE)
+                ->value('id');
+            if ($other !== null) {
+                throw new Refused(409, 'COURSE_HAS_ACTIVE_PLAN', 'This course already has an active plan. Deactivate it before activating another.', [
+                    'active_plan_id' => (string) $other,
+                ]);
+            }
+
             if (! self::reconciles($plan, $course)) {
                 throw new Refused(409, 'PLAN_OUT_OF_SYNC', 'The plan no longer adds up to the course fee. Edit its installments before activating it.', [
                     'fee_minor' => self::feeMinor($course),
@@ -188,10 +212,11 @@ final class InstallmentPlans
     }
 
     /**
-     * Issue a plan's schedule to an enrolment. Replaces the enrolment's current schedule, if any.
-     * The enrolment's amounts, deadline and payments are not changed.
+     * Issue a plan's schedule to an enrolment. Replaces the enrolment's current schedule, if any;
+     * issuing the version it already has changes nothing. The enrolment's amounts, deadline and
+     * payments are not changed.
      *
-     * @return list<array<string, mixed>>
+     * @return array{created: bool, schedule: list<array<string, mixed>>}
      */
     public function issue(User $actor, string $enrollmentId, string $planId, string $reason): array
     {
@@ -203,7 +228,7 @@ final class InstallmentPlans
         }
         $studentId = $owner->student_id;
 
-        DB::transaction(function () use ($actor, $studentId, $owner, $enrollmentId, $planId, $reason) {
+        $created = DB::transaction(function () use ($actor, $studentId, $owner, $enrollmentId, $planId, $reason) {
             $student = StudentPaymentLock::acquire($studentId)
                 ?? throw (new ModelNotFoundException)->setModel(User::class, [$studentId]);
 
@@ -223,7 +248,6 @@ final class InstallmentPlans
             // the plan row, so this cannot be one end of a cycle. The items are read after the lock.
             /** @var InstallmentPlan $plan */
             $plan = InstallmentPlan::query()->sharedLock()->findOrFail($planId);
-            $plan->load('items');
             if ($plan->status !== InstallmentPlan::ACTIVE) {
                 throw new Refused(409, 'PLAN_NOT_ACTIVE', 'Only an active plan can be issued.', ['status' => $plan->status]);
             }
@@ -248,23 +272,18 @@ final class InstallmentPlans
                 ]);
             }
 
+            // Every writer of this enrolment's schedule holds the student's lock, so this read is
+            // still true when the rows are written.
             $previous = StudentInstallment::query()->where('enrollment_id', $enrollmentId)->whereNull('superseded_at');
-            $previousPlanId = (clone $previous)->value('plan_id');
-            $previous->update(['superseded_at' => now()]);
-
-            foreach ($plan->items as $item) {
-                StudentInstallment::query()->create([
-                    'enrollment_id' => $enrollmentId,
-                    'plan_id' => $plan->id,
-                    'plan_version' => $plan->version,
-                    'sequence' => $item->sequence,
-                    'amount_minor' => $item->amount_minor,
-                    'currency' => $plan->currency,
-                    'due_on' => $item->due_on,
-                    'grace_ends_on' => Carbon::parse($item->due_on)->addDays((int) $plan->grace_days),
-                    'issued_by' => $actor->id,
-                ]);
+            $current = (clone $previous)->first(['plan_id', 'plan_version']);
+            if ($current && (string) $current->plan_id === (string) $plan->id && (int) $current->plan_version === (int) $plan->version) {
+                return false;
             }
+            $previousPlanId = $current?->plan_id;
+            $previous->update(['superseded_at' => now()]
+                + (Schema::hasColumn('student_installments', 'status') ? ['status' => StudentInstallment::STATUS_SUPERSEDED] : []));
+
+            $this->copy($plan, $enrollmentId, $actor->id);
 
             AuditTrail::log(
                 'enrollment.installments_issued',
@@ -277,9 +296,93 @@ final class InstallmentPlans
                 context: ['balance_unchanged' => true],
                 subject: $student,
             );
+
+            return true;
         }, 3);
 
-        return InstallmentSchedule::forEnrollment($enrollmentId, $studentId, (string) DB::table('enrollments')->where('id', $enrollmentId)->value('course_id'));
+        return ['created' => $created, 'schedule' => InstallmentSchedule::forEnrollment($enrollmentId, $studentId, (string) $owner->course_id)];
+    }
+
+    /**
+     * Gives an enrolment that is being created its schedule from the course's active plan. Call
+     * inside the transaction that inserts the enrolment, which must already hold the student's lock
+     * and the course lock: enrolment and schedule then appear together or not at all, and since an
+     * enrolment is created once, so is its schedule.
+     *
+     * A course without an active plan needs nothing. Where there is a plan but it cannot describe
+     * this enrolment's debt, no schedule is made and the audit log says why; the enrolment is never
+     * repriced and never refused for it.
+     */
+    public function generateForNewEnrollment(string $enrollmentId, Course $course, int $agreedTotalMinor, User $student, ?User $actor = null): void
+    {
+        // False until the installment migration has run, so enrolling works on either side of it.
+        if (! Schema::hasTable('student_installments') || $agreedTotalMinor <= 0) {
+            return;
+        }
+
+        // This transaction has already read other rows, so a plain read can be older than a plan
+        // edit that has since committed. Candidates are therefore locked one by one, by key, and
+        // judged by what the locking read returns.
+        $plans = InstallmentPlan::query()
+            ->where('course_id', (string) $course->id)
+            ->where('status', InstallmentPlan::ACTIVE)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id) => InstallmentPlan::query()->whereKey($id)->sharedLock()->first())
+            ->filter(fn (?InstallmentPlan $plan) => $plan?->status === InstallmentPlan::ACTIVE)
+            ->values();
+
+        if ($plans->isEmpty()) {
+            return;
+        }
+
+        $plan = $plans->first();
+        $why = match (true) {
+            // Only from data older than the one-active-plan rule: which one was meant is not known.
+            $plans->count() > 1 => 'SEVERAL_ACTIVE_PLANS',
+            ! self::reconciles($plan, $course) => 'PLAN_OUT_OF_SYNC',
+            (int) $plan->total_minor !== $agreedTotalMinor => 'PLAN_FEE_MISMATCH',
+            default => null,
+        };
+
+        if ($why !== null) {
+            AuditTrail::log('enrollment.installments_not_generated', $actor, 'enrollment', $enrollmentId,
+                after: ['course_id' => (string) $course->id, 'enrollment_total_minor' => $agreedTotalMinor],
+                context: ['why' => $why],
+                subject: $student,
+            );
+
+            return;
+        }
+
+        $this->copy($plan, $enrollmentId, $actor?->id);
+
+        AuditTrail::log('enrollment.installments_issued', $actor, 'enrollment', $enrollmentId,
+            after: ['plan_id' => $plan->id, 'plan_version' => $plan->version, 'installment_count' => $plan->installment_count, 'total_minor' => (int) $plan->total_minor],
+            reason: self::GENERATED,
+            context: ['automatic' => true, 'balance_unchanged' => true],
+            subject: $student,
+        );
+    }
+
+    /** Writes an enrolment's own rows from a plan the caller has locked. */
+    private function copy(InstallmentPlan $plan, string $enrollmentId, ?int $issuedBy): void
+    {
+        // A locking read, like the plan's own: the items of the version just read, never a snapshot
+        // taken before an edit.
+        foreach ($plan->items()->sharedLock()->get() as $item) {
+            StudentInstallment::query()->create([
+                'enrollment_id' => $enrollmentId,
+                'plan_id' => $plan->id,
+                'plan_version' => $plan->version,
+                'sequence' => $item->sequence,
+                'amount_minor' => $item->amount_minor,
+                'currency' => $plan->currency,
+                'due_on' => $item->due_on,
+                'grace_ends_on' => Carbon::parse($item->due_on)->addDays((int) $plan->grace_days),
+                'issued_by' => $issuedBy,
+            ]);
+        }
     }
 
     private function courseCurrency(Course $course): string

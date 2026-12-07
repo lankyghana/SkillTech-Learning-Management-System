@@ -91,6 +91,7 @@ Active = `released_at` empty. `users.status` and `enrollments.access_locked` rem
 3. **Plans stay per course,** as the team built them. Per-cohort plans and due-date offsets from `DB_DESIGN.md` §6.1 are not added; raise them with #42 if needed.
 4. **`Payment` still casts `amount` as `float`.** Storage is exact; the cast is in the code. Changing it alters the API's JSON, so it is left to #44.
 5. **No ledger table** in #18. Allocations plus payments cover the acceptance criteria; a ledger can come with refunds and reversals.
+6. **Schedules are generated with the enrolment** since #43 (no schema change). A replaced row now gets status `superseded` as well as `superseded_at`; other stored statuses still wait for #44 and #46. One current schedule per enrolment is held by the student row lock, not by a constraint: see `docs/implementation/PHASE_3_INSTALLMENT_SCHEDULES.md`.
 
 ## 6. Migration safety (#20)
 
