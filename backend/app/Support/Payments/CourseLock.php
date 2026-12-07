@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
  *     student  ->  enrollment intent  ->  platform currency (shared)  ->  course (shared)
  *                                   ->  payment / enrollment / schedule rows
  *
+ * Issuing a schedule then locks the installment plan shared, last; plan edits lock only the plan.
+ *
  * A step may be missing; the order of the ones present never changes. The course comes last of the
  * shared locks because it is the narrowest one: a course edit takes the course row and nothing
  * else (no student, no platform currency), and a currency change takes the platform row and

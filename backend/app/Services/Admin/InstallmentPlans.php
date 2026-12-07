@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  * enrolment's schedule, keeps the old rows as history and needs a reason.
  *
  * Nothing here writes an enrolment balance or a payment. What a student owes stays what payment
- * fulfilment calculates: the course price less successful payments.
+ * fulfilment calculates: the enrolment's agreed total less successful payments.
  */
 final class InstallmentPlans
 {
@@ -218,8 +218,12 @@ final class InstallmentPlans
                 throw new Refused(409, 'ENROLLMENT_NOT_OPEN', 'A schedule cannot be issued to a withdrawn or completed enrolment.', ['status' => $row->status]);
             }
 
+            // Shared, last: a plan edit or retirement waits for this issue, and this issue waits for one
+            // in progress and copies what it wrote, not the version it replaced. Plan edits lock only
+            // the plan row, so this cannot be one end of a cycle. The items are read after the lock.
             /** @var InstallmentPlan $plan */
-            $plan = InstallmentPlan::query()->with('items')->findOrFail($planId);
+            $plan = InstallmentPlan::query()->sharedLock()->findOrFail($planId);
+            $plan->load('items');
             if ($plan->status !== InstallmentPlan::ACTIVE) {
                 throw new Refused(409, 'PLAN_NOT_ACTIVE', 'Only an active plan can be issued.', ['status' => $plan->status]);
             }

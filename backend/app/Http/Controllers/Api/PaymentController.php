@@ -18,6 +18,7 @@ use App\Support\Payments\GatewayUnavailableException;
 use App\Support\Payments\PaidAmount;
 use App\Support\Payments\PaymentSettlement;
 use App\Support\Payments\PlatformCurrencyLock;
+use App\Support\Payments\PriceContext;
 use App\Support\Payments\StudentPaymentLock;
 use App\Support\Payments\WithdrawnEnrollmentPayment;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -167,7 +168,8 @@ class PaymentController extends Controller
                 return $current;
             }
 
-            foreach (['amount_minor', 'currency', 'gateway'] as $term) {
+            // The total as well as the amount: an enrolment fee is the same whatever the course costs.
+            foreach (['amount_minor', 'currency', 'gateway', 'agreed_total_minor'] as $term) {
                 if ($current[$term] !== $planned[$term]) {
                     return response()->json([
                         'message' => 'Your balance changed while the payment was starting. Please try again.',
@@ -203,7 +205,7 @@ class PaymentController extends Controller
      * student first, so what it reads stays true until the transaction ends.
      *
      * @return JsonResponse|array{user: User, intent: ?EnrollmentIntent, course: Course, amount: float,
-     *     amount_minor: int, currency: string, gateway: string, frontend_url: string}
+     *     amount_minor: int, agreed_total_minor: int, currency: string, gateway: string, frontend_url: string}
      */
     private function planPayment(
         Request $request,
@@ -355,22 +357,29 @@ class PaymentController extends Controller
         $defaultCurrency = PlatformCurrencyLock::inForce($platformCurrencyRow)
             ?? throw new RuntimeException('Platform currency is not configured. Set PLATFORM_CURRENCY or update platform settings.');
         $currency = Currency::normalize((string) ($course->currency ?: $defaultCurrency)) ?: $defaultCurrency;
-        $totalPrice = (float) $course->price;
+
+        // The total this payment is started against: what the enrolment agreed, which no price edit
+        // changes, or, with no enrolment yet, the course price now. Recorded on the payment.
+        $agreedTotal = $currentRow ? (float) $currentRow->total_price : (float) $course->price;
+
+        // An enrolment with no recorded price (legacy data) is left as it is until someone has looked
+        // at it: nothing is charged against it, because it cannot be said what that would pay for.
+        if ($currentRow && $agreedTotal <= 0 && ((float) $course->price > 0 || (float) ($currentRow->balance_due ?? 0) > 0)) {
+            return response()->json([
+                'message' => 'The price of your enrolment needs to be checked before you can pay. Please contact an administrator.',
+                'code' => 'ENROLLMENT_PRICE_UNDER_REVIEW',
+            ], 422);
+        }
 
         // Compute amount to charge (backend-authoritative).
         if ($paymentType === 'enrollment_fee') {
-            $amount = min($this->getEnrollmentFee(), $totalPrice);
+            $amount = min($this->getEnrollmentFee(), $agreedTotal);
         } else {
-            $existingEnrollment = DB::table('enrollments')
-                ->where('student_id', $user->id)
-                ->where('course_id', (string) $course->id)
-                ->first(['balance_due']);
-
             // "balance" needs an enrollment. "full" pays the remaining balance if there is one,
             // otherwise the total price.
-            $amount = $existingEnrollment
-                ? (float) ($existingEnrollment->balance_due ?? 0)
-                : ($paymentType === 'full' ? $totalPrice : 0.0);
+            $amount = $currentRow
+                ? (float) ($currentRow->balance_due ?? 0)
+                : ($paymentType === 'full' ? $agreedTotal : 0.0);
         }
 
         $amount = max(0.0, (float) $amount);
@@ -387,6 +396,7 @@ class PaymentController extends Controller
             'course' => $course,
             'amount' => $amount,
             'amount_minor' => (int) round($amount * 100),
+            'agreed_total_minor' => (int) round($agreedTotal * 100),
             'currency' => $currency,
             'gateway' => $gatewayName,
             'frontend_url' => (string) $frontendUrl,
@@ -412,6 +422,9 @@ class PaymentController extends Controller
         $payment->reference = $reference;
         $payment->gateway = $gatewayName;
         $payment->payment_type = $paymentType;
+        if (PriceContext::supported()) {
+            $payment->agreed_total_minor = $plan['agreed_total_minor'];
+        }
 
         // Protect verify(): include a server-generated state token in the callback URL.
         $state = $this->issueVerifyState($payment);
@@ -635,9 +648,15 @@ class PaymentController extends Controller
                 : null;
             $enrollmentId = $existing ? (string) $existing->id : (string) Str::uuid();
 
-            $totalPrice = $existing && isset($existing->total_price)
-                ? (float) $existing->total_price
-                : (float) $course->price;
+            // An existing enrolment keeps its agreed total. A new one takes the total this payment was
+            // started against, not the course price now (see PriceContext).
+            [$totalPrice, $fromCourse] = $existing
+                ? [(float) $existing->total_price, false]
+                : PriceContext::totalForNewEnrollment($payment, $course);
+
+            // Legacy rows with no price: the money is recorded, but they are not turned into paid or
+            // unpaid ones. Their balance and payment status stay as they are until someone decides.
+            $unpriced = $existing && $totalPrice <= 0;
 
             // Recompute paid amount from authoritative successful payments to avoid double-counting
             // when verify() is called multiple times for the same reference.
@@ -680,18 +699,21 @@ class PaymentController extends Controller
                 DB::table('enrollments')
                     ->where('id', $existing->id)
                     ->update([
-                        'payment_status' => $isPaidInFull ? 'paid' : 'pending',
                         'amount_paid' => $totalPaid,
-                        'total_price' => $totalPrice,
-                        'balance_due' => $balanceDue,
-                        'payment_deadline' => $deadline,
                         // access_locked is deliberately not written: payments never change a manual restriction.
                         'payment_id' => (string) ($payment->id),
                         'updated_at' => now(),
-                    ] + (EnrollmentStatus::supported() && ($existing->status ?? null) === 'pending'
+                    ] + ($unpriced ? [] : [
+                        // total_price is not written: the agreed total never changes here.
+                        'payment_status' => $isPaidInFull ? 'paid' : 'pending',
+                        'balance_due' => $balanceDue,
+                        'payment_deadline' => $deadline,
+                    ]) + (EnrollmentStatus::supported() && ($existing->status ?? null) === 'pending'
                         ? ['status' => 'active', 'activated_at' => $existing->activated_at ?? now()]
                         : []));
             }
+
+            self::flagPriceProblems($payment, $student, $enrollmentId, $unpriced, $existing ? $totalPrice : null, $fromCourse, (float) $course->price);
 
             if ($withdrawn) {
                 // Recorded, but never silent: an administrator has to decide what happens to the money.
@@ -735,6 +757,53 @@ class PaymentController extends Controller
         // Nobody is told they are enrolled in a course they were withdrawn from.
         if (! $withdrawn) {
             self::queueConfirmationOnce($user, $course, $enrollmentId);
+        }
+    }
+
+    /**
+     * Says out loud what settlement would otherwise leave unnoticed about a payment's price. Nothing
+     * is repriced: each case is a flagged review for an administrator.
+     *
+     * @param  ?float  $existingTotal  the agreed total of an enrolment that was already there
+     */
+    private static function flagPriceProblems(Payment $payment, User $student, string $enrollmentId, bool $unpriced, ?float $existingTotal, bool $fromCourse, float $coursePrice): void
+    {
+        $facts = ['enrollment_id' => $enrollmentId];
+
+        if ($unpriced) {
+            PriceContext::flag($payment, PriceContext::NO_PRICE_ON_ENROLLMENT,
+                'The payment was recorded; the balance and payment status were not changed. Establish what the student agreed to pay.',
+                $facts, $student);
+
+            return;
+        }
+
+        $recorded = PriceContext::recordedMinor($payment);
+        if ($existingTotal !== null) {
+            $agreed = (int) round($existingTotal * 100);
+            if ($recorded !== null && $recorded !== $agreed) {
+                PriceContext::flag($payment, PriceContext::DIFFERS,
+                    "It was started against a total of {$recorded} but the enrolment was agreed at {$agreed} (minor units). The enrolment was not repriced.",
+                    $facts + ['payment_total_minor' => $recorded, 'enrollment_total_minor' => $agreed], $student);
+            }
+
+            return;
+        }
+
+        // Only once the column exists: before that, every payment is without it.
+        if ($fromCourse && PriceContext::supported()) {
+            PriceContext::flag($payment, PriceContext::NOT_RECORDED,
+                'The enrolment was priced at the course price at confirmation. Check that is what the student agreed to pay.',
+                $facts, $student);
+        }
+
+        // An older "full" payment, settled for its own amount. Where that is not the price now, the
+        // price normally changed after checkout, but only a person can confirm it.
+        $priceNow = (int) round($coursePrice * 100);
+        if (! $fromCourse && $recorded === null && $payment->amountMinor() !== $priceNow) {
+            PriceContext::flag($payment, PriceContext::NOT_RECORDED,
+                'The enrolment was priced at the amount of this payment, which is not the course price now. Check that is what the student agreed to pay.',
+                $facts + ['payment_total_minor' => $payment->amountMinor(), 'course_price_minor' => $priceNow], $student);
         }
     }
 

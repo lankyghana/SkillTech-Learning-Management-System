@@ -33,6 +33,7 @@ Line numbers refer to the files as they are on 2026-12-07. Documents under `docs
 10. [Prioritized implementation roadmap](#10-prioritized-implementation-roadmap)
 11. [Release readiness](#11-release-readiness)
 12. [Financial integrity hardening, 2026-12-07](#12-financial-integrity-hardening-2026-12-07)
+13. [Course pricing policy, 2026-12-07](#13-course-pricing-policy-2026-12-07)
 
 ---
 
@@ -84,7 +85,7 @@ Line numbers refer to the files as they are on 2026-12-07. Documents under `docs
 
 1. **Notices and announcements reach nobody.** The admin API publishes them. No student or instructor route reads them, and a test pins that absence (`NoticeManagementTest::test_notices_are_not_shown_through_any_student_endpoint_yet`). Publishing is currently a status change that has no effect on anyone.
 2. **Four modules have no screen:** Notices, Announcements, Audit log, Settings. Their sidebar entries are disabled with "Soon" (`adminNavigation.ts:44-46, 62`). Cohorts have neither screen nor API.
-3. **A course's currency and price could change while a payment was being started.** Payment initiation, enrolment and settlement read the course without locking it. *Addressed on 2026-12-07 by a shared course lock (section 12); verified on a local MySQL 8.4.8, not on production's database.* **Correction:** this item first said a price change "silently re-prices existing enrolments at their next payment". That was wrong. An existing enrolment keeps the `total_price` stored when it was created (section 12.2, F-5). The real price exposure is a payment started before an edit and confirmed after it, for a student with no enrolment yet. That needs Member 1's decision (`PHASE_3_COURSE_PRICING_POLICY_DECISION.md`).
+3. **A course's currency and price could change while a payment was being started.** Payment initiation, enrolment and settlement read the course without locking it. *Addressed on 2026-12-07 by a shared course lock (section 12); verified on a local MySQL 8.4.8, not on production's database.* **Correction:** this item first said a price change "silently re-prices existing enrolments at their next payment". That was wrong. An existing enrolment keeps the `total_price` stored when it was created (section 12.2, F-5). The real price exposure is a payment started before an edit and confirmed after it, for a student with no enrolment yet. *Decided and implemented the same day by Member 5, because Member 1 was unavailable (section 13); not deployed.*
 4. **User lifecycle actions have no screen.** Deactivate, reactivate, role change and withdrawing an invitation exist in the API with good protections, but the new Users and User detail pages offer only Edit and Delete. Role change exists only on the older Students page.
 5. **The user list is not paginated on the server.** `GET /api/users` returns every account, with every field, on every Users page load and on every search keystroke (`UserController.php:47`). Filtering and paging happen in the browser.
 
@@ -237,7 +238,7 @@ Paged, filtered (event, category, actor, subject, target, source, dates, text), 
 | # | Severity | Finding | Evidence |
 |---|---|---|---|
 | S-1 | High (low likelihood) | **Course currency and price are not protected from a payment that is being started.** The lock-and-count that guards `COURSE_CURRENCY_LOCKED` runs under a row lock on the course. Payment initiation reads the course **without** locking it (`PaymentController.php:327`) and holds only the student and platform-currency locks. A payment that reads the old currency and commits just after the count leaves a payment in a currency the course no longer has. `PaidAmount` counts only payments in the course's currency, so the student's balance would stop reflecting it. Same window applies to enrolling | `CourseController.php:305-329, 341-360`; `PaymentController.php:254, 327`; By inspection. **Addressed 2026-12-07: section 12.** |
-| S-2 | ~~High~~ **Corrected: Medium, policy decision** | **Withdrawn as first written.** This row said a price edit re-prices existing enrolments at their next payment. It does not: `fulfillPayment` keeps the enrolment's stored `total_price` when it is set (`PaymentController.php:638-640`). What is true: (1) the price edit is unguarded (`CourseController.php:296-303`); (2) it makes an installment plan for the course stop reconciling (`PLAN_OUT_OF_SYNC`, `PLAN_FEE_MISMATCH`) until the plan is edited; (3) a payment started before an edit and confirmed after it, for a student without an enrolment, creates the enrolment at the new price and leaves the difference owing; (4) an enrolment whose stored total is 0 would be settled as paid in full. Not fixed: it needs Member 1's decision | `PHASE_3_COURSE_PRICING_POLICY_DECISION.md`; section 12.2 |
+| S-2 | ~~High~~ **Corrected: Medium, policy decision** | **Withdrawn as first written.** This row said a price edit re-prices existing enrolments at their next payment. It does not: `fulfillPayment` keeps the enrolment's stored `total_price` when it is set (`PaymentController.php:638-640`). What is true: (1) the price edit is unguarded (`CourseController.php:296-303`); (2) it makes an installment plan for the course stop reconciling (`PLAN_OUT_OF_SYNC`, `PLAN_FEE_MISMATCH`) until the plan is edited; (3) a payment started before an edit and confirmed after it, for a student without an enrolment, creates the enrolment at the new price and leaves the difference owing; (4) an enrolment whose stored total is 0 would be settled as paid in full. **Items 3 and 4 fixed in code, section 13** (decision by Member 5, Member 1 being unavailable). Items 1 and 2 are accepted behaviour under that policy | `PHASE_3_COURSE_PRICING_POLICY_DECISION.md`; sections 12.2, 13 |
 | S-3 | Medium | **`GET /api/users` returns every account with every column, unpaginated**, on each Users page load, each detail page that needs a list, and each top-bar search after the debounce. Admin-only, but it grows without bound and returns bios and phone numbers each time | `UserController.php:24-50`; `useAdminUsers.ts`, `useUserSearch.ts` |
 | S-4 | Medium | **User delete can end in a database error** (B-4) | above |
 | S-5 | Medium | **Enrolling a student creates an active enrolment and activates the account without any payment**, and with no payment deadline unless the course start is in the future (`EnrollmentAdministration.php:98, 118-120`). The student then has course access indefinitely at a balance. A reason and an audit entry are required, but whether an administrator may grant unpaid access, and whether a deadline must be set, is a product decision | By inspection; decision for Member 1 |
@@ -370,7 +371,7 @@ Four shapes are in use: (a) bare arrays (`/api/users`, `/api/admin/courses` with
 1. `UserDeletionTest`: an instructor with only a `course_instructors` row; a student with a `restrictions` row; a teacher with a quiz. Expect `409 USER_HAS_RECORDS` (currently an exception, B-4).
 2. Course update: `max_students` is saved and is checked at enrolment (after M-9 is decided); sending `instructor_id` is ignored.
 3. Curriculum save: sessions and quizzes keep their `module_id` (after B-3 is fixed), or the API refuses to save while any are attached.
-4. Course currency and price: *done 2026-12-07* for the lock and for today's pricing behaviour (section 12.7). A test for a **chosen** price rule is still waiting for the decision (S-2).
+4. Course currency and price: *done 2026-12-07* for the lock and for today's pricing behaviour (section 12.7). The chosen price rule is tested in `CoursePricingPolicyTest` (section 13).
 5. Platform currency: *done 2026-12-07* (`PlatformCurrencyConsistencyTest`, section 12.7).
 6. `GET /api/users`: pagination, `role` validation, `full_name` search (after M-11).
 7. Frontend: a test that the dashboard issues each request once (bell and panel share data); one that every sidebar item with no `path` is `aria-disabled` (exists in part); a UserDetail test for deactivate and reactivate once they exist.
@@ -389,7 +390,7 @@ Owners follow `docs/ROLE_ALLOCATION.md`: **M1** product owner, **M2** configurat
 |---|---|---|---|---|---|---|
 | P0-1 | **Close or verify R-00 on production** | Production only; `PHASE_2_10_R00_PRODUCTION_ADMINISTRATOR_AUDIT.md` | The last audit (2026-12-01) found production **VULNERABLE** (running pre-fix code) with the administrator account audit **not done** | Server access and approval; M1 | M1, M2, M3 | Production serves the fixed code; every administrator account on production is verified against the expected list; recorded in a report |
 | P0-2 | **Approve and rehearse the pending migrations on MySQL** (seven `2026_12_01_10000N`, cohorts, instructors, restrictions, allocations, quiz, and `2026_12_04_000001_restrict_historical_record_deletes`), and decide the deployment order | `backend/database/migrations/` | Phase 3 was tested on SQLite only. The money screens return errors on a database without the tables | M7 approval; a disposable MySQL | M7, M2 (M5 supports) | Fresh install and upgrade from a copy of production schema succeed on MySQL 8; rollback tested; order written down; the full backend suite and the concurrency tests pass against it |
-| P0-3 | **Protect a course's currency and price from concurrent payments** (S-1) and **decide the price rule** (S-2) | `PaymentController.php`, `EnrollmentAdministration.php`, `CourseController.php`, `PaymentSettlement.php` | A payment could be recorded in a currency the course no longer has, or existing enrolments could be silently re-priced | Product decision on price edits (M1) | M5; M3 reviews | A shared lock on the course row (or an equivalent check inside the payment transaction) is taken by initiation and enrolment; a MySQL concurrency test shows the currency change waits or is refused; price edits with enrolments follow the decided rule; both have feature tests | **Status 2026-12-07: lock done and tested on a local MySQL; the price rule is still open (Member 1). See section 12.**
+| P0-3 | **Protect a course's currency and price from concurrent payments** (S-1) and **decide the price rule** (S-2) | `PaymentController.php`, `EnrollmentAdministration.php`, `CourseController.php`, `PaymentSettlement.php` | A payment could be recorded in a currency the course no longer has, or existing enrolments could be silently re-priced | Product decision on price edits (M1) | M5; M3 reviews | A shared lock on the course row (or an equivalent check inside the payment transaction) is taken by initiation and enrolment; a MySQL concurrency test shows the currency change waits or is refused; price edits with enrolments follow the decided rule; both have feature tests | **Status 2026-12-07: lock done (section 12); price rule decided by Member 5 and implemented (section 13). Open: migration approval and verification on production's engine.**
 
 ### P1: Essential functionality
 
@@ -447,7 +448,7 @@ Owners follow `docs/ROLE_ALLOCATION.md`: **M1** product owner, **M2** configurat
 | Partially Ready | **Yes: this is the portal's state** | About half of the modules are finished and tested; the rest are backend-only or absent |
 | Not Ready | No | There is no broken core flow and no failing test |
 
-**What would change the answer.** Ready for Staging requires P0-2 and P0-3 (now only the price decision remains of P0-3, section 12), P1-1 to P1-5, and a real-browser responsive pass (P2-5). Ready for Production additionally requires P0-1, an agreed deployment order, and a rehearsal on a copy of production data.
+**What would change the answer.** Ready for Staging requires P0-2 and P0-3 (of P0-3, the new migration and the check on production's database engine remain, section 13), P1-1 to P1-5, and a real-browser responsive pass (P2-5). Ready for Production additionally requires P0-1, an agreed deployment order, and a rehearsal on a copy of production data.
 
 **Not independently reviewed.** The committed Phase 3 work was reviewed by an independent pass according to its own report. The uncommitted dashboard work has had no review beyond its own tests. The seven decisions in `PHASE_3_ADMIN_PORTAL_IMPLEMENTATION_PLAN.md` section 15 (Member 1) were not re-checked.
 
@@ -573,7 +574,7 @@ Also compare against what is already recorded: `SELECT p.currency, COUNT(*) FROM
 |---|---|---|
 | `Feature/Admin/CourseLockTest` (new, 11) | SQLite | pass |
 | `Feature/PlatformCurrencyConsistencyTest` (new, 15) | SQLite | pass |
-| Whole default backend suite | SQLite in memory | 776 tests, 6,214 assertions: 771 pass, **5 fail**, all in `ProposedRetentionMigrationTest` (a migration-proposal test about foreign-key delete rules; this work changed no migration or model, and I did not run it on a clean checkout) |
+| Whole default backend suite | SQLite in memory | 776 tests, 6,214 assertions: 771 pass, **5 fail**, all in `ProposedRetentionMigrationTest` (since traced to earlier commits with clean-checkout runs: section 13.5) |
 | `Concurrency/CourseLockConcurrencyTest` (new, 12) | **MySQL 8.4.8, local, disposable, REPEATABLE READ** | pass, 97 assertions |
 | `Concurrency/PaymentConcurrencyTest` (existing, 19) | same | pass, 224 assertions |
 | `Concurrency/PlatformCurrencyConcurrencyTest` (existing, 7) | same | pass, 52 assertions |
@@ -590,16 +591,18 @@ Safeguards: no code that confirms, edits, deletes or audits payments or plans wa
 ### 12.8 Remaining limitations
 
 1. **Not verified on the production database engine.** Run `CourseLockConcurrencyTest` and the other two on a disposable database of the same engine and version as production.
-2. **The initiation-to-settlement price gap (F-6)** is a pricing decision, not a locking one.
-3. **Legacy totals of 0 (F-7)** are unconfirmed in production.
+2. **The initiation-to-settlement price gap (F-6)** is a pricing decision, not a locking one. *Closed in code, section 13.*
+3. **Legacy totals of 0 (F-7)** are unconfirmed in production. *Settlement behaviour fixed, section 13; production data still unchecked.*
 4. **Plan create, update and activate** are not under the course lock (12.4).
 5. **A price edit is still unguarded** and still silent to the administrator.
 6. **The MySQL tests are opt-in** and not part of CI.
-7. The five `ProposedRetentionMigrationTest` failures are untouched.
+7. The five `ProposedRetentionMigrationTest` failures are untouched. *Investigated, section 13.5.*
 
 ### 12.9 Decisions required from Member 1
 
-See `PHASE_3_COURSE_PRICING_POLICY_DECISION.md`, section 8: the option (A, B or C); whether a price decrease also leaves existing enrolments at their agreed price; the rule for a payment started before an edit; whether a price edit may happen while a plan is active; legacy totals of 0; and whether an adjustment process is wanted. Also: which currency is right if the production check in 12.5 finds a conflict (M7).
+*Superseded: Member 5 decided the pricing policy on 2026-12-07 because Member 1 was unavailable (section 13). The text below is what was open before that; the currency question in its last sentence is still open.*
+
+The pricing note asked for: the option (A, B or C); whether a price decrease also leaves existing enrolments at their agreed price; the rule for a payment started before an edit; whether a price edit may happen while a plan is active; legacy totals of 0; and whether an adjustment process is wanted. Also: which currency is right if the production check in 12.5 finds a conflict (M7).
 
 ### 12.10 Migration and production implications
 
@@ -611,9 +614,102 @@ See `PHASE_3_COURSE_PRICING_POLICY_DECISION.md`, section 8: the option (A, B or 
 
 ---
 
+## 13. Course pricing policy, 2026-12-07
+
+**Written for:** a Laravel backend engineer reviewing the change. Nothing was deployed or run against production.
+
+**Member 5 made the pricing policy decision because Member 1 was unavailable.** The eight rules, how each is enforced, the edge cases and the deployment steps are in `PHASE_3_COURSE_PRICING_POLICY_DECISION.md`. This section records the change and the evidence.
+
+### 13.1 Outcome
+
+| Question | Answer |
+|---|---|
+| Existing enrolments keep their agreed total and currency? | **Yes.** They already did; settlement now never writes `total_price`, and tests pin increases and decreases |
+| Payments started before a price change keep their price? | **Yes, once the migration has run.** Before that, only "full" payments do |
+| Legacy totals of 0? | No longer turned into paid or unpaid. Read-only report added. **Production not examined** |
+| Issued schedules unchanged by price and plan edits? | **Yes.** Issuing also locks the plan now (F-9) |
+| Administrative price adjustment process? | **Not built.** No application path changes an agreed total |
+| Deployed? | **No.** Migration `2026_12_07_000005` needs the database owner's approval |
+
+### 13.2 Changes
+
+| File | Change |
+|---|---|
+| `database/migrations/2026_12_07_000005_add_agreed_total_to_payments_table.php` (new) | Nullable `payments.agreed_total_minor`. No backfill |
+| `app/Support/Payments/PriceContext.php` (new) | Reads the recorded total, chooses the total for a new enrolment, flags payments for review |
+| `app/Http/Controllers/Api/PaymentController.php` | Initiation records the total, re-checks it after the provider call, and refuses a payment on a 0-total enrolment. Settlement uses the recorded total, leaves existing totals alone and leaves a 0-total balance alone |
+| `app/Services/Admin/InstallmentPlans.php` | `issue` reads the plan with a shared lock |
+| `app/Support/Payments/CourseLock.php` | Docblock: where the plan lock sits |
+| `app/Console/Commands/ZeroTotalEnrollmentReport.php` (new) | `enrollments:zero-total-report`, SELECTs only |
+| `tests/Feature/Admin/CoursePricingPolicyTest.php` (new), `tests/Concurrency/CourseLockConcurrencyTest.php`, `tests/Concurrency/worker.php` | Section 13.4 |
+
+Nothing in the frontend changed. Lock order is as in 12.4, with the plan row shared and **last** when issuing. Plan writers still lock only the plan; giving them the course lock as well would allow a deadlock with issue and a course edit.
+
+### 13.3 Findings
+
+| # | Finding | State |
+|---|---|---|
+| F-6, F-7 | Section 12.2 | Fixed in code |
+| F-9 | `issue` read the plan without a lock, so a schedule could be copied from a plan being edited or retired. Without the new lock, all three plan concurrency tests fail on MySQL | Fixed |
+| F-10 | An enrolment stores no currency. It is held by the course and platform currency locks. If `platform_currency` has no stored value and a course has none of its own, changing the server's `PLATFORM_CURRENCY` variable changes the effective currency. Since 12.6 the public page no longer seeds that value | Operator step in the pricing note, section 7 |
+| F-11 | On SQLite, `2026_12_06_000003` (#18) rebuilds `payments` and **drops the `status` check constraint**. MySQL 8.4 keeps its `enum`. Not part of this work | Not changed; for the database owner |
+| F-12 | `Enrollment::outstandingMinor()` reads `payment_allocations` for scheduled enrolments, and nothing writes an allocation at confirmation yet (#44). No caller was found | Not changed |
+
+### 13.4 Tests and results
+
+| Check | Engine | Result |
+|---|---|---|
+| `Feature/Admin/CoursePricingPolicyTest` (new, 24) | SQLite | pass |
+| Whole default backend suite | SQLite in memory | 800 tests, 6,384 assertions: 795 pass, **5 fail**, all in `ProposedRetentionMigrationTest` (13.5) |
+| `Concurrency/CourseLockConcurrencyTest` (16) | **MySQL 8.4.8, local, disposable, REPEATABLE READ** | pass, 120 assertions |
+| `Concurrency/PaymentConcurrencyTest` (19) | same | pass, 224 assertions |
+| `Concurrency/PlatformCurrencyConcurrencyTest` (7) | same | pass, 53 assertions |
+| Migration up, down, up with `db:snapshot-compare` | same, `RehearsalSeeder` loaded on the schema just before the new migration | all comparisons passed |
+
+Mutation checks: pricing new enrolments from the course at settlement fails 8 tests; removing the 0-total guard fails 2; removing the plan lock fails the 3 plan concurrency tests.
+
+**Existing tests changed, because the new work broke them on the first full run:**
+
+| Test | Why | Change |
+|---|---|---|
+| `AssessmentMigrationTest` (3 failures) | It rolled back a fixed 4 migrations to undo #19; the new migration is now the newest | Counts the migrations from #19's first one onwards |
+| `ManualRestrictionTest`, `StudentRestrictionsTest` (1 each) | Their "partial first payment" used the fixture's default type `full`, which the application only ever charges at the whole price | That payment is now an `enrollment_fee`. Assertions unchanged |
+
+**Not verified:** the production database engine and version; MariaDB (the team's rehearsals use 10.11 and none is installed here); a copy of production data; a real Paystack transaction; any screen in a browser.
+
+### 13.5 The five `ProposedRetentionMigrationTest` failures
+
+Run on clean copies of the repository at three commits:
+
+| Commit | Meaning | Result |
+|---|---|---|
+| `22d13bd` | just before #20 (`e1f78dd`) | 9 of 9 pass |
+| `e1f78dd` | #20 | 4 fail |
+| `56af059` | `main` before any of the 2026-12-07 money work | 5 fail, the same five as today |
+
+So they predate this work. Two causes:
+
+1. **Four tests:** #20 moved the delete-rules migration from `database/migrations-proposed` to `database/migrations/2026_12_04_000001_…`. The test still points at the old folder, which no longer exists, and still expects `cascade` after a normal migrate.
+2. **The fifth** (`test_applying_it_keeps_every_row_constraint_and_index`): F-11. The test expects an invalid payment status to be refused, and on SQLite it no longer is.
+
+Not fixed here. The test belongs with #20 and #18: update it for the promoted migration, and decide whether the constraint should come back (`DB_DESIGN.md` section 13 says new tables use no database check constraints).
+
+### 13.6 Remaining limitations
+
+1. The migration has not run anywhere that matters; until it does, rule 5 holds only for "full" payments.
+2. Payments started before it, other than "full" ones, with no enrolment yet, take the course price when confirmed.
+3. A checkout's price never expires.
+4. No process exists to change an agreed price.
+5. After a price change, an enrolment at the old price cannot be given a **new** schedule.
+6. Price review flags show on the payment, not in the reconciliation report, and there is no "flagged" filter.
+7. Zero-total enrolments in production are unknown.
+8. Not verified on production's engine or version.
+
+---
+
 ## Appendix: the five tasks to do next
 
-1. **P0-3** *Lock done 2026-12-07 (section 12).* Still to do: Member 1 decides the price rule (`PHASE_3_COURSE_PRICING_POLICY_DECISION.md`), then it is built.
+1. **P0-3** *Lock and price rule done 2026-12-07 (sections 12 and 13).* Still to do: approve and run migration `2026_12_07_000005`, verify on production's database engine, check production for 0 totals.
 2. **P1-1 and P1-2** Make notices and announcements reach students and instructors, then give administrators the screens.
 3. **P1-4 and P1-5** Add deactivate, reactivate, role and invitation actions with reasons; stop user deletion ending in a 500.
 4. **P1-3** Build the Audit log screen (the API is finished).

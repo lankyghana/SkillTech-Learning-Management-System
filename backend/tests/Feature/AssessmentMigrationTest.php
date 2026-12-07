@@ -20,8 +20,8 @@ class AssessmentMigrationTest extends TestCase
 {
     use CreatesPlatformData;
 
-    /** The migrations added by #19, newest last. */
-    private const STEPS = 4;
+    /** The first migration added by #19. */
+    private const FIRST = '2026_12_07_000001';
 
     private string $assignmentId;
 
@@ -44,9 +44,15 @@ class AssessmentMigrationTest extends TestCase
         ])->id;
     }
 
+    /** Rolling back to before #19 takes every migration added after it as well. */
+    private function steps(): int
+    {
+        return count(array_filter(glob(database_path('migrations/*.php')), fn (string $file) => basename($file) >= self::FIRST));
+    }
+
     private function rollBack(): void
     {
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => self::STEPS, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => $this->steps(), '--force' => true]));
     }
 
     private function migrateAgain(): void
@@ -103,7 +109,7 @@ class AssessmentMigrationTest extends TestCase
         DB::table('grades')->where('id', $this->gradeId)->update(['submission_id' => null]);
 
         try {
-            Artisan::call('migrate:rollback', ['--step' => self::STEPS, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--step' => $this->steps(), '--force' => true]);
             $this->fail('The rollback should have stopped at the quiz grade.');
         } catch (\RuntimeException|QueryException $exception) {
             $this->assertStringContainsString('quiz grade', $exception->getMessage());

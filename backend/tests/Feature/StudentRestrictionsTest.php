@@ -84,9 +84,9 @@ class StudentRestrictionsTest extends TestCase
             ->assertJsonPath('data.restrictions.1.can_pay_to_release', false);
     }
 
-    private function pay($student, $course, float $amount): void
+    private function pay($student, $course, float $amount, string $type = 'full'): void
     {
-        $payment = $this->makePayment($student, $course, ['amount' => $amount, 'amount_minor' => (int) round($amount * 100)]);
+        $payment = $this->makePayment($student, $course, ['amount' => $amount, 'amount_minor' => (int) round($amount * 100), 'payment_type' => $type]);
         $this->withBearer($student)->postJson('/api/payments/verify', ['reference' => $payment->reference])->assertOk();
     }
 
@@ -96,7 +96,7 @@ class StudentRestrictionsTest extends TestCase
         $course = $this->makeCourse();
 
         // A partial first payment after the course started leaves the rest overdue.
-        $this->pay($student, $course, 20);
+        $this->pay($student, $course, 20, 'enrollment_fee');
         $this->restrictions($student)
             ->assertJsonPath('data.restricted', true)
             ->assertJsonPath('data.restrictions.0.balance_due', 80);

@@ -2,136 +2,147 @@
 
 | | |
 |---|---|
-| **Status** | **Decision required. Nothing in this document has been implemented.** |
+| **Status** | **Decided. Implemented in code, not deployed. The migration has not run on any shared or production database.** |
+| **Decided by** | **Member 5 (Admin Portal backend and frontend), because Member 1 was unavailable.** Member 5 stated they are authorised to make this business decision for this implementation. |
 | **Date** | 2026-12-07 |
-| **Prepared by** | Member 5 (Admin Portal backend and frontend) |
-| **Decision owner** | Member 1 |
-| **Read by** | Laravel backend engineers who will build whichever option is chosen |
-| **Related** | [PHASE_3_ADMIN_PORTAL_FUNCTIONALITY_AUDIT.md](PHASE_3_ADMIN_PORTAL_FUNCTIONALITY_AUDIT.md), section "Financial integrity hardening" |
+| **Open to review by** | Member 1, on return |
+| **Read by** | Backend engineers, reviewers, and whoever deploys |
+| **Related** | [PHASE_3_ADMIN_PORTAL_FUNCTIONALITY_AUDIT.md](PHASE_3_ADMIN_PORTAL_FUNCTIONALITY_AUDIT.md), sections 12 and 13 |
 
-## 1. The question
+## 1. The approved policy
 
-When an administrator changes a course's price, what should happen to the students who are already enrolled in it, and to payments that have been started but not yet confirmed?
+1. New enrolments use the course price and currency applicable when the enrolment is created.
+2. Existing enrolments retain their originally agreed total price and currency.
+3. Course price increases do not automatically increase existing enrolment balances.
+4. Course price decreases do not automatically decrease existing enrolment balances.
+5. Payments initiated before a course price change retain their original pricing context through settlement.
+6. Existing installment schedules are not silently modified by course price or installment plan changes.
+7. Any adjustment to an existing student's agreed price goes through a separate, explicit and auditable administrative process.
+8. Legacy enrolments with a total price of 0 are investigated. They are not automatically turned into paid or unpaid enrolments.
 
-The code has an answer today. It was never written down as a policy, and nobody has approved it. Until Member 1 decides, the pricing behaviour is **unchanged**: this work added locking around it, and no price snapshot, schedule change, balance change or migration was made on the assumption of any option.
+**How rules 1 and 5 fit together.** For an enrolment that a payment creates, "the price applicable when the enrolment is created" is the price that payment was started against.
 
-## 2. Current behaviour (read from the code, not from older documents)
+## 2. How each rule is enforced
 
-An earlier version of the audit said that a price edit re-prices existing enrolments at their next payment. **That was wrong** and has been corrected. The facts:
-
-| Question | Answer | Where |
+| Rule | Mechanism | Test (`tests/Feature/Admin/CoursePricingPolicyTest` unless said) |
 |---|---|---|
-| What does an existing enrolment owe? | The `balance_due` stored on the enrolment row. | `PaymentController::planPayment`, the `$existingEnrollment` branch |
-| What price does the enrolment have? | The `enrollments.total_price` stored when the enrolment was created. | `PaymentController::fulfillPayment`, `$totalPrice = $existing && isset($existing->total_price) ? $existing->total_price : $course->price` |
-| Is it re-read from the course at the next payment? | **No**, when the stored value is set. | same line |
-| What price does a **new** enrolment get? | The course price at the moment it is created: by an administrator (`EnrollmentAdministration::enrol`, `$price = (float) $course->price`) or by the first confirmed payment (`fulfillPayment`, no existing row). | those two places |
-| What do students and admins see? | The enrolment's own `total_price` (`BalanceController`, `EnrollmentAccessService`, `StudentRestrictionsController`, `Enrollment::outstandingMinor`). The course price is only a fallback when it is NULL. | those files |
-| What does a price edit do to existing enrolments? | Nothing to the enrolment rows. It only makes an installment plan for that course out of step, so a plan cannot be activated or issued until it is edited (`PLAN_OUT_OF_SYNC`, `PLAN_FEE_MISMATCH`). | `InstallmentPlans::reconciles`, `issue` |
-| Is the price edit guarded? | No. `CourseController::update` accepts `price` and `price_minor` at any time. Only the **currency** is locked once money exists (`COURSE_CURRENCY_LOCKED`). | `CourseController::update` |
+| 1 | Administrator enrolment reads the course under the course lock. A payment started after an edit records the new total. | `test_a_new_enrolment_after_a_price_increase_takes_the_new_price` |
+| 2, 3, 4 | `enrollments.total_price` is written when the enrolment is created and by nothing afterwards (settlement no longer writes it at all). Balance and "full" payments charge the stored `balance_due`. Currency is held by the existing `COURSE_CURRENCY_LOCKED` and `PLATFORM_CURRENCY_LOCKED` rules. | `test_an_existing_enrolment_keeps_its_agreed_total_and_balance` (increase and decrease) |
+| 5 | `payments.agreed_total_minor` records the total at initiation; settlement prices a new enrolment with it. A price or currency edit made while the provider is being asked stops the payment (`BALANCE_CHANGED`). | `…confirmed_after_a_price_change…` (4 cases), `test_verification_by_the_student_applies_the_payments_price_too`, `test_a_price_edit_while_the_provider_is_asked_stops_an_enrolment_fee_too`, and on MySQL `CourseLockConcurrencyTest` |
+| 6 | A schedule is a copy of the plan taken at issue. Nothing rewrites it on a price edit, plan edit or payment. Issuing now locks the plan, so it cannot copy a version being replaced or retired. | `test_an_issued_schedule_is_unchanged_by_price_edits_plan_edits_and_payments`; MySQL plan tests |
+| 7 | No application path changes an agreed total. **The adjustment process itself is not built** (section 5). | `test_the_agreed_total_cannot_be_changed_through_the_enrolment_endpoints` |
+| 8 | Settlement records the money on a 0-total enrolment but leaves its balance and payment status alone and flags the payment. New payments against it are refused. A read-only report lists such enrolments. | the four zero-total tests |
 
-So, in effect, today's behaviour for **existing enrolments is Option A** below. For a student who has not enrolled yet, the price is whatever the course says when they first pay or are enrolled.
+## 3. The payment's price context
 
-## 3. Risks in the current behaviour
+**Column:** `payments.agreed_total_minor` (nullable, unsigned), in the minor units of the payment's own `currency`. Migration `2026_12_07_000005_add_agreed_total_to_payments_table.php`. Additive; no row is backfilled, because what an older payment was started against was never stored.
 
-These are real, and none is fixed by locking.
+**What is recorded:** the enrolment's agreed total if the student already has one, otherwise the course price, both read under the course lock.
 
-1. **The gap between starting a payment and its first confirmation (new enrolments).** A student starts a payment at 100. The price is edited to 140. The payment is confirmed. The enrolment is created at **140**, with 100 paid and **40 owing**. The student agreed to 100. Reproduced on MySQL by `CourseLockConcurrencyTest` (the stress test accepts either order and checks that the books balance; one run created exactly this row). The course lock does not change it: the edit and the confirmation are two separate, correct transactions.
-2. **Legacy enrolments with a total of 0.** `total_price` was added with default 0 and backfilled from the course price (`2026_01_06_000001_add_balance_fields_to_enrollments_table.php`). `fulfillPayment` treats `isset(0)` as set. A row left at 0 on a priced course is settled as "paid in full" by any confirmed payment. NULL rows fall back to the current course price. **Whether any such rows exist in production is not known**; see the read-only check in section 9.
-3. **A price edit is silent.** An administrator is not told how many enrolments keep the old price, or that plans for the course will stop reconciling.
-4. **Price decreases.** An existing enrolment that agreed to 100 stays at 100 when the course drops to 80. That is a business question, not a defect, but it is not stated anywhere.
-5. **Nothing records the price a payment was started at.** The payment row has the amount and currency, not the course price it was derived from, so risk 1 cannot be detected after the fact except by comparing totals.
+**How settlement uses it** (`App\Support\Payments\PriceContext`):
 
-## 4. What this work changed (and did not)
-
-- **Changed:** a shared lock on the course row while a payment is planned and recorded, an enrolment is created, a payment is confirmed and a schedule is issued; an exclusive lock while the course is edited. Price and currency are now read as one consistent pair. See the audit report, "Locking strategy".
-- **Not changed:** which price an enrolment, a new enrolment or a payment gets. The existing test `test_an_existing_enrolment_keeps_its_agreed_price_through_a_price_edit_and_its_next_payment` pins today's behaviour, and `test_only_a_new_enrolment_takes_the_course_price_as_it_is_then` pins the other half.
-- **Not done:** no snapshot column, no migration, no schedule or balance change, no change to the payment flow.
-
-## 5. The options
-
-### Option A. Existing enrolments keep their agreed price
-
-An enrolment's `total_price` is a contract fixed when it is created. A later price edit affects only enrolments created after it.
-
-- **Behaviour change:** none to existing enrolments. Optionally close risk 1 (below).
-- **Database:** none required. Optional, additive: `payments.course_price_minor` (nullable), written at initiation, so a new enrolment created by confirmation takes the price the payer was shown. Rows without it keep today's behaviour.
-- **API:** `PUT /api/courses/{id}` could report `existing_enrolments_keep_price: <count>` when `price` changes, and could be refused or confirmed when plans for the course would go out of step. Additive.
-- **Installment plans and schedules:** unaffected. Issued schedules still match the enrolment's total.
-- **Reports:** unaffected. Totals stay consistent with what students were told.
-
-### Option B. Existing enrolments follow the latest course price
-
-`total_price` becomes the current course price, for everyone, at every read or on every edit.
-
-- **Behaviour change:** large and retroactive. A paid-in-full enrolment can become "owing" after an increase. A decrease leaves some students overpaid, with no refund or credit process.
-- **Database:** stop trusting `enrollments.total_price`, or recompute it for every enrolment of the course on each edit. `balance_due`, `payment_status`, `access_locked` and the dues derived from them all move.
-- **Installment plans and schedules:** every issued schedule would stop adding up to the enrolment. That conflicts with the safeguard that editing plans must not modify already-issued schedules.
-- **Confirmed payments:** untouched in the table, but what they "settle" changes after the fact.
-- **Not recommended.** It trades a stated risk for several unstated ones.
-
-### Option C. Only new enrolments use the new price; existing ones change only by an approved adjustment
-
-Option A as the rule, plus an explicit, audited way to change one enrolment's agreed price when the business really wants to.
-
-- **Behaviour change:** none to existing enrolments until someone uses the process.
-- **Database (additive):** an append-only `enrollment_price_adjustments` table: enrolment, old and new total in minor units, reason, who requested, who approved, when. The enrolment's `total_price` is updated in the same transaction, under the student lock and the course lock (already in place).
-- **API:** a new admin endpoint, with its own approval rule (for example a second administrator). It must refuse while a schedule is issued unless the schedule is reissued in the same step, and must never touch a confirmed payment.
-- **Installment plans and schedules:** the adjustment endpoint decides explicitly what happens to an issued schedule; it is never changed silently.
-- **Costs:** a new table, a new endpoint, a new screen, and a policy for decreases (credit or refund), which is a business decision outside this document.
-
-## 6. Recommendation
-
-**Option C, delivered in two stages.**
-
-1. **Stage 1 (Option A, plus the payment price snapshot).** Formalise what the code already does, make a price edit visible to the administrator, and make a payment carry the price it was started at so that risk 1 cannot create an unexpected balance. This needs one additive nullable column and no change to existing rows.
-2. **Stage 2 (the adjustment process).** Only if the business has a real case for changing an agreed price. Until then nobody can change an agreed price, which is the safe default for money already confirmed.
-
-Why:
-
-- It keeps every confirmed payment and every issued schedule exactly as they are. No student sees a total change that they did not agree to.
-- It matches the current behaviour, so approving it changes nothing in production on the day.
-- It is the only option that never re-currencies, re-prices or re-balances financial records silently. Option B cannot say that.
-- It leaves the harder policy question (decreases, refunds) to a separate decision, instead of burying it in a code change.
-
-## 7. Migration implications
-
-| Option | Schema | Existing data | Risk to production |
-|---|---|---|---|
-| A (as is) | none | none | none |
-| A + payment snapshot (stage 1) | one nullable column on `payments`, additive and online on MySQL | none; old rows stay NULL and behave as today | low; but the cPanel hand-deploy and the unrun-migrations situation still apply (the audit's P0-2) |
-| C stage 2 | one new table | none | low |
-| B | none or a large recompute | rewrites `total_price`, `balance_due`, `payment_status` for every enrolment of an edited course | high; needs a dry run, a backup and a reconciliation report first |
-
-**No migration has been written, applied or proposed as a file.** Nothing here has touched production or its database.
-
-## 8. Approval required from Member 1
-
-| # | Decision | Needed because |
+| At confirmation | Total used | Also |
 |---|---|---|
-| 1 | Which option: A, B or C. | Sections 5 and 6. |
-| 2 | Confirm that an existing enrolment keeps its agreed price, **including when the course price goes down**. | Risk 4. |
-| 3 | For a payment started before a price edit and confirmed after it (a new enrolment): does the student pay the price they were shown (snapshot) or the price at confirmation (today)? | Risk 1. |
-| 4 | Should a price edit be refused, or require a confirmation, while an installment plan for the course is active? | The plan stops reconciling. |
-| 5 | What is done about legacy enrolments whose total is 0 or NULL, if any exist? | Risk 2 and the check below. |
-| 6 | Whether stage 2 (an adjustment process) is wanted, and who may approve one. | Option C. |
+| An enrolment exists, with a price | its stored total, always | flagged if the payment was started against a different total |
+| An enrolment exists, total 0 | none: balance and payment status untouched | flagged |
+| No enrolment; total recorded | the recorded total | |
+| No enrolment; nothing recorded; `payment_type` is `full` | the payment's own amount (the server has always charged the whole price for a `full` payment with no enrolment) | flagged if that is not the course price now |
+| No enrolment; nothing recorded; any other type | the course price at confirmation. **This is the one case where a newer price can apply** (section 4, d) | flagged once the column exists |
 
-Sign-off: Member 1 ______________________   Date ______________   Option ______
+A **flag** is a `flagged` payment review with no reviewer plus a `payment.price_review_required` audit entry, once per payment and kind. It shows as "Flagged" on the Payments list and detail screens. It reprices nothing. **The reconciliation report does not list these flags** (it lists withdrawn-enrolment payments only) and the list has no "flagged" filter, so today they are found by looking at the list or the audit log.
 
-## 9. Read-only data checks for whoever has database access
+## 4. Consequences worth knowing
 
-These only read. They were **not** run: this work had no access to the production database.
+These follow from the rules or from how the system already works. Any of them can be changed by a later decision.
+
+- **a. An administrator enrols a student who has a payment in flight.** The administrator's enrolment is its own agreement, at the price of the day (rule 1), and stands (rule 2). When the earlier payment is confirmed it is applied to that enrolment and flagged if the totals differ. The student may then owe more (or less) than they saw at checkout.
+- **b. Several checkouts, different prices.** A new attempt marks the earlier one failed, but the provider can still confirm it. **The first confirmation fixes the price**; a later one at another total is flagged.
+- **c. A checkout's price does not expire.** A link started months ago, confirmed now, still gets the old total. The system has no expiry rule; adding one is a business decision.
+- **d. Payments started before the migration runs.** An enrolment-fee payment among them has no stored total, so its enrolment takes the course price at confirmation. Until the migration runs this applies to **every** enrolment-fee payment, and nothing is flagged. See section 7.
+- **e. After a price change, an enrolment at the old price cannot be given a new schedule.** A plan must add up to the course fee to be created or issued (`PLAN_OUT_OF_SYNC`), and a plan at the new fee does not match the old total (`PLAN_FEE_MISMATCH`). This existing protection was kept. Schedules already issued are unaffected. If old-price enrolments need schedules after a change, the rule "a plan must match the course fee" would have to give way to "a plan must match the enrolment's total".
+
+## 5. The adjustment process (rule 7): not built
+
+No endpoint, screen or table changes an agreed total, so today **an agreed price cannot be changed at all through the application**. That satisfies "never silently", not "can be adjusted". When it is built it must:
+
+- be its own admin action with a reason, and decide who may approve it;
+- record old total, new total, who and when, append-only, and write an audit entry;
+- run under the student and course locks, in the documented order;
+- never edit or delete a confirmed payment;
+- say explicitly what happens to an issued schedule, and to money already paid above a lowered total (credit or refund).
+
+## 6. Legacy enrolments with a total of 0 (rule 8)
+
+`total_price` is `NOT NULL DEFAULT 0` and was backfilled from the course price when it was added (`2026_01_06_000001`). So a 0 means the course had no price at that moment, or a row was written without one. It is not always wrong.
+
+**Behaviour now:**
+
+- A confirmed payment on such an enrolment is added to `amount_paid`. `total_price`, `balance_due`, `payment_status` and the deadline are not touched. The payment is flagged. The enrolment's lifecycle status moves from pending to active as it did before, since the student has paid.
+- Starting a new payment against it is refused (`422 ENROLLMENT_PRICE_UNDER_REVIEW`) when the course has a price or a balance is shown.
+- Free-course enrolments are unaffected.
+
+**Report (read-only, prints ids only):**
+
+```bash
+php artisan enrollments:zero-total-report          # summary and table
+php artisan enrollments:zero-total-report --json   # everything
+```
+
+It gives the count, payment and lifecycle statuses, payments per status and currency, and whether schedules were issued.
+
+**Findings so far:**
+
+| Database | Result |
+|---|---|
+| Local development copy (50 users, 6 courses, 62 enrolments, 124 payments; run on a copy of the file) | **0** zero-total enrolments. That database has no lifecycle status column and no schedule table, so those two are reported as unknown. |
+| Production | **Not examined.** No production access. This is development data and says nothing about production. |
+
+Without shell access, the same question in SQL (read-only):
 
 ```sql
--- Enrolments that would be settled as "paid in full" by any payment, or priced from the course today.
-SELECT SUM(e.total_price IS NULL) AS null_total,
-       SUM(e.total_price = 0 AND c.price > 0) AS zero_total_on_priced_course
-FROM enrollments e JOIN courses c ON c.id = e.course_id;
-
--- Enrolments whose agreed price differs from the course price now (they are the ones a price edit leaves behind).
-SELECT COUNT(*) AS differs FROM enrollments e JOIN courses c ON c.id = e.course_id
-WHERE e.total_price IS NOT NULL AND e.total_price <> c.price;
-
--- Pending payments whose amount differs from the course price now (risk 1 candidates).
-SELECT COUNT(*) FROM payments p JOIN courses c ON c.id = p.course_id
-WHERE p.status = 'pending' AND p.payment_type = 'full' AND p.amount_minor <> ROUND(c.price * 100);
+SELECT e.id, e.payment_status, e.amount_paid, e.balance_due, c.price,
+       (SELECT COUNT(*) FROM payments p WHERE p.student_id = e.student_id AND p.course_id = e.course_id) AS payments,
+       (SELECT COUNT(*) FROM payments p WHERE p.student_id = e.student_id AND p.course_id = e.course_id AND p.status = 'successful') AS confirmed
+FROM enrollments e JOIN courses c ON c.id = e.course_id
+WHERE e.total_price = 0;
 ```
+
+Where the schedule table exists, also: `SELECT enrollment_id, COUNT(*) FROM student_installments WHERE enrollment_id IN (SELECT id FROM enrollments WHERE total_price = 0) GROUP BY enrollment_id;`
+
+## 7. Deploying it
+
+Nothing below has been done.
+
+1. Get the database owner's approval and rehearse the migration on a copy of production data (`MIGRATION_SAFETY.md`, R6).
+2. **Run the migration with, or before, the code.** The old code ignores the new column. The new code works without it, but rule 5 then holds only for "full" payments.
+3. Before that, count the payments that can still reach case (d):
+
+   ```sql
+   SELECT p.status, COUNT(*) FROM payments p
+   LEFT JOIN enrollments e ON e.student_id = p.student_id AND e.course_id = p.course_id
+   WHERE p.status IN ('pending', 'failed') AND (p.payment_type IS NULL OR p.payment_type <> 'full') AND e.id IS NULL
+   GROUP BY p.status;
+   ```
+
+   Failed ones are included because the provider can still confirm them. **Avoid changing course prices until this population is dealt with.**
+4. **Review older `full` payments that are not at the course price.** If confirmed, each creates an enrolment priced at the payment's amount. That is right after a price change; anything else needs looking at first.
+
+   ```sql
+   SELECT p.id, p.status, p.amount, c.price FROM payments p
+   JOIN courses c ON c.id = p.course_id
+   LEFT JOIN enrollments e ON e.student_id = p.student_id AND e.course_id = p.course_id
+   WHERE p.status IN ('pending', 'failed') AND p.payment_type = 'full' AND e.id IS NULL AND p.amount <> c.price;
+   ```
+
+5. Run the zero-total report and review what it lists.
+6. Run the legacy currency check in the audit report, section 12.5. If the `platform_currency` row has no value, set the platform currency once through the settings screen or `PUT /api/platform-settings/currency`: courses without a currency of their own would otherwise follow a change of the server's `PLATFORM_CURRENCY` variable.
+
+## 8. Options that were considered
+
+| Option | Summary | Outcome |
+|---|---|---|
+| A. Existing enrolments keep their agreed price | what the code already did for existing enrolments | **Adopted** (rules 2 to 4), with the payment snapshot (rule 5) |
+| B. Existing enrolments follow the latest price | retroactive balances, paid enrolments becoming unpaid, schedules no longer adding up | **Rejected** |
+| C. A, plus an explicit audited adjustment process | | **Adopted as the policy** (rule 7); the process itself is still to be built |
+
+An earlier version of the audit said a price edit re-priced existing enrolments at their next payment. That was wrong: they already kept their stored total.

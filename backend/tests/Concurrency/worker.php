@@ -135,7 +135,8 @@ $actions = [
 
     'reset' => function () {
         DB::statement('SET FOREIGN_KEY_CHECKS = 0');
-        foreach (['payments', 'enrollments', 'enrollment_intents', 'personal_access_tokens', 'security_audit_logs',
+        foreach (['payment_allocations', 'payment_reviews', 'student_installments', 'installment_plan_items', 'installment_plans',
+            'payments', 'enrollments', 'enrollment_intents', 'personal_access_tokens', 'security_audit_logs',
             'admin_invitations', 'password_reset_tokens', 'courses', 'users', 'settings', 'cache', 'cache_locks'] as $table) {
             DB::table($table)->delete();
         }
@@ -177,7 +178,7 @@ $actions = [
                 'status' => $spec['status'] ?? 'pending', 'gateway' => 'paystack', 'payment_method' => 'paystack',
                 'reference' => $reference, 'paystack_reference' => $reference,
                 'payment_type' => $spec['type'] ?? 'balance', 'verify_token_hash' => hash('sha256', $state),
-            ] as $key => $value) {
+            ] + (isset($spec['agreed_total_minor']) ? ['agreed_total_minor' => $spec['agreed_total_minor']] : []) as $key => $value) {
                 $payment->{$key} = $value;
             }
             $payment->save();
@@ -185,9 +186,11 @@ $actions = [
                 'amount_minor' => $payment->amount_minor];
         }
 
+        $enrollmentId = null;
         if (isset($args['enrollment'])) {
+            $enrollmentId = (string) Str::uuid();
             DB::table('enrollments')->insert($args['enrollment'] + [
-                'id' => (string) Str::uuid(), 'student_id' => $student->id, 'course_id' => (string) $course->id,
+                'id' => $enrollmentId, 'student_id' => $student->id, 'course_id' => (string) $course->id,
                 'enrolled_at' => now(), 'payment_status' => 'pending', 'total_price' => $args['price'] ?? 100,
                 'created_at' => now(), 'updated_at' => now(),
             ]);
@@ -199,7 +202,7 @@ $actions = [
 
         return [
             'student_id' => $student->id, 'student_email' => $student->email, 'course_id' => (string) $course->id,
-            'admin_id' => $admin->id, 'intent_id' => $intent?->id, 'payments' => $payments,
+            'admin_id' => $admin->id, 'intent_id' => $intent?->id, 'payments' => $payments, 'enrollment_id' => $enrollmentId,
             'student_token' => $student->createToken('auth_token')->plainTextToken,
             'admin_token' => $admin->createToken('auth_token')->plainTextToken,
         ];
@@ -250,10 +253,40 @@ $actions = [
     'inspect_course' => fn (array $args) => [
         'course' => (array) DB::table('courses')->where('id', $args['course_id'])->first(['price', 'currency']),
         'payments' => DB::table('payments')->where('course_id', $args['course_id'])->orderBy('created_at')
-            ->get(['currency', 'amount_minor', 'status'])->map(fn ($row) => (array) $row)->all(),
+            ->get(['currency', 'amount_minor', 'agreed_total_minor', 'status'])->map(fn ($row) => (array) $row)->all(),
         'enrollments' => DB::table('enrollments')->where('course_id', $args['course_id'])
             ->get(['total_price', 'amount_paid', 'balance_due', 'payment_status'])->map(fn ($row) => (array) $row)->all(),
         'edits' => DB::table('security_audit_logs')->where('event', 'course.updated')->count(),
+        'deadlocks' => $deadlocks(),
+    ],
+
+    // Installment plans: an administrator makes one, edits or retires it, and issues its schedule.
+    'create_plan' => function (array $args) use ($send) {
+        $auth = ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']];
+        $created = $send('POST', '/api/admin/installment-plans', [
+            'course_id' => $args['course_id'], 'name' => 'Two parts', 'grace_days' => 5, 'items' => [
+                ['amount_minor' => 5000, 'due_on' => now()->addDays(30)->toDateString()],
+                ['amount_minor' => 5000, 'due_on' => now()->addDays(60)->toDateString()],
+            ],
+        ], $auth);
+        $id = $created['body']['data']['id'] ?? null;
+        $activated = $send('POST', "/api/admin/installment-plans/{$id}/activate", [], $auth);
+
+        return ['plan_id' => $id, 'status' => $activated['status']];
+    },
+
+    'update_plan' => fn (array $args) => $send('PUT', "/api/admin/installment-plans/{$args['plan_id']}", $args['body'],
+        ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    'retire_plan' => fn (array $args) => $send('POST', "/api/admin/installment-plans/{$args['plan_id']}/deactivate", [],
+        ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    'issue' => fn (array $args) => $send('POST', "/api/enrollments/{$args['enrollment_id']}/installments",
+        ['plan_id' => $args['plan_id'], 'reason' => 'concurrency test'], ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    'inspect_schedule' => fn (array $args) => [
+        'rows' => DB::table('student_installments')->where('enrollment_id', $args['enrollment_id'])->orderBy('sequence')
+            ->get(['plan_version', 'amount_minor'])->map(fn ($row) => (array) $row)->all(),
         'deadlocks' => $deadlocks(),
     ],
 

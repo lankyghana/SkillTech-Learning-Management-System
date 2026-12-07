@@ -29,7 +29,7 @@ erDiagram
 | `installment_plans` | Team (`100003`) | Plan per course: total, currency, `installment_count`, **`grace_days`**, status, version |
 | `installment_plan_items` | Team | The installment periods: `sequence`, `amount_minor`, `due_on` |
 | `student_installments` | Team + **`status` added** | The student's schedule: amount due, due date, `grace_ends_on`, plan version, and now `status` (`upcoming`, `due`, `overdue`, `paid`, `waived`, `superseded`) |
-| `payments` | Existing + **`enrollment_id` added** | Transactions; verification state = `status`, `verified_at` and `payment_reviews` |
+| `payments` | Existing + **`enrollment_id` added**, later **`agreed_total_minor`** (section 7) | Transactions; verification state = `status`, `verified_at` and `payment_reviews` |
 | `payment_reviews` | Team (`100004`) | Admin verification decisions |
 | `payment_allocations` | **New** | Which installment each payment paid, and how much. Append-only; corrections are negative rows with `reverses_id` |
 | `restrictions` | **New** | Restriction records with history (section 4) |
@@ -103,3 +103,13 @@ Active = `released_at` empty. `users.status` and `enrollments.access_locked` rem
 | `000006` student_installments.status | Data-changing (fills new column) | Derived from stored dates and allocations |
 
 The PR needs **qd-required**. **Rehearsal (6 Dec 2026, cloud, MariaDB 10.11):** all 37 migrations from 2026 onwards: migrate, roll back 37 and migrate again compared equal. A second run with schedules, locked enrolments and suspended users checked every backfill. Evidence: `rehearsals/2026-12-06-18-mariadb-cloud.txt`.
+
+## 7. The price a payment was started against (2026-12-07)
+
+Added after #18 for the course pricing policy (`docs/implementation/PHASE_3_COURSE_PRICING_POLICY_DECISION.md`, decided by Member 5 because Member 1 was unavailable). **Proposed for the database owner's review; not run on any shared or production database.**
+
+| Migration | Class | Notes |
+|---|---|---|
+| `2026_12_07_000005` payments.agreed_total_minor | Safe | Nullable unsigned integer, in the minor units of the payment's own currency. No backfill: what an older payment was started against was never stored (R5, never guess). `down()` drops the column and the recorded totals with it |
+
+Written once, when the payment is started. Read at settlement to price an enrolment the payment creates. It is not part of the balance: a balance is still the enrolment's `total_price` less successful payments.
