@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AxiosError, AxiosHeaders } from 'axios'
+import { MemoryRouter } from 'react-router-dom'
 import apiClient from '@/services/apiClient'
 import { useAuthStore } from '@/store/authStore'
 import type { User } from '@/types'
@@ -45,6 +46,42 @@ beforeEach(() => {
 
 afterEach(() => {
   useAuthStore.getState().setUser(null)
+})
+
+describe('Email verification on the profile (#3)', () => {
+  const renderWith = (email_verified_at: string | null | undefined) => {
+    useAuthStore.getState().setUser({ ...student, email_verified_at })
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <ProfileSettings />
+      </MemoryRouter>
+    )
+  }
+
+  it('says an unverified address is not verified and links to verification', async () => {
+    renderWith(null)
+
+    expect(screen.getByText(/not verified yet/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Verify it' })).toHaveAttribute('href', '/verify-email')
+    // Nothing else on the profile is held back.
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeEnabled()
+    expect(await screen.findByText('Frontend Foundations')).toBeInTheDocument()
+  })
+
+  it('says a verified address is verified and does not ask again', async () => {
+    renderWith('2026-10-01T00:00:00Z')
+
+    expect(screen.getByText(/This address is verified/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Verify it' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Frontend Foundations')).toBeInTheDocument()
+  })
+
+  it('says nothing either way when the account did not come with a status', async () => {
+    renderWith(undefined)
+
+    expect(screen.queryByText(/verified/)).not.toBeInTheDocument()
+    expect(await screen.findByText('Frontend Foundations')).toBeInTheDocument()
+  })
 })
 
 describe('Student profile (#64)', () => {

@@ -69,7 +69,8 @@ export const useAdminAlerts = () => {
           toCount(report?.successful_without_enrolment?.total) +
           toCount(report?.stale_pending?.total) +
           toCount(report?.successful_unverified?.total) +
-          toCount(report?.received_on_withdrawn_enrolment?.total)
+          toCount(report?.received_on_withdrawn_enrolment?.total) +
+          toCount(report?.verification_mismatches?.total)
         if (count > 0) {
           alerts.push({
             id: 'reconciliation',

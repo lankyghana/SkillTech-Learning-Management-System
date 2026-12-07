@@ -34,65 +34,92 @@ An instructor who requests another instructor's course, assignment or submission
 
 ## Endpoints
 
-### `POST /api/verify-paystack`
+### Payment verification (#45)
 
-This endpoint verifies a Paystack payment transaction and creates a course enrollment for the user.
+A payment is confirmed only when the server has asked the provider about it. Nothing sent by the browser or in a webhook body sets an amount, a currency or a status, and there is no manual confirmation.
 
-**Method:** `POST`
+| Path | Method and route | Who |
+| --- | --- | --- |
+| Browser return | `POST /api/payments/verify` | The paying student, signed in or holding the single-use `state` token |
+| Provider webhook | `POST /api/webhooks/paystack` | Paystack, signed with `x-paystack-signature` (HMAC SHA-512 of the body) |
+| Administrator check | `POST /api/admin/payments/{id}/reverify` | `admin.manage`, with a `reason` |
 
-**Authentication:** Required.
+All three use `App\Support\Payments\PaymentSettlement`.
 
-**Request Body:**
+#### `POST /api/payments/verify`
+
+**Authentication:** the route is public. With a bearer token, the signed-in user must be the student who owns the payment. Without one, `state` (from the checkout return address) is required; payments created before `state` existed need `enrollment_intent_id` instead. Limited to 10 requests a minute per user, or per address when signed out.
+
+**Request body:**
+
+| Field | Rules |
+| --- | --- |
+| `reference` | Required, string, at most 255. The payment reference. |
+| `state` | Optional, string, at most 255. |
+| `enrollment_intent_id` | Optional UUID of an existing enrollment intent. |
+
+No course or amount is accepted: both come from the stored payment.
+
+**200:**
 
 ```json
-{
-  "reference": "string",
-  "course_id": "string",
-  "amount": "number"
-}
+{ "user": { "id": 1, "role": "student", "…": "…" }, "token": "…", "course": { "id": "…", "start_date": "2026-01-12T00:00:00.000000Z" } }
 ```
 
-- `reference` (string, required): The payment reference ID returned by Paystack after a transaction.
-- `course_id` (string, required): The ID of the course the user is enrolling in.
-- `amount` (number, required): The amount paid for the course. This should match the course price.
+`token` is `null` for a signed-in caller, for a student whose account is not `active`, and for one whose account changed while the payment was being checked.
 
-**Responses:**
+**Errors:**
 
-- **200 OK:** The payment was successfully verified and the enrollment was created.
-  ```json
-  {
-    "message": "Enrollment successful",
-    "enrollment": { ... }
-  }
-  ```
+| Status | `code` | When |
+| --- | --- | --- |
+| 402 | `PAYMENT_PENDING` | The provider has not completed the payment. Nothing changed. |
+| 402 | none | Failed at the provider, or the amount or currency did not match (see below). The `message` says which. |
+| 403 | `ACCOUNT_MISMATCH` | Signed in as someone other than the payer. |
+| 403 | `FORBIDDEN` | Unknown reference, missing or wrong `state`, or the payer is not a student. |
+| 404 | | The payment's course no longer exists. |
+| 409 | `VERIFY_LINK_USED` | A signed-out caller used a `state` link that has already signed someone in. |
+| 422 | | Invalid request body. |
+| 429 | | Too many requests. |
+| 501 | | The payment gateway is unsupported or not configured. |
+| 502 | | The provider could not be reached. Nothing changed. |
 
-- **400 Bad Request:** The request body is invalid or missing required fields.
-  ```json
-  {
-    "error": "Invalid request body"
-  }
-  ```
+#### `POST /api/webhooks/paystack`
 
-- **401 Unauthorized:** The user is not authenticated.
-  ```json
-  {
-    "error": "Unauthenticated."
-  }
-  ```
+Only `charge.success` is acted on, and only its reference is read. `200` when settled, or when the payment was already confirmed; `400` for a failed or mismatched payment, a bad payload or an unconfigured gateway; `401` for a bad signature; `404` for an unknown reference; `409` while the provider still reports it unfinished; `502` when it could not be processed. Paystack delivers again after a non-2xx answer.
 
-- **402 Payment Required:** The payment verification with Paystack failed.
-  ```json
-  {
-    "error": "Payment verification failed"
-  }
-  ```
+#### When the provider reports a different amount or currency
 
-- **500 Internal Server Error:** An unexpected error occurred on the server.
-  ```json
-  {
-    "error": "Internal server error"
-  }
-  ```
+| What the provider reports | Payment | Credited |
+| --- | --- | --- |
+| Another currency (checked first) | `failed` | Nothing. Nothing is converted. |
+| Less than expected | `failed` | Nothing. |
+| More than expected | `successful` | The expected amount only. The difference is not credited and not refunded automatically. |
+
+The payment's expected amount and currency, and the enrolment's agreed total, are never changed. Each case writes a `payment.verification_mismatch` audit entry and a flagged review on the payment, once per payment and set of reported values, however many times it is delivered. A confirmed payment is not examined again, so nothing about it changes. A response that names no currency is accepted if the amount is sufficient.
+
+`GET /api/admin/payments/reconciliation` lists these under `verification_mismatches`: `total`, and `payments`, each with `mismatches` (`kind` as `amount_below_expected`, `amount_above_expected` or `currency_differs`, `expected_amount_minor`, `expected_currency`, `provider_amount_minor`, `provider_currency`, `recorded_at`). The list is built from the audit entries, so a case stays listed after it has been reviewed.
+
+### Email verification (#3)
+
+Public routes; behaviour and configuration are described in [AUTHENTICATION.md](./AUTHENTICATION.md).
+
+| Route | Body | Answers |
+| --- | --- | --- |
+| `POST /api/email/verification-notification` | Signed out: `{ "email" }`. Signed in: none. | Signed out: `200` with the same message for every address. Signed in: `200 VERIFICATION_SENT` or `ALREADY_VERIFIED`, `403 ACCOUNT_RESTRICTED`, `502 EMAIL_NOT_SENT`. Either: `422`, `429`, `503 EMAIL_VERIFICATION_UNAVAILABLE`. |
+| `POST /api/email/verify` | `{ "email", "token" }` | `200 EMAIL_VERIFIED` or `ALREADY_VERIFIED`, `422 INVALID_VERIFICATION_LINK`, `429`. |
+
+`POST /api/register` adds `email_verification`: `requested` or `unavailable`.
+
+### Deactivating and reactivating an account (#30)
+
+`POST /api/users/{id}/deactivate` and `POST /api/users/{id}/reactivate` (`admin.manage`). Both require `reason` (string, 3 to 500 characters); a request without it is refused with `422`. **This is a change: earlier clients sent no body.**
+
+- Deactivation sets `status` to `suspended` (a different restriction already on the account is kept), ends every session, and withdraws unused password reset, email verification and administrator invitation links. Nothing is deleted.
+- Reactivation undoes `suspended` only (`409 STATUS_NOT_REACTIVATABLE` otherwise). A student without a completed enrolment returns to `pending`. The role is unchanged. An account restriction already on record in `restrictions` is released; deactivation does not create one (#33).
+- Refusals: `400 SELF_DEACTIVATION`, `400 PROTECTED_ADMIN`, `403` for an actor who is no longer an active administrator, and `409 LAST_ADMIN` for a change that would leave none.
+- Each change is audited as `user.deactivated` or `user.reactivated` with the administrator, the account, the reason and the time.
+
+`GET /api/users/{id}` includes `is_protected`.
 
 ### Instructor assignments (#37)
 

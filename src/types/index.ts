@@ -10,6 +10,8 @@ export interface User {
   role: 'student' | 'admin' | 'instructor'
   /** Account state set by administrators (e.g. 'active', 'pending', 'suspended'). */
   status?: string
+  /** Null until the owner confirms the address (#3). Nothing depends on it. */
+  email_verified_at?: string | null
   created_at: string
   updated_at: string
 }

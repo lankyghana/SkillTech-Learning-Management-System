@@ -149,7 +149,21 @@ export interface ReconciliationReport {
   stale_pending: { total: number; payments: Payment[] }
   successful_unverified?: { total: number; payments: Payment[] }
   received_on_withdrawn_enrolment?: { total: number; payments: Payment[] }
+  /** Absent on a server that does not record them yet. */
+  verification_mismatches?: { total: number; payments: MismatchedPayment[] }
 }
+
+/** What the provider reported when it differed from the payment's expected amount or currency. */
+export interface VerificationMismatch {
+  kind: 'amount_below_expected' | 'amount_above_expected' | 'currency_differs'
+  expected_amount_minor: number
+  expected_currency: string | null
+  provider_amount_minor: number
+  provider_currency: string | null
+  recorded_at: string | null
+}
+
+export type MismatchedPayment = Payment & { mismatches: VerificationMismatch[] }
 
 export interface EnrollmentDetail extends Enrollment {
   payments: Payment[]

@@ -6,7 +6,7 @@ This document explains how to set up Paystack with the Laravel backend and how t
 
 - Client requests a checkout URL from the backend via `/api/payments/initiate`.
 - Backend initializes Paystack server-side and returns `payment_url` / `authorization_url`.
-- After a successful payment, the client sends the transaction reference to a dedicated Laravel API endpoint (e.g., `/api/payments/verify`).
+- After a successful payment, the client sends the transaction reference to `POST /api/payments/verify`.
 - The Laravel backend verifies the transaction with Paystack (server-side), creates an `enrollments` record, updates the payment status, and can send a confirmation email using Laravel's built-in mail capabilities.
 
 ## Required Environment Variables
@@ -23,16 +23,11 @@ This document explains how to set up Paystack with the Laravel backend and how t
 
 ## API Endpoint for Verification
 
-The backend exposes an endpoint, for example `/api/payments/verify`, which accepts a POST request with the following JSON body:
-`{ "reference": "...", "course_id": "..." }`
+`POST /api/payments/verify` with `{ "reference": "...", "state": "..." }`. The course and amount are taken from the stored payment, never from the request. Paystack also notifies `POST /api/webhooks/paystack`; register that address in the Paystack dashboard. Authentication, responses, errors and what happens when the amount or currency does not match are described in [API.md](./API.md#payment-verification-45).
 
-The backend controller handles the logic for:
-1.  Calling the Paystack API to verify the transaction details.
-2.  Checking that the amount paid and currency match the course details.
-3.  Ensuring the transaction reference has not already been processed (idempotency).
-4.  Creating a new `enrollment` record for the user and course.
-5.  Storing the payment details in the `payments` table.
-6.  Returning a success or failure response to the client.
+## When the amount or currency differs
+
+A short payment or another currency is not confirmed and nothing is credited. An overpayment is confirmed for the expected amount only: the difference is not credited, allocated or refunded automatically. Every case is flagged for an administrator and listed in payment reconciliation. Any refund is made by hand in the Paystack dashboard.
 
 ## Security Notes
 

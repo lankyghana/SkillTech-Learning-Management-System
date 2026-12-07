@@ -5,15 +5,19 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AdminInvitation;
 use App\Models\Enrollment;
+use App\Models\Restriction;
 use App\Models\User;
 use App\Support\AccountProtection;
 use App\Support\AdminInvitations;
 use App\Support\AdminPassword;
+use App\Support\Audit\Redactor;
 use App\Support\AuditTrail;
+use App\Support\EmailVerification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -115,7 +119,8 @@ class UserController extends Controller
 
         $user = User::findOrFail($id);
 
-        return response()->json($user);
+        // Lets the portal leave out actions the protection rules would refuse anyway.
+        return response()->json($user->toArray() + ['is_protected' => $user->isProtectedAdmin()]);
     }
 
     public function update(Request $request, string $id)
@@ -183,6 +188,12 @@ class UserController extends Controller
             // Removed before the update, while the account still has the address it was sent to.
             if ($newPassword !== null || strcasecmp($validated['email'] ?? $previousEmail, $previousEmail) !== 0) {
                 Password::broker()->deleteToken($user);
+            }
+
+            // A new address has not been proved to belong to anyone yet.
+            if (strcasecmp($validated['email'] ?? $previousEmail, $previousEmail) !== 0) {
+                EmailVerification::forget($user);
+                $user->email_verified_at = null;
             }
 
             $user->update($validated);
@@ -283,6 +294,7 @@ class UserController extends Controller
 
             $locked->tokens()->delete();
             Password::broker()->deleteToken($locked);
+            EmailVerification::forget($locked);
             $locked->delete();
 
             return response()->json(['message' => 'User deleted successfully']);
@@ -298,15 +310,17 @@ class UserController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
+        $reason = $this->lifecycleReason($request);
         $user = User::findOrFail($id);
-
-        if ($user->id === $request->user()->id) {
-            return response()->json(['message' => 'Cannot deactivate your own account'], 400);
-        }
-
         $actor = $request->user();
 
-        return AccountProtection::change($actor, function () use ($actor, $id) {
+        if ($user->id === $actor->id) {
+            AccountProtection::recordRefusal($actor, $user, 'SELF_DEACTIVATION');
+
+            return response()->json(['message' => 'Cannot deactivate your own account', 'code' => 'SELF_DEACTIVATION'], 400);
+        }
+
+        return AccountProtection::change($actor, function () use ($actor, $id, $reason) {
             $user = User::query()->lockForUpdate()->findOrFail($id);
 
             AccountProtection::assertDeactivatable($user);
@@ -318,9 +332,10 @@ class UserController extends Controller
                 $user->status = 'suspended';
                 $user->save();
             }
-            AuditTrail::log('user.deactivated', $actor, 'user', $user->id, before: ['status' => $statusBefore], after: ['status' => $user->status], context: ['sessions_ended' => true], subject: $user);
+            AuditTrail::log('user.deactivated', $actor, 'user', $user->id, before: ['status' => $statusBefore], after: ['status' => $user->status], reason: $reason, context: ['sessions_ended' => true], subject: $user);
             $user->tokens()->delete();
             Password::broker()->deleteToken($user);
+            EmailVerification::forget($user);
             AdminInvitations::revoke($user, $actor);
 
             if ($user->isAdmin()) {
@@ -337,9 +352,10 @@ class UserController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 
+        $reason = $this->lifecycleReason($request);
         $actor = $request->user();
 
-        return AccountProtection::change($actor, function () use ($actor, $id) {
+        return AccountProtection::change($actor, function () use ($actor, $id, $reason) {
             $user = User::query()->lockForUpdate()->findOrFail($id);
 
             if ($user->isAccountRestricted()) {
@@ -354,8 +370,9 @@ class UserController extends Controller
                 // A student who never completed a paid enrollment goes back to onboarding.
                 $user->status = $user->isStudent() && ! $user->has_active_enrollment ? 'pending' : 'active';
                 $user->save();
+                $this->releaseRestrictions($user, $actor, $reason);
 
-                AuditTrail::log('user.reactivated', $actor, 'user', $user->id, before: ['status' => 'suspended'], after: ['status' => $user->status], subject: $user);
+                AuditTrail::log('user.reactivated', $actor, 'user', $user->id, before: ['status' => 'suspended'], after: ['status' => $user->status], reason: $reason, subject: $user);
 
                 if ($user->isAdmin()) {
                     // Nothing opened before the restriction comes back to life.
@@ -366,6 +383,29 @@ class UserController extends Controller
 
             return response()->json(['message' => 'User reactivated successfully', 'user' => $user]);
         });
+    }
+
+    /** Both lifecycle actions are recorded with the administrator's reason. */
+    private function lifecycleReason(Request $request): string
+    {
+        return $request->validate(['reason' => 'required|string|min:3|max:500'])['reason'];
+    }
+
+    /**
+     * An account restriction already on record (#18, for example one backfilled from an older
+     * status) is not left open on an account that has been reopened. Writing new restriction
+     * records belongs to #33.
+     */
+    private function releaseRestrictions(User $user, User $actor, string $reason): void
+    {
+        if (! Schema::hasTable('restrictions')) {
+            return;
+        }
+
+        $user->activeRestrictions()
+            ->where('scope', Restriction::SCOPE_ACCOUNT)
+            ->get()
+            ->each(fn (Restriction $restriction) => $restriction->release($actor, Redactor::text($reason)));
     }
 
     /** Withdraw an activation link that has not been used. */
@@ -406,12 +446,14 @@ class UserController extends Controller
             'messages' => ['messages', ['sender_id', 'recipient_id']],
             // Added by a Phase 3 migration; its foreign key refuses the delete.
             'notices' => ['notices', ['user_id']],
+            // Restriction history (#18); its foreign key refuses the delete too.
+            'restrictions' => ['restrictions', ['user_id']],
         ];
 
         $counts = [];
 
         foreach ($references as $type => [$table, $columns]) {
-            if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+            if (! Schema::hasTable($table)) {
                 continue;
             }
 

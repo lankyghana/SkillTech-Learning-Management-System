@@ -225,7 +225,7 @@ class PasswordResetTest extends TestCase
         $changes = [
             'new password' => fn (User $t) => $this->putJson("/api/users/{$t->id}", ['password' => 'Replacement-Pass-9']),
             'new address' => fn (User $t) => $this->putJson("/api/users/{$t->id}", ['email' => 'moved-' . $t->email]),
-            'deactivation' => fn (User $t) => $this->postJson("/api/users/{$t->id}/deactivate"),
+            'deactivation' => fn (User $t) => $this->postJson("/api/users/{$t->id}/deactivate", ['reason' => 'Test reason']),
             'deletion' => fn (User $t) => $this->deleteJson("/api/users/{$t->id}"),
         ];
 

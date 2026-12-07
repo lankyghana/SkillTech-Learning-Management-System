@@ -42,7 +42,7 @@ interface AuthState {
   initialize: () => Promise<void>
   getUserRole: () => string | null
   signIn: (params: { email: string; password: string; login_as: 'student' | 'instructor' | 'admin' }) => Promise<void>
-  signUp: (fullName: string, email: string, phone: string, password: string, role?: string) => Promise<{ enrollment_intent_id: string; next_step: string }>
+  signUp: (fullName: string, email: string, phone: string, password: string, role?: string) => Promise<{ enrollment_intent_id: string; next_step: string; email_verification?: string }>
   signOut: () => Promise<void>
 }
 
@@ -233,9 +233,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         password,
         role,
       })
-      const { enrollment_intent_id, next_step } = response.data as {
+      const { enrollment_intent_id, next_step, email_verification } = response.data as {
         enrollment_intent_id: string
         next_step: string
+        email_verification?: string
       }
 
       // Per spec: do not log user in yet.
@@ -247,7 +248,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         get().setEnrollmentIntentId(null)
       }
 
-      return { enrollment_intent_id, next_step }
+      return { enrollment_intent_id, next_step, email_verification }
     } catch (error) {
       throw new Error(getApiErrorMessage(error))
     }

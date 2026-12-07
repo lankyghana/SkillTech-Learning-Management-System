@@ -34,7 +34,10 @@ const Row = ({ entry }: { entry: AuditEntry }) => (
       {initials(entry.actor?.email)}
     </span>
     <div className="min-w-0 flex-1">
-      <p className="truncate text-[15px] font-semibold text-text">{entry.actor?.email ?? 'System'}</p>
+      <p className="truncate text-[15px] font-semibold text-text">
+        {/* A refused attempt with no actor came from someone who was not signed in, not from the system. */}
+        {entry.actor?.email ?? (entry.event === 'admin.access_refused' ? 'Not signed in' : 'System')}
+      </p>
       <p className="truncate text-xs text-text-soft">
         {describeEvent(entry.event)}
         {entry.reason ? `: ${entry.reason}` : ''}
