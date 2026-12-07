@@ -27,9 +27,12 @@ class CourseResourcesController extends Controller
             throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
+        // Students see published materials only, in the order the instructor set (#67).
         $resources = DB::table('resources')
             ->where('course_id', $courseId)
-            ->orderByDesc('created_at')
+            ->when(! $user->can('teach', $course), fn ($query) => $query->where('published', true))
+            ->orderBy('position')
+            ->orderBy('created_at')
             ->get(['id', 'title', 'description', 'type', 'url', 'storage_path'])
             ->map(function ($row) use ($user) {
                 $fileUrl = null;
@@ -67,10 +70,11 @@ class CourseResourcesController extends Controller
             return DownloadLinks::refuseAnonymous($request);
         }
 
-        $resource = DB::table('resources')->where('id', $resourceId)->first(['course_id', 'title', 'url', 'storage_path']);
+        $resource = DB::table('resources')->where('id', $resourceId)->first(['course_id', 'title', 'url', 'storage_path', 'published']);
         $course = $resource ? Course::query()->find($resource->course_id) : null;
 
-        if (! $course) {
+        // An unpublished material does not exist for anyone who does not teach the course (#67).
+        if (! $course || (! $resource->published && $user->cannot('teach', $course))) {
             return response()->json(['message' => 'Resource not found.'], 404);
         }
 

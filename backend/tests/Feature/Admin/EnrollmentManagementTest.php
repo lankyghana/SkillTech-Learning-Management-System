@@ -245,11 +245,12 @@ class EnrollmentManagementTest extends AdminTestCase
         $this->asAdmin()->putJson("/api/courses/{$enrolled->id}", ['currency' => 'USD'])->assertJsonPath('records.enrollments', 1);
         $this->assertSame(0, SecurityAuditLog::query()->where('event', 'course.updated')->count(), 'A refused change is not recorded as a change.');
 
-        // The instructor of the course is held to the same rule.
+        // The instructor of the course cannot change it either.
         $instructor = $this->makeUser('instructor');
         $own = $this->priced(['instructor_id' => $instructor->id]);
         $this->enrolment($this->makeUser('student'), $own);
-        $this->withBearer($instructor)->putJson("/api/courses/{$own->id}", ['currency' => 'EUR'])->assertStatus(409);
+        // Currency is for administrators only (#67).
+        $this->withBearer($instructor)->putJson("/api/courses/{$own->id}", ['currency' => 'EUR'])->assertForbidden()->assertJsonPath('code', 'ADMIN_ONLY_FIELDS');
         $this->assertSame('GHS', $own->fresh()->currency);
     }
 
