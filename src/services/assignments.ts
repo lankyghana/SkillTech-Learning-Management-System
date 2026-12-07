@@ -31,7 +31,7 @@ export const assignmentsService = {
     }
   },
 
-  createAssignment: async (payload: { title: string; instructions: string; due_at?: string }) : ServiceResult<Assignment> => {
+  createAssignment: async (payload: { title: string; instructions: string; due_at?: string }): ServiceResult<Assignment> => {
     try {
       const body: { title: string; instructions: string; due_at?: string } = {
         title: payload.title,
