@@ -6,6 +6,31 @@ use App\Models\Setting;
 
 class Currency
 {
+    /** The setting the platform currency endpoint writes, locks (PlatformCurrencyLock) and audits. */
+    public const PLATFORM_KEY = 'platform_currency';
+
+    /**
+     * An older setting that nothing in this application writes. Where a row for it holds a value
+     * it has always won over PLATFORM_KEY, and money may already have been priced in it, so it
+     * still does: ignoring it would change the currency of courses without a currency of their own.
+     * A currency change writes both (see PlatformSettingsController), so they cannot disagree after one.
+     */
+    public const LEGACY_KEY = 'currency';
+
+    /**
+     * THE one place that decides the platform currency from the stored settings. Everything that
+     * needs it goes through here: Currency::platform(), PlatformCurrencyLock::inForce(), the
+     * currency change check, and the public settings endpoint, so they cannot disagree.
+     *
+     * The raw values are chosen first and normalised after, so an unusable legacy value is not
+     * quietly replaced by another currency: it yields null, which callers treat as "not configured".
+     * Nothing is converted or combined.
+     */
+    public static function resolve(?string $legacy, ?string $platform): ?string
+    {
+        return self::normalize((string) ($legacy ?: $platform ?: config('platform.default_currency')));
+    }
+
     public static function aliases(): array
     {
         $raw = (string) config('platform.currency_aliases');
@@ -57,9 +82,7 @@ class Currency
      */
     public static function platform(): string
     {
-        $fromDb = Setting::getValue('currency') ?: Setting::getValue('platform_currency');
-        $candidate = $fromDb ?: (string) config('platform.default_currency');
-        $normalized = self::normalize($candidate);
+        $normalized = self::resolve(Setting::getValue(self::LEGACY_KEY), Setting::getValue(self::PLATFORM_KEY));
 
         if (! $normalized) {
             throw new \RuntimeException('Platform currency is not configured. Set PLATFORM_CURRENCY or update platform settings.');

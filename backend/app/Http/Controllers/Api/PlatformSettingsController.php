@@ -20,26 +20,22 @@ class PlatformSettingsController extends Controller
 
     /**
      * Public: safe subset of platform settings.
+     *
+     * Read-only: it never writes a setting, however often it is called, so an anonymous request
+     * cannot change the platform's money settings. The currency is the one payments use
+     * (Currency::resolve(): a legacy value if one is stored, else the stored platform currency,
+     * else the configured default), so what is shown is what is charged. A row that was never
+     * given a value is not filled in here; the payment and enrolment paths create the row (empty)
+     * before they lock it, and an administrator's change writes it.
      */
     public function show()
     {
-        $stored = Setting::getValue(self::KEY_CURRENCY);
-        $currency = Currency::normalize(is_string($stored) ? $stored : null);
+        $currency = Currency::resolve(Setting::getValue(Currency::LEGACY_KEY), Setting::getValue(self::KEY_CURRENCY));
 
         if (! $currency) {
-            // If not set yet, seed from env (preferred) or from existing course data.
-            $seed = Currency::normalize((string) config('platform.default_currency'));
-            if (! $seed) {
-                $seed = Currency::normalize((string) Course::query()->whereNotNull('currency')->value('currency'));
-            }
-            if (! $seed) {
-                return response()->json([
-                    'message' => 'Platform currency is not configured. Set PLATFORM_CURRENCY or update platform settings.',
-                ], 500);
-            }
-
-            Setting::setValue(self::KEY_CURRENCY, $seed);
-            $currency = $seed;
+            return response()->json([
+                'message' => 'Platform currency is not configured. Set PLATFORM_CURRENCY or update platform settings.',
+            ], 500);
         }
 
         $supported = Currency::supported();
@@ -138,22 +134,34 @@ class PlatformSettingsController extends Controller
             // Serialises concurrent currency changes and payments. Read straight from the table, never the cache.
             $stored = PlatformCurrencyLock::exclusive()->value;
 
-            // What courses without a currency of their own are priced in right now.
-            $effective = Currency::normalize((string) Setting::query()->where('key', 'currency')->value('value'))
-                ?: Currency::normalize((string) $stored)
-                ?: Currency::normalize((string) config('platform.default_currency'));
+            // What courses without a currency of their own are priced in right now: decided where
+            // everything else decides it, from the rows read here under the lock.
+            $legacy = Setting::query()->where('key', Currency::LEGACY_KEY)->value('value');
+            $effective = Currency::resolve($legacy, $stored);
 
             if ($effective !== $currency) {
                 $this->assertNoLegacyCourseDependsOn($effective, $currency);
             }
 
-            if ($stored === $currency) {
+            // A legacy value, where one is stored, beats the platform currency (see Currency::LEGACY_KEY).
+            // Writing only the platform currency would leave it in force and the change would do
+            // nothing, while the settings page showed the new one. So both are written, in this
+            // transaction, and only here, after the check above has shown that no money depends on the
+            // old value. A legacy row without a value is left alone, and none is ever created.
+            $writes = [self::KEY_CURRENCY => $currency];
+            if (filled($legacy) && $legacy !== $currency) {
+                $writes[Currency::LEGACY_KEY] = $currency;
+            }
+
+            $before = array_intersect_key([self::KEY_CURRENCY => $stored, Currency::LEGACY_KEY => $legacy], $writes);
+            $changes = array_filter($writes, fn ($value, $key) => ($before[$key] ?? null) !== $value, ARRAY_FILTER_USE_BOTH);
+            if ($changes === []) {
                 return;
             }
 
-            Setting::write([self::KEY_CURRENCY => $currency]);
+            Setting::write($changes);
 
-            AuditTrail::log('settings.updated', $request->user(), 'settings', 'platform', before: [self::KEY_CURRENCY => $stored], after: [self::KEY_CURRENCY => $currency], context: ['fields' => [self::KEY_CURRENCY]]);
+            AuditTrail::log('settings.updated', $request->user(), 'settings', 'platform', before: array_intersect_key($before, $changes), after: $changes, context: ['fields' => array_keys($changes)]);
         });
 
         // After the commit, so that no request can cache the old value again in between.

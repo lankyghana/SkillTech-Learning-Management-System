@@ -18,8 +18,9 @@ use RuntimeException;
  *  1. Call ensureRow() BEFORE opening the transaction. A row that does not exist cannot be
  *     locked, and inserting inside a transaction invites deadlocks between two inserters.
  *  2. Inside the transaction, take this lock AFTER the student (and enrollment intent) locks and
- *     before anything is priced. The order is: student, enrollment intent, platform currency.
- *     A currency change takes nothing but this row, so no cycle is possible.
+ *     before anything is priced. The order is: student, enrollment intent, platform currency,
+ *     then the course (CourseLock, which has the full order). A currency change takes nothing
+ *     but this row, so no cycle is possible.
  *  3. Use the currency the lock call returns. It is read from the table, under the lock. The
  *     cached settings are flushed only after a change commits, so for a moment after the lock is
  *     released the cache still holds the old currency.
@@ -85,16 +86,14 @@ final class PlatformCurrencyLock
     }
 
     /**
-     * The platform currency in force, or null when none is configured: the same order as
-     * Currency::platform() (a legacy `currency` setting, then `platform_currency`, then the
-     * configured default), with the stored value taken from the row locked by this class, not
-     * from the cache.
+     * The platform currency in force, or null when none is configured: decided by
+     * Currency::resolve(), as everywhere, with the stored values taken from the table (the
+     * `platform_currency` row being the one locked by this class), not from the cache.
      */
     public static function inForce(Setting $locked): ?string
     {
-        $legacy = Setting::query()->where('key', 'currency')->value('value');
+        $legacy = Setting::query()->where('key', Currency::LEGACY_KEY)->value('value');
 
-        // Chosen on the raw values, exactly as Currency::platform() does, then normalised.
-        return Currency::normalize((string) ($legacy ?: $locked->value ?: config('platform.default_currency')));
+        return Currency::resolve($legacy, $locked->value);
     }
 }
