@@ -20,11 +20,12 @@ class ManualRestrictionTest extends TestCase
         $this->fakeVerify();
     }
 
-    private function pay($student, $course, float $amount): void
+    private function pay($student, $course, float $amount, string $type = 'full'): void
     {
         $payment = $this->makePayment($student, $course, [
             'amount' => $amount,
             'amount_minor' => (int) round($amount * 100),
+            'payment_type' => $type,
         ]);
 
         // The faked provider reports 10000 minor units, which covers every amount used here.
@@ -63,7 +64,7 @@ class ManualRestrictionTest extends TestCase
         $course = $this->makeCourse();
 
         // Partial first payment after the deadline (course already started).
-        $this->pay($student, $course, 20);
+        $this->pay($student, $course, 20, 'enrollment_fee');
 
         $this->assertDatabaseHas('enrollments', ['student_id' => $student->id, 'access_locked' => false]);
         $this->withBearer($student)->getJson("/api/courses/{$course->id}/resources")

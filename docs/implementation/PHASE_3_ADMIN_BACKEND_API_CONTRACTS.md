@@ -109,7 +109,7 @@ Enrol a student. Body:
 
 Prohibited (`422` if present): `total_price`, `amount_paid`, `balance_due`, `payment_status`, `status`, `access_locked`.
 
-The server sets the price from the course, counts the student's existing successful payments for that course, derives the balance, sets the status to `active`, and activates the student's account unless it is restricted. Without a `payment_deadline` the course start date is used if it is still in the future; otherwise there is no deadline.
+The server sets the price from the course, counts the student's existing successful payments for that course, derives the balance, sets the status to `active`, and activates the student's account unless it is restricted. Without a `payment_deadline` the course start date is used if it is still in the future; otherwise there is no deadline. The `total_price` set here is the enrolment's **agreed price**: no endpoint changes it afterwards, and a later course price edit does not reach it (`PHASE_3_COURSE_PRICING_POLICY_DECISION.md`).
 
 `201` `{ "data": <enrolment object> }`.
 
@@ -148,7 +148,7 @@ Only for an enrolment that never took effect. Refused with `409 ENROLLMENT_HAS_R
 
 A plan is a template tied to a course. **Issuing** a plan to an enrolment copies its items into that enrolment's own schedule. After that, nothing about the plan reaches the enrolment: editing, re-pricing, retiring or replacing the plan leaves every issued schedule exactly as it was. Re-issuing replaces an enrolment's current schedule and keeps the old rows as history.
 
-A schedule is a reminder structure, not a ledger. It never changes an enrolment's balance and never writes a payment. What a student owes remains the course price less successful payments. The paid part of each installment is calculated on every read from the enrolment's successful payments in the schedule's currency, applied to installments oldest first; payments in another currency are ignored, never converted.
+A schedule is a reminder structure, not a ledger. It never changes an enrolment's balance and never writes a payment. What a student owes remains the enrolment's agreed total less successful payments. The paid part of each installment is calculated on every read from the enrolment's successful payments in the schedule's currency, applied to installments oldest first; payments in another currency are ignored, never converted.
 
 ### Plan object
 
@@ -230,13 +230,28 @@ Issue a plan to an enrolment. Body: `plan_id` (UUID, required), `reason` (requir
 | 409 | `PLAN_OUT_OF_SYNC` | plan no longer adds up to the course fee |
 | 409 | `PLAN_FEE_MISMATCH` | enrolment was priced at a different amount than the plan |
 
+Issuing locks the plan row (shared), so it waits for a plan edit or retirement already in progress and then copies the new version or refuses. After a course price change, an enrolment at the old price cannot be given a new schedule: a plan must match the course fee and the enrolment's total. Schedules already issued are unaffected.
+
 ---
 
 ## 3. Payments
 
-What an administrator can do to a payment is deliberately small: **read it, add a note to it, and ask the provider about it again.** There is no endpoint that marks a payment successful, changes its amount, status, reference or currency, or deletes it. The existing student payment flow, the Paystack webhook and their signature check are unchanged; the legacy `GET /api/payments` is kept as it was.
+What an administrator can do to a payment is deliberately small: **read it, add a note to it, and ask the provider about it again.** There is no endpoint that marks a payment successful, changes its amount, status, reference or currency, or deletes it. The Paystack webhook and its signature check are unchanged, and the legacy `GET /api/payments` is kept as it was. What the student payment flow does with a course price is described next.
 
 Statuses are `pending`, `successful`, `failed`. There is no refunded or reversed state in the database, so no endpoint can report one.
+
+### Price rules in the student payment flow
+
+`POST /api/payments/initiate` records the total the payment was started against (`payments.agreed_total_minor`, migration `2026_12_07_000005`): the enrolment's agreed total, or the course price when there is no enrolment yet. Settlement uses it to price an enrolment it creates, and never changes the total of one that exists. The field is not returned by any endpoint.
+
+| Status | `code` | Meaning |
+|---|---|---|
+| 409 | `BALANCE_CHANGED` | the amount, currency, gateway or agreed total changed while the provider was being asked; nothing was recorded, try again |
+| 422 | `ENROLLMENT_PRICE_UNDER_REVIEW` | the student's enrolment has a stored total of 0 although the course has a price or a balance is shown; an administrator has to look at it |
+
+Settlement **flags** a payment for review (a `flagged` review with no reviewer and a `payment.price_review_required` audit event, `kind` in its context) when: it was started against a different total than the enrolment has; the enrolment has no recorded price (its balance and payment status are then left alone); nothing recorded the total and the course price had to be used; or an older `full` payment was settled for its own amount and that is not the course price now. The flag shows as `latest_review` on the payment. These flags are **not** a section of the reconciliation report.
+
+Read-only console report of enrolments with a stored total of 0: `php artisan enrollments:zero-total-report [--json]`.
 
 ### Payment object
 

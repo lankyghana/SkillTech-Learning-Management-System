@@ -75,7 +75,8 @@ class CourseLockConcurrencyTest extends ConcurrencyTestCase
     {
         $logged = array_values(array_filter(
             array_merge(...array_column($results, 'errors')),
-            fn (string $message) => ! str_starts_with($message, 'This course already has enrolments or payments'),
+            fn (string $message) => ! str_starts_with($message, 'This course already has enrolments or payments')
+                && ! str_starts_with($message, 'Only an active plan can be issued'),
         ));
 
         $this->assertSame([], $logged, $when . json_encode($logged));
@@ -138,7 +139,105 @@ class CourseLockConcurrencyTest extends ConcurrencyTestCase
         $state = $this->state($seed);
         $this->assertSame([15000], array_column($state['payments'], 'amount_minor'), 'The new price, not the one the course had.');
         $this->assertSame(['USD'], array_column($state['payments'], 'currency'), 'The new currency.');
+        $this->assertSame([15000], array_column($state['payments'], 'agreed_total_minor'), 'And the total it was started against.');
         $this->assertSame($before, $state['deadlocks'], 'A deadlock occurred.');
+    }
+
+    public function test_a_settlement_that_waits_for_a_price_edit_still_uses_the_total_the_payment_was_started_against(): void
+    {
+        // An enrolment fee of 20 started when the course cost 100.
+        $seed = $this->seed(['student' => [], 'intent' => false, 'payments' => [
+            ['amount' => 20, 'type' => 'enrollment_fee', 'agreed_total_minor' => 10000],
+        ]]);
+
+        $results = $this->together([
+            $this->edit($seed, ['price' => 150], self::HOLDING_COURSE_ROW),
+            $this->settle($seed, self::ARRIVING_SECOND),
+        ]);
+
+        $this->assertSame([200, 200], array_column($results, 'status'), json_encode($results));
+        $this->assertGreaterThan(0.9, $results[1]['seconds'], 'The settlement waited for the edit, so it saw the new price.');
+        $this->assertNoErrors($results);
+
+        $state = $this->state($seed);
+        $this->assertEquals(150, $state['course']['price']);
+        $this->assertEquals(100.0, (float) $state['enrollments'][0]['total_price'], 'And did not use it.');
+        $this->assertEquals(80.0, (float) $state['enrollments'][0]['balance_due']);
+    }
+
+    // ---- Schedules and plan edits ------------------------------------------------------
+
+    /** An enrolment priced at the course price, with an active two-part plan for the course. */
+    private function enrolmentWithPlan(): array
+    {
+        $seed = $this->seed(['student' => [], 'intent' => false, 'enrollment' => ['balance_due' => 100]]);
+        $plan = $this->one('create_plan', ['course_id' => $seed['course_id'], 'token' => $seed['admin_token']]);
+        $this->assertSame(200, $plan['status'], json_encode($plan));
+
+        return $seed + ['plan_id' => $plan['plan_id']];
+    }
+
+    private function planJob(string $action, array $seed, array $job = [], array $body = []): array
+    {
+        return ['action' => $action, 'args' => [
+            'plan_id' => $seed['plan_id'], 'enrollment_id' => $seed['enrollment_id'], 'token' => $seed['admin_token'], 'body' => $body,
+        ]] + $job;
+    }
+
+    /** Holds this process after it has locked the plan row for update. */
+    private const HOLDING_PLAN_ROW = ['pause' => ['query' => ['from `installment_plans`', 'for update'], 'seconds' => 1.5]];
+
+    private function scheduleOf(array $seed): array
+    {
+        return $this->one('inspect_schedule', ['enrollment_id' => $seed['enrollment_id']]);
+    }
+
+    public function test_issuing_waits_for_a_plan_edit_in_progress_and_copies_the_new_version(): void
+    {
+        $seed = $this->enrolmentWithPlan();
+        $before = $this->scheduleOf($seed)['deadlocks'];
+
+        $results = $this->together([
+            $this->planJob('update_plan', $seed, self::HOLDING_PLAN_ROW, ['grace_days' => 30]),
+            $this->planJob('issue', $seed, self::ARRIVING_SECOND),
+        ]);
+
+        $this->assertSame([200, 201], array_column($results, 'status'), json_encode($results));
+        $this->assertGreaterThan(0.9, $results[1]['seconds'], 'The issue waited for the edit.');
+        $this->assertNoErrors($results);
+        $state = $this->scheduleOf($seed);
+        $this->assertSame([2, 2], array_column($state['rows'], 'plan_version'), 'Not the version the edit replaced.');
+        $this->assertSame($before, $state['deadlocks'], 'A deadlock occurred.');
+    }
+
+    public function test_issuing_waits_for_a_plan_being_retired_and_is_then_refused(): void
+    {
+        $seed = $this->enrolmentWithPlan();
+
+        $results = $this->together([
+            $this->planJob('retire_plan', $seed, self::HOLDING_PLAN_ROW),
+            $this->planJob('issue', $seed, self::ARRIVING_SECOND),
+        ]);
+
+        $this->assertSame([200, 409], array_column($results, 'status'), json_encode($results));
+        $this->assertSame('PLAN_NOT_ACTIVE', $results[1]['body']['code']);
+        $this->assertNoErrors($results);
+        $this->assertSame([], $this->scheduleOf($seed)['rows']);
+    }
+
+    public function test_a_plan_edit_waits_for_a_schedule_being_issued(): void
+    {
+        $seed = $this->enrolmentWithPlan();
+
+        $results = $this->together([
+            $this->planJob('issue', $seed, ['pause' => ['query' => ['from `installment_plans`', 'lock in share mode'], 'seconds' => 1.5]]),
+            $this->planJob('update_plan', $seed, self::ARRIVING_SECOND, ['grace_days' => 30]),
+        ]);
+
+        $this->assertSame([201, 200], array_column($results, 'status'), json_encode($results));
+        $this->assertGreaterThan(0.9, $results[1]['seconds'], 'The edit waited for the issue.');
+        $this->assertNoErrors($results);
+        $this->assertSame([1, 1], array_column($this->scheduleOf($seed)['rows'], 'plan_version'));
     }
 
     public function test_an_enrolment_waits_for_an_edit_in_progress_and_is_priced_with_it(): void
@@ -310,7 +409,7 @@ class CourseLockConcurrencyTest extends ConcurrencyTestCase
             $a = $this->seed();
             $students = array_map(fn () => $this->seed(['course_id' => $a['course_id']]), range(1, 5));
             // Course B has a pending payment to settle while its price is edited.
-            $b = $this->seed(['student' => [], 'intent' => false, 'payments' => [['amount' => 100, 'type' => 'full']]]);
+            $b = $this->seed(['student' => [], 'intent' => false, 'payments' => [['amount' => 100, 'type' => 'full', 'agreed_total_minor' => 10000]]]);
 
             $results = $this->together([
                 $this->pay($a), $this->pay($students[0], ['gateway_delay' => 0.2]), $this->pay($students[1], ['delay' => 0.03]),
@@ -331,14 +430,12 @@ class CourseLockConcurrencyTest extends ConcurrencyTestCase
 
             $stateB = $this->state($b);
             $this->assertCount(1, $stateB['enrollments'], "Round {$round}: the settlement created one enrolment.");
-            // Either order is allowed: settled before the edit (100), or after it (140). In the second a
-            // new enrolment takes the price of the day, and the student owes the difference. That gap
-            // between starting a payment and its first settlement is the pricing policy's, not the lock's
-            // (docs/implementation/PHASE_3_COURSE_PRICING_POLICY_DECISION.md). What must hold is that the books balance.
+            // Settled before the edit or after it, the enrolment takes the total the payment was
+            // started against, never the new price (the pricing policy).
             $row = $stateB['enrollments'][0];
-            $this->assertContains((float) $row['total_price'], [100.0, 140.0], "Round {$round}: priced at neither price.");
+            $this->assertEquals(100.0, (float) $row['total_price'], "Round {$round}: priced at what the payment was started against.");
             $this->assertEquals(100.0, (float) $row['amount_paid'], "Round {$round}: paid is what was confirmed.");
-            $this->assertEqualsWithDelta((float) $row['total_price'] - 100.0, (float) $row['balance_due'], 0.001, "Round {$round}: balance is wrong.");
+            $this->assertEquals(0.0, (float) $row['balance_due'], "Round {$round}: nothing more is owed.");
         }
 
         $this->assertSame($before, $this->state($this->seed())['deadlocks'], 'A deadlock occurred.');
