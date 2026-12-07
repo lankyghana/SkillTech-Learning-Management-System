@@ -42,17 +42,30 @@ class Grade extends Model
             }
         });
 
-        static::saved(function (Grade $grade) {
-            if ($grade->wasRecentlyCreated || $grade->wasChanged(['score', 'max_score', 'feedback', 'released_at'])) {
-                $grade->revisions()->create([
-                    'score' => $grade->score,
-                    'max_score' => $grade->max_score,
-                    'feedback' => $grade->feedback,
-                    'released_at' => $grade->released_at,
-                    'changed_by' => auth()->id() ?? $grade->graded_by,
-                ]);
+        // Not "saved": wasRecentlyCreated stays true on the instance that created the grade, so a
+        // later save that changed nothing would write another revision.
+        static::created(fn (Grade $grade) => $grade->recordRevision());
+
+        static::updated(function (Grade $grade) {
+            if ($grade->wasChanged(['score', 'max_score', 'feedback', 'released_at'])) {
+                $grade->recordRevision();
             }
         });
+    }
+
+    private function recordRevision(): void
+    {
+        // A grade created without max_score gets the column's default in the database, but this
+        // instance does not hold it, and a revision with no maximum would be refused.
+        $maxScore = $this->max_score ?? static::query()->whereKey($this->getKey())->value('max_score');
+
+        $this->revisions()->create([
+            'score' => $this->score,
+            'max_score' => $maxScore,
+            'feedback' => $this->feedback,
+            'released_at' => $this->released_at,
+            'changed_by' => auth()->id() ?? $this->graded_by,
+        ]);
     }
 
     public function submission(): BelongsTo
