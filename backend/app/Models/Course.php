@@ -157,6 +157,17 @@ class Course extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function assignments()
+    {
+        return $this->hasMany(Assignment::class);
+    }
+
+    /** The course's quizzes (#19). */
+    public function quizzes()
+    {
+        return $this->hasMany(Quiz::class);
+    }
+
     /** Cohorts this course runs in (#17). Attach with ['created_at' => now()]. */
     public function cohorts()
     {

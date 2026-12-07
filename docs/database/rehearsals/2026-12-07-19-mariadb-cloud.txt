@@ -1,0 +1,515 @@
+Migration rehearsal evidence (#19)
+Run: 2026-12-07 in the cloud test app (Laravel 13, PHP 8.3) on MariaDB 10.11.14, rollback steps 35
+Migration set: main as of 2026-12-06 + #19 migrations 2026_12_07_000001 to 000004 (#18 not included; the two are independent)
+
+PART 1: standard rehearsal (RehearsalSeeder on the November 2025 schema)
+
+> php artisan migrate:fresh --force 
+ Dropping all tables .. 144.46ms DONE
+ INFO Preparing database. 
+ Creating migration table .. 5.46ms DONE
+ INFO Running migrations. 
+ 0001_01_01_000000_create_users_table .. 17.88ms DONE
+ 0001_01_01_000001_create_cache_table .. 5.07ms DONE
+ 0001_01_01_000002_create_jobs_table .. 16.51ms DONE
+ 2025_11_21_035726_create_personal_access_tokens_table .. 14.33ms DONE
+ 2025_11_21_040217_add_custom_fields_to_users_table .. 16.06ms DONE
+ 2025_11_21_040218_create_course_modules_table .. 6.47ms DONE
+ 2025_11_21_040218_create_courses_table .. 26.00ms DONE
+ 2025_11_21_040219_create_course_sessions_table .. 21.62ms DONE
+ 2025_11_21_040220_create_enrollments_table .. 30.11ms DONE
+ 2025_11_21_040221_create_payments_table .. 31.57ms DONE
+ 2025_11_21_040230_create_assignments_table .. 19.65ms DONE
+ 2025_11_21_040230_create_submissions_table .. 22.48ms DONE
+ 2025_11_21_040231_create_submission_files_table .. 9.02ms DONE
+ 2025_11_21_040232_create_grades_table .. 15.41ms DONE
+ 2025_11_21_040232_create_resources_table .. 10.61ms DONE
+ 2025_11_21_040233_create_certificates_table .. 18.29ms DONE
+ 2025_11_21_040234_create_announcements_table .. 13.85ms DONE
+ 2025_11_21_040235_create_messages_table .. 22.15ms DONE
+ 2025_11_24_015602_add_attachment_url_to_assignments_table .. 2.90ms DONE
+ 2025_11_24_015608_add_file_url_to_submissions_table .. 2.87ms DONE
+ 2026_01_02_000001_add_enrollment_status_to_users_table .. 7.05ms DONE
+ 2026_01_02_000002_add_reference_gateway_to_payments_table .. 10.82ms DONE
+ 2026_01_02_000003_add_payment_link_and_confirmation_to_enrollments_table  14.20ms DONE
+ 2026_01_03_000001_create_settings_table .. 5.76ms DONE
+ 2026_01_03_120000_add_published_price_minor_duration_and_image_paths_to_courses  30.94ms DONE
+ 2026_01_03_120010_add_amount_minor_to_payments .. 9.01ms DONE
+ 2026_01_03_120020_create_course_modules_table .. 3.76ms DONE
+ 2026_01_03_120030_create_course_lessons_table .. 11.75ms DONE
+ 2026_01_04_000001_create_enrollment_intents_table .. 25.25ms DONE
+ 2026_01_06_000001_add_balance_fields_to_enrollments_table .. 28.59ms DONE
+ 2026_01_06_000002_add_payment_type_to_payments_table .. 8.86ms DONE
+ 2026_01_06_120000_set_default_enrollment_fee_to_50 .. 20.47ms DONE
+ 2026_01_07_000001_add_verify_token_to_payments_table .. 14.99ms DONE
+ 2026_01_14_000001_add_slug_to_courses_table .. 6.95ms DONE
+ 2026_07_19_235650_add_composite_index_to_payments_table .. 3.41ms DONE
+ 2026_11_28_000001_create_admin_invitations_table .. 11.35ms DONE
+ 2026_11_28_000002_create_security_audit_logs_table .. 12.67ms DONE
+ 2026_12_01_100001_add_status_to_enrollments_table .. 20.91ms DONE
+ 2026_12_01_100002_add_verified_at_to_payments_table .. 10.42ms DONE
+ 2026_12_01_100003_create_installment_plan_tables .. 39.98ms DONE
+ 2026_12_01_100004_create_payment_reviews_table .. 11.85ms DONE
+ 2026_12_01_100005_create_notices_table .. 21.61ms DONE
+ 2026_12_01_100006_extend_announcements_table .. 23.44ms DONE
+ 2026_12_01_100007_extend_security_audit_logs_table .. 10.75ms DONE
+ 2026_12_04_000001_restrict_historical_record_deletes .. 170.10ms DONE
+ 2026_12_05_000001_create_cohorts_table .. 10.65ms DONE
+ 2026_12_05_000002_create_cohort_course_table .. 12.24ms DONE
+ 2026_12_05_000003_create_course_instructors_table .. 19.67ms DONE
+ 2026_12_05_000004_backfill_course_instructors_from_courses .. 1.50ms DONE
+ 2026_12_05_000005_add_cohort_to_enrollments_table .. 13.91ms DONE
+ 2026_12_05_000006_add_cohort_to_announcements_table .. 10.51ms DONE
+ 2026_12_07_000001_extend_assignments_table .. 29.15ms DONE
+ 2026_12_07_000002_create_quiz_tables .. 77.13ms DONE
+ 2026_12_07_000003_extend_grades_for_release_and_quizzes .. 29.06ms DONE
+ 2026_12_07_000004_create_grade_revisions_table .. 16.27ms DONE
+
+> php artisan migrate:rollback --step=35 --force 
+ INFO Rolling back migrations. 
+ 2026_12_07_000004_create_grade_revisions_table .. 4.39ms DONE
+ 2026_12_07_000003_extend_grades_for_release_and_quizzes .. 20.56ms DONE
+ 2026_12_07_000002_create_quiz_tables .. 9.68ms DONE
+ 2026_12_07_000001_extend_assignments_table .. 6.33ms DONE
+ 2026_12_05_000006_add_cohort_to_announcements_table .. 9.69ms DONE
+ 2026_12_05_000005_add_cohort_to_enrollments_table .. 9.75ms DONE
+ 2026_12_05_000004_backfill_course_instructors_from_courses .. 0.56ms DONE
+ 2026_12_05_000003_create_course_instructors_table .. 2.30ms DONE
+ 2026_12_05_000002_create_cohort_course_table .. 1.72ms DONE
+ 2026_12_05_000001_create_cohorts_table .. 2.75ms DONE
+ 2026_12_04_000001_restrict_historical_record_deletes .. 173.87ms DONE
+ 2026_12_01_100007_extend_security_audit_logs_table .. 5.71ms DONE
+ 2026_12_01_100006_extend_announcements_table .. 7.66ms DONE
+ 2026_12_01_100005_create_notices_table .. 1.90ms DONE
+ 2026_12_01_100004_create_payment_reviews_table .. 1.41ms DONE
+ 2026_12_01_100003_create_installment_plan_tables .. 4.68ms DONE
+ 2026_12_01_100002_add_verified_at_to_payments_table .. 9.51ms DONE
+ 2026_12_01_100001_add_status_to_enrollments_table .. 8.27ms DONE
+ 2026_11_28_000002_create_security_audit_logs_table .. 1.69ms DONE
+ 2026_11_28_000001_create_admin_invitations_table .. 1.58ms DONE
+ 2026_07_19_235650_add_composite_index_to_payments_table .. 2.93ms DONE
+ 2026_01_14_000001_add_slug_to_courses_table .. 7.06ms DONE
+ 2026_01_07_000001_add_verify_token_to_payments_table .. 12.32ms DONE
+ 2026_01_06_120000_set_default_enrollment_fee_to_50 .. 0.03ms DONE
+ 2026_01_06_000002_add_payment_type_to_payments_table .. 6.38ms DONE
+ 2026_01_06_000001_add_balance_fields_to_enrollments_table .. 20.92ms DONE
+ 2026_01_04_000001_create_enrollment_intents_table .. 2.01ms DONE
+ 2026_01_03_120030_create_course_lessons_table .. 1.69ms DONE
+ 2026_01_03_120020_create_course_modules_table .. 2.90ms DONE
+ 2026_01_03_120010_add_amount_minor_to_payments .. 6.31ms DONE
+ 2026_01_03_120000_add_published_price_minor_duration_and_image_paths_to_courses  23.29ms DONE
+ 2026_01_03_000001_create_settings_table .. 1.34ms DONE
+ 2026_01_02_000003_add_payment_link_and_confirmation_to_enrollments_table  8.01ms DONE
+ 2026_01_02_000002_add_reference_gateway_to_payments_table .. 5.81ms DONE
+ 2026_01_02_000001_add_enrollment_status_to_users_table .. 2.43ms DONE
+
+> php artisan db:seed --class=RehearsalSeeder --force
+ INFO Seeding database. 
+ Database\Seeders\RehearsalSeeder .. RUNNING 
+Rehearsal data: 125 users, 8 courses, 219 enrolments, 190 payments, 328 submissions.
+ Database\Seeders\RehearsalSeeder .. 766 ms DONE 
+
+> php artisan db:snapshot r1-before-migrate
++------------------+------+
+| Table | Rows |
++------------------+------+
+| announcements | 8 |
+| assignments | 17 |
+| certificates | 15 |
+| course_modules | 21 |
+| course_sessions | 21 |
+| courses | 8 |
+| enrollments | 219 |
+| grades | 220 |
+| messages | 8 |
+| payments | 190 |
+| resources | 7 |
+| submission_files | 328 |
+| submissions | 328 |
+| users | 125 |
++------------------+------+
+Snapshot 'r1-before-migrate' saved to storage/app/db-snapshots/r1-before-migrate.json
+
+> php artisan migrate --force 
+ INFO Running migrations. 
+ 2026_01_02_000001_add_enrollment_status_to_users_table .. 8.95ms DONE
+ 2026_01_02_000002_add_reference_gateway_to_payments_table .. 14.67ms DONE
+ 2026_01_02_000003_add_payment_link_and_confirmation_to_enrollments_table  18.98ms DONE
+ 2026_01_03_000001_create_settings_table .. 4.82ms DONE
+ 2026_01_03_120000_add_published_price_minor_duration_and_image_paths_to_courses  25.70ms DONE
+ 2026_01_03_120010_add_amount_minor_to_payments .. 11.07ms DONE
+ 2026_01_03_120020_create_course_modules_table .. 2.87ms DONE
+ 2026_01_03_120030_create_course_lessons_table .. 7.59ms DONE
+ 2026_01_04_000001_create_enrollment_intents_table .. 19.34ms DONE
+ 2026_01_06_000001_add_balance_fields_to_enrollments_table .. 32.48ms DONE
+ 2026_01_06_000002_add_payment_type_to_payments_table .. 10.21ms DONE
+ 2026_01_06_120000_set_default_enrollment_fee_to_50 .. 9.82ms DONE
+ 2026_01_07_000001_add_verify_token_to_payments_table .. 14.62ms DONE
+ 2026_01_14_000001_add_slug_to_courses_table .. 9.41ms DONE
+ 2026_07_19_235650_add_composite_index_to_payments_table .. 5.60ms DONE
+ 2026_11_28_000001_create_admin_invitations_table .. 16.33ms DONE
+ 2026_11_28_000002_create_security_audit_logs_table .. 15.61ms DONE
+ 2026_12_01_100001_add_status_to_enrollments_table .. 24.47ms DONE
+ 2026_12_01_100002_add_verified_at_to_payments_table .. 12.78ms DONE
+ 2026_12_01_100003_create_installment_plan_tables .. 39.08ms DONE
+ 2026_12_01_100004_create_payment_reviews_table .. 14.30ms DONE
+ 2026_12_01_100005_create_notices_table .. 30.53ms DONE
+ 2026_12_01_100006_extend_announcements_table .. 29.27ms DONE
+ 2026_12_01_100007_extend_security_audit_logs_table .. 9.59ms DONE
+ 2026_12_04_000001_restrict_historical_record_deletes .. 178.32ms DONE
+ 2026_12_05_000001_create_cohorts_table .. 8.09ms DONE
+ 2026_12_05_000002_create_cohort_course_table .. 9.42ms DONE
+ 2026_12_05_000003_create_course_instructors_table .. 16.11ms DONE
+ 2026_12_05_000004_backfill_course_instructors_from_courses .. 5.28ms DONE
+ 2026_12_05_000005_add_cohort_to_enrollments_table .. 16.37ms DONE
+ 2026_12_05_000006_add_cohort_to_announcements_table .. 9.88ms DONE
+ 2026_12_07_000001_extend_assignments_table .. 28.72ms DONE
+ 2026_12_07_000002_create_quiz_tables .. 68.84ms DONE
+ 2026_12_07_000003_extend_grades_for_release_and_quizzes .. 36.43ms DONE
+ 2026_12_07_000004_create_grade_revisions_table .. 11.18ms DONE
+
+> php artisan db:snapshot r2-after-migrate
++------------------------+------+
+| Table | Rows |
++------------------------+------+
+| admin_invitations | 0 |
+| announcements | 8 |
+| assignments | 17 |
+| certificates | 15 |
+| cohort_course | 0 |
+| cohorts | 0 |
+| course_instructors | 8 |
+| course_lessons | 0 |
+| course_modules | 21 |
+| course_sessions | 21 |
+| courses | 8 |
+| enrollment_intents | 0 |
+| enrollments | 219 |
+| grade_revisions | 0 |
+| grades | 220 |
+| installment_plan_items | 0 |
+| installment_plans | 0 |
+| messages | 8 |
+| notices | 0 |
+| payment_reviews | 0 |
+| payments | 190 |
+| quiz_attempt_answers | 0 |
+| quiz_attempts | 0 |
+| quiz_question_options | 0 |
+| quiz_questions | 0 |
+| quizzes | 0 |
+| resources | 7 |
+| security_audit_logs | 0 |
+| settings | 1 |
+| student_installments | 0 |
+| submission_files | 328 |
+| submissions | 328 |
+| users | 125 |
++------------------------+------+
+Snapshot 'r2-after-migrate' saved to storage/app/db-snapshots/r2-after-migrate.json
+
+> php artisan db:snapshot-compare r1-before-migrate r2-after-migrate
+Baseline: r1-before-migrate (2026-12-07T01:13:06+00:00, 20 migrations)
+Candidate: r2-after-migrate (2026-12-07T01:13:07+00:00, 55 migrations)
++------------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+| Table | Check | r1-before-migrate | r2-after-migrate | Result |
++------------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+| announcements | rows | 8 | 8 | ok |
+| assignments | rows | 17 | 17 | ok |
+| certificates | rows | 15 | 15 | ok |
+| course_modules | rows | 21 | 21 | ok |
+| course_sessions | rows | 21 | 21 | ok |
+| courses | rows | 8 | 8 | ok |
+| courses | sum(price) | 6399.44 | 6399.44 | ok |
+| courses | by status | draft=1, published=6, archived=1 | draft=1, published=6, archived=1 | ok |
+| enrollments | rows | 219 | 219 | ok |
+| enrollments | sum(amount_paid) | 119458.87 | 119458.87 | ok |
+| enrollments | by payment_status | pending=63, paid=139, failed=17 | pending=63, paid=139, failed=17 | ok |
+| grades | rows | 220 | 220 | ok |
+| grades | sum(score) | 15848.75 | 15848.75 | ok |
+| grades | sum(max_score) | 22000.00 | 22000.00 | ok |
+| messages | rows | 8 | 8 | ok |
+| payments | rows | 190 | 190 | ok |
+| payments | sum(amount) | 156606.19 | 156606.19 | ok |
+| payments | by status | pending=21, successful=152, failed=17 | pending=21, successful=152, failed=17 | ok |
+| resources | rows | 7 | 7 | ok |
+| submission_files | rows | 328 | 328 | ok |
+| submissions | rows | 328 | 328 | ok |
+| users | rows | 125 | 125 | ok |
+| users | by role | student=120, admin=1, instructor=4 | student=120, admin=1, instructor=4 | ok |
+| admin_invitations | rows | new table | 0 | info |
+| cohort_course | rows | new table | 0 | info |
+| cohorts | rows | new table | 0 | info |
+| course_instructors | rows | new table | 8 | info |
+| course_lessons | rows | new table | 0 | info |
+| enrollment_intents | rows | new table | 0 | info |
+| grade_revisions | rows | new table | 0 | info |
+| installment_plan_items | rows | new table | 0 | info |
+| installment_plans | rows | new table | 0 | info |
+| notices | rows | new table | 0 | info |
+| payment_reviews | rows | new table | 0 | info |
+| quiz_attempt_answers | rows | new table | 0 | info |
+| quiz_attempts | rows | new table | 0 | info |
+| quiz_question_options | rows | new table | 0 | info |
+| quiz_questions | rows | new table | 0 | info |
+| quizzes | rows | new table | 0 | info |
+| security_audit_logs | rows | new table | 0 | info |
+| settings | rows | new table | 1 | info |
+| student_installments | rows | new table | 0 | info |
++------------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+All checks passed: no records lost or changed.
+
+> SQL: SELECT status, submission_type, COUNT(*) n, MIN(published_at IS NOT NULL) all_have_published_at FROM assignments GROUP BY 1,2
++-----------+-----------------+----+-----------------------+
+| status    | submission_type | n  | all_have_published_at |
++-----------+-----------------+----+-----------------------+
+| published | text_and_file   | 17 |                     1 |
++-----------+-----------------+----+-----------------------+
+
+> SQL: SELECT COUNT(*) grades, SUM(released_at IS NULL) unreleased, SUM(submission_id IS NULL) quiz_grades FROM grades
++--------+------------+-------------+
+| grades | unreleased | quiz_grades |
++--------+------------+-------------+
+|    220 |          0 |           0 |
++--------+------------+-------------+
+
+> php artisan migrate:rollback --step=35 --force 
+ INFO Rolling back migrations. 
+ 2026_12_07_000004_create_grade_revisions_table .. 4.63ms DONE
+ 2026_12_07_000003_extend_grades_for_release_and_quizzes .. 21.50ms DONE
+ 2026_12_07_000002_create_quiz_tables .. 8.02ms DONE
+ 2026_12_07_000001_extend_assignments_table .. 6.06ms DONE
+ 2026_12_05_000006_add_cohort_to_announcements_table .. 8.78ms DONE
+ 2026_12_05_000005_add_cohort_to_enrollments_table .. 10.05ms DONE
+ 2026_12_05_000004_backfill_course_instructors_from_courses .. 0.80ms DONE
+ 2026_12_05_000003_create_course_instructors_table .. 2.06ms DONE
+ 2026_12_05_000002_create_cohort_course_table .. 1.62ms DONE
+ 2026_12_05_000001_create_cohorts_table .. 1.86ms DONE
+ 2026_12_04_000001_restrict_historical_record_deletes .. 195.44ms DONE
+ 2026_12_01_100007_extend_security_audit_logs_table .. 5.83ms DONE
+ 2026_12_01_100006_extend_announcements_table .. 8.29ms DONE
+ 2026_12_01_100005_create_notices_table .. 1.93ms DONE
+ 2026_12_01_100004_create_payment_reviews_table .. 1.67ms DONE
+ 2026_12_01_100003_create_installment_plan_tables .. 4.56ms DONE
+ 2026_12_01_100002_add_verified_at_to_payments_table .. 10.04ms DONE
+ 2026_12_01_100001_add_status_to_enrollments_table .. 10.06ms DONE
+ 2026_11_28_000002_create_security_audit_logs_table .. 1.74ms DONE
+ 2026_11_28_000001_create_admin_invitations_table .. 1.57ms DONE
+ 2026_07_19_235650_add_composite_index_to_payments_table .. 3.06ms DONE
+ 2026_01_14_000001_add_slug_to_courses_table .. 6.49ms DONE
+ 2026_01_07_000001_add_verify_token_to_payments_table .. 13.36ms DONE
+ 2026_01_06_120000_set_default_enrollment_fee_to_50 .. 0.03ms DONE
+ 2026_01_06_000002_add_payment_type_to_payments_table .. 7.42ms DONE
+ 2026_01_06_000001_add_balance_fields_to_enrollments_table .. 26.65ms DONE
+ 2026_01_04_000001_create_enrollment_intents_table .. 1.60ms DONE
+ 2026_01_03_120030_create_course_lessons_table .. 1.58ms DONE
+ 2026_01_03_120020_create_course_modules_table .. 2.59ms DONE
+ 2026_01_03_120010_add_amount_minor_to_payments .. 6.16ms DONE
+ 2026_01_03_120000_add_published_price_minor_duration_and_image_paths_to_courses  22.18ms DONE
+ 2026_01_03_000001_create_settings_table .. 1.49ms DONE
+ 2026_01_02_000003_add_payment_link_and_confirmation_to_enrollments_table  8.33ms DONE
+ 2026_01_02_000002_add_reference_gateway_to_payments_table .. 5.90ms DONE
+ 2026_01_02_000001_add_enrollment_status_to_users_table .. 2.33ms DONE
+
+> php artisan db:snapshot r3-after-rollback
++------------------+------+
+| Table | Rows |
++------------------+------+
+| announcements | 8 |
+| assignments | 17 |
+| certificates | 15 |
+| course_modules | 21 |
+| course_sessions | 21 |
+| courses | 8 |
+| enrollments | 219 |
+| grades | 220 |
+| messages | 8 |
+| payments | 190 |
+| resources | 7 |
+| submission_files | 328 |
+| submissions | 328 |
+| users | 125 |
++------------------+------+
+Snapshot 'r3-after-rollback' saved to storage/app/db-snapshots/r3-after-rollback.json
+
+> php artisan db:snapshot-compare r1-before-migrate r3-after-rollback
+Baseline: r1-before-migrate (2026-12-07T01:13:06+00:00, 20 migrations)
+Candidate: r3-after-rollback (2026-12-07T01:13:08+00:00, 20 migrations)
++------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+| Table | Check | r1-before-migrate | r3-after-rollback | Result |
++------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+| announcements | rows | 8 | 8 | ok |
+| assignments | rows | 17 | 17 | ok |
+| certificates | rows | 15 | 15 | ok |
+| course_modules | rows | 21 | 21 | ok |
+| course_sessions | rows | 21 | 21 | ok |
+| courses | rows | 8 | 8 | ok |
+| courses | sum(price) | 6399.44 | 6399.44 | ok |
+| courses | by status | draft=1, published=6, archived=1 | draft=1, published=6, archived=1 | ok |
+| enrollments | rows | 219 | 219 | ok |
+| enrollments | sum(amount_paid) | 119458.87 | 119458.87 | ok |
+| enrollments | by payment_status | pending=63, paid=139, failed=17 | pending=63, paid=139, failed=17 | ok |
+| grades | rows | 220 | 220 | ok |
+| grades | sum(score) | 15848.75 | 15848.75 | ok |
+| grades | sum(max_score) | 22000.00 | 22000.00 | ok |
+| messages | rows | 8 | 8 | ok |
+| payments | rows | 190 | 190 | ok |
+| payments | sum(amount) | 156606.19 | 156606.19 | ok |
+| payments | by status | pending=21, successful=152, failed=17 | pending=21, successful=152, failed=17 | ok |
+| resources | rows | 7 | 7 | ok |
+| submission_files | rows | 328 | 328 | ok |
+| submissions | rows | 328 | 328 | ok |
+| users | rows | 125 | 125 | ok |
+| users | by role | student=120, admin=1, instructor=4 | student=120, admin=1, instructor=4 | ok |
++------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+All checks passed: no records lost or changed.
+
+> php artisan migrate --force 
+ INFO Running migrations. 
+ 2026_01_02_000001_add_enrollment_status_to_users_table .. 10.39ms DONE
+ 2026_01_02_000002_add_reference_gateway_to_payments_table .. 11.61ms DONE
+ 2026_01_02_000003_add_payment_link_and_confirmation_to_enrollments_table  18.28ms DONE
+ 2026_01_03_000001_create_settings_table .. 5.04ms DONE
+ 2026_01_03_120000_add_published_price_minor_duration_and_image_paths_to_courses  28.89ms DONE
+ 2026_01_03_120010_add_amount_minor_to_payments .. 9.84ms DONE
+ 2026_01_03_120020_create_course_modules_table .. 2.73ms DONE
+ 2026_01_03_120030_create_course_lessons_table .. 7.49ms DONE
+ 2026_01_04_000001_create_enrollment_intents_table .. 19.03ms DONE
+ 2026_01_06_000001_add_balance_fields_to_enrollments_table .. 31.69ms DONE
+ 2026_01_06_000002_add_payment_type_to_payments_table .. 7.51ms DONE
+ 2026_01_06_120000_set_default_enrollment_fee_to_50 .. 9.46ms DONE
+ 2026_01_07_000001_add_verify_token_to_payments_table .. 13.67ms DONE
+ 2026_01_14_000001_add_slug_to_courses_table .. 7.47ms DONE
+ 2026_07_19_235650_add_composite_index_to_payments_table .. 4.96ms DONE
+ 2026_11_28_000001_create_admin_invitations_table .. 11.96ms DONE
+ 2026_11_28_000002_create_security_audit_logs_table .. 11.92ms DONE
+ 2026_12_01_100001_add_status_to_enrollments_table .. 32.76ms DONE
+ 2026_12_01_100002_add_verified_at_to_payments_table .. 24.10ms DONE
+ 2026_12_01_100003_create_installment_plan_tables .. 52.33ms DONE
+ 2026_12_01_100004_create_payment_reviews_table .. 14.50ms DONE
+ 2026_12_01_100005_create_notices_table .. 32.66ms DONE
+ 2026_12_01_100006_extend_announcements_table .. 28.83ms DONE
+ 2026_12_01_100007_extend_security_audit_logs_table .. 12.06ms DONE
+ 2026_12_04_000001_restrict_historical_record_deletes .. 198.40ms DONE
+ 2026_12_05_000001_create_cohorts_table .. 10.25ms DONE
+ 2026_12_05_000002_create_cohort_course_table .. 10.52ms DONE
+ 2026_12_05_000003_create_course_instructors_table .. 21.01ms DONE
+ 2026_12_05_000004_backfill_course_instructors_from_courses .. 5.42ms DONE
+ 2026_12_05_000005_add_cohort_to_enrollments_table .. 18.04ms DONE
+ 2026_12_05_000006_add_cohort_to_announcements_table .. 9.93ms DONE
+ 2026_12_07_000001_extend_assignments_table .. 26.57ms DONE
+ 2026_12_07_000002_create_quiz_tables .. 78.98ms DONE
+ 2026_12_07_000003_extend_grades_for_release_and_quizzes .. 36.28ms DONE
+ 2026_12_07_000004_create_grade_revisions_table .. 12.24ms DONE
+
+> php artisan db:snapshot r4-after-remigrate
++------------------------+------+
+| Table | Rows |
++------------------------+------+
+| admin_invitations | 0 |
+| announcements | 8 |
+| assignments | 17 |
+| certificates | 15 |
+| cohort_course | 0 |
+| cohorts | 0 |
+| course_instructors | 8 |
+| course_lessons | 0 |
+| course_modules | 21 |
+| course_sessions | 21 |
+| courses | 8 |
+| enrollment_intents | 0 |
+| enrollments | 219 |
+| grade_revisions | 0 |
+| grades | 220 |
+| installment_plan_items | 0 |
+| installment_plans | 0 |
+| messages | 8 |
+| notices | 0 |
+| payment_reviews | 0 |
+| payments | 190 |
+| quiz_attempt_answers | 0 |
+| quiz_attempts | 0 |
+| quiz_question_options | 0 |
+| quiz_questions | 0 |
+| quizzes | 0 |
+| resources | 7 |
+| security_audit_logs | 0 |
+| settings | 1 |
+| student_installments | 0 |
+| submission_files | 328 |
+| submissions | 328 |
+| users | 125 |
++------------------------+------+
+Snapshot 'r4-after-remigrate' saved to storage/app/db-snapshots/r4-after-remigrate.json
+
+> php artisan db:snapshot-compare r2-after-migrate r4-after-remigrate
+Baseline: r2-after-migrate (2026-12-07T01:13:07+00:00, 55 migrations)
+Candidate: r4-after-remigrate (2026-12-07T01:13:10+00:00, 55 migrations)
++------------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+| Table | Check | r2-after-migrate | r4-after-remigrate | Result |
++------------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+| admin_invitations | rows | 0 | 0 | ok |
+| announcements | rows | 8 | 8 | ok |
+| assignments | rows | 17 | 17 | ok |
+| certificates | rows | 15 | 15 | ok |
+| cohort_course | rows | 0 | 0 | ok |
+| cohorts | rows | 0 | 0 | ok |
+| course_instructors | rows | 8 | 8 | ok |
+| course_lessons | rows | 0 | 0 | ok |
+| course_modules | rows | 21 | 21 | ok |
+| course_sessions | rows | 21 | 21 | ok |
+| courses | rows | 8 | 8 | ok |
+| courses | sum(price) | 6399.44 | 6399.44 | ok |
+| courses | sum(price_minor) | 639944.00 | 639944.00 | ok |
+| courses | by status | draft=1, published=6, archived=1 | draft=1, published=6, archived=1 | ok |
+| enrollment_intents | rows | 0 | 0 | ok |
+| enrollments | rows | 219 | 219 | ok |
+| enrollments | sum(amount_paid) | 119458.87 | 119458.87 | ok |
+| enrollments | sum(total_price) | 174934.92 | 174934.92 | ok |
+| enrollments | sum(balance_due) | 55476.05 | 55476.05 | ok |
+| enrollments | by payment_status | pending=63, paid=139, failed=17 | pending=63, paid=139, failed=17 | ok |
+| enrollments | by status | active=181, pending=38 | active=181, pending=38 | ok |
+| grade_revisions | rows | 0 | 0 | ok |
+| grades | rows | 220 | 220 | ok |
+| grades | sum(score) | 15848.75 | 15848.75 | ok |
+| grades | sum(max_score) | 22000.00 | 22000.00 | ok |
+| installment_plan_items | rows | 0 | 0 | ok |
+| installment_plans | rows | 0 | 0 | ok |
+| messages | rows | 8 | 8 | ok |
+| notices | rows | 0 | 0 | ok |
+| payment_reviews | rows | 0 | 0 | ok |
+| payments | rows | 190 | 190 | ok |
+| payments | sum(amount) | 156606.19 | 156606.19 | ok |
+| payments | sum(amount_minor) | 15660619.00 | 15660619.00 | ok |
+| payments | by status | pending=21, successful=152, failed=17 | pending=21, successful=152, failed=17 | ok |
+| quiz_attempt_answers | rows | 0 | 0 | ok |
+| quiz_attempts | rows | 0 | 0 | ok |
+| quiz_question_options | rows | 0 | 0 | ok |
+| quiz_questions | rows | 0 | 0 | ok |
+| quizzes | rows | 0 | 0 | ok |
+| resources | rows | 7 | 7 | ok |
+| security_audit_logs | rows | 0 | 0 | ok |
+| settings | rows | 1 | 1 | ok |
+| student_installments | rows | 0 | 0 | ok |
+| student_installments | sum(amount_minor) | 0.00 | 0.00 | ok |
+| submission_files | rows | 328 | 328 | ok |
+| submissions | rows | 328 | 328 | ok |
+| users | rows | 125 | 125 | ok |
+| users | by role | student=120, admin=1, instructor=4 | student=120, admin=1, instructor=4 | ok |
+| users | by status | active=125 | active=125 | ok |
++------------------------+-------------------+---------------------------------------+---------------------------------------+--------+
+All checks passed: no records lost or changed.
+REHEARSAL PASSED
+
+PART 2: quiz and grading scenario on the migrated data
+- Quiz: window opens 1 hour ago, closes in 20 minutes, 30-minute limit, 2 attempts, results released manually
+- 1 multiple-choice question (2 marks, marking = auto) and 1 essay (8 marks, marking = manual); total_marks recalculated = 10.00
+- Options serialised without is_correct
+- Student could start; attempt expiry was capped at the closing time (20 min), not the 30-minute limit
+- Attempt 1 submitted: MC answer auto-marked, essay waiting -> 1 answer awaiting human marking
+- After 2 attempts: cannot start another; a second attempt_no 2 refused by the unique key
+- After the quiz closed: no student could start
+- Quiz grade created unreleased -> not in Grade::released(); rescored and released -> 3 grade_revisions rows
+- Grade with neither submission nor attempt refused; deleting a grade revision refused; deleting a quiz with attempts refused (FK)
+- Rolling back 000003 while a quiz grade exists refused with a clear message
+- SQLite: migrate, seed, migrate, rollback 35, migrate all ran; 220 grades released, none lost
