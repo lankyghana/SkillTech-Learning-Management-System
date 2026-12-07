@@ -180,8 +180,8 @@ class AdminActivationTest extends TestCase
             'another role chosen' => fn (User $t) => $this->withBearer($this->admin)
                 ->putJson("/api/users/{$t->id}/role", ['role' => 'student'])->assertOk(),
             'deactivated, then reactivated' => function (User $t) {
-                $this->withBearer($this->admin)->postJson("/api/users/{$t->id}/deactivate")->assertOk();
-                $this->withBearer($this->admin)->postJson("/api/users/{$t->id}/reactivate")->assertOk();
+                $this->withBearer($this->admin)->postJson("/api/users/{$t->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
+                $this->withBearer($this->admin)->postJson("/api/users/{$t->id}/reactivate", ['reason' => 'Test reason'])->assertOk();
             },
             'address changed' => fn (User $t) => $this->withBearer($this->admin)
                 ->putJson("/api/users/{$t->id}", ['email' => 'moved-' . $t->email])->assertOk(),
@@ -207,7 +207,7 @@ class AdminActivationTest extends TestCase
             'demoted' => fn (User $i) => $this->withBearer($this->admin)
                 ->putJson("/api/users/{$i->id}/role", ['role' => 'instructor'])->assertOk(),
             'deactivated' => fn (User $i) => $this->withBearer($this->admin)
-                ->postJson("/api/users/{$i->id}/deactivate")->assertOk(),
+                ->postJson("/api/users/{$i->id}/deactivate", ['reason' => 'Test reason'])->assertOk(),
             'deleted' => fn (User $i) => $this->withBearer($this->admin)->deleteJson("/api/users/{$i->id}")->assertOk(),
         ];
 

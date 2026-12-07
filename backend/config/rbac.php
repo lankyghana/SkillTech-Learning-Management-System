@@ -31,6 +31,8 @@ return [
         'POST api/password/reset-request',
         'POST api/password/reset',
         'POST api/admin-invitations/accept',
+        'POST api/email/verification-notification',
+        'POST api/email/verify',
         'GET api/courses',
         'GET api/courses/featured',
         'GET api/courses/{slugOrId}',

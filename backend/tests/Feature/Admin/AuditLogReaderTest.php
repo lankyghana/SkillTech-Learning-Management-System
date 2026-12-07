@@ -191,9 +191,9 @@ class AuditLogReaderTest extends AdminTestCase
         $this->assertSame(['role' => 'student'], $role->context['before']);
         $this->assertSame(['role' => 'instructor'], $role->context['after']);
 
-        $this->asAdmin()->postJson("/api/users/{$created}/deactivate")->assertOk();
+        $this->asAdmin()->postJson("/api/users/{$created}/deactivate", ['reason' => 'Test reason'])->assertOk();
         $this->assertSame('suspended', $this->entry('user.deactivated')->context['after']['status']);
-        $this->asAdmin()->postJson("/api/users/{$created}/reactivate")->assertOk();
+        $this->asAdmin()->postJson("/api/users/{$created}/reactivate", ['reason' => 'Test reason'])->assertOk();
         $this->assertSame('suspended', $this->entry('user.reactivated')->context['before']['status']);
 
         $this->asAdmin()->deleteJson("/api/users/{$created}")->assertOk();
@@ -285,7 +285,7 @@ class AuditLogReaderTest extends AdminTestCase
         $course = $this->priced(['instructor_id' => $this->admin->id]);
 
         // Existing flows that now write audit entries inside their transaction.
-        $this->asAdmin()->postJson("/api/users/{$student->id}/deactivate")->assertOk();
+        $this->asAdmin()->postJson("/api/users/{$student->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
         $this->asAdmin()->putJson("/api/courses/{$course->id}", ['title' => 'Retitled before the migration'])->assertOk();
 
         $events = SecurityAuditLog::query()->orderBy('id')->pluck('event')->all();

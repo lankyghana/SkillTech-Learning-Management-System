@@ -19,6 +19,8 @@ export interface ManagedUser {
   /** `active`, `suspended` (set by deactivation) or `pending` (a student with no active enrolment yet). */
   status?: string
   has_active_enrollment?: boolean
+  /** A protected administrator address; sent for a single account only. */
+  is_protected?: boolean
   created_at: string
 }
 

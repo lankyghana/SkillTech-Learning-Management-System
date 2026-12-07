@@ -215,6 +215,40 @@ describe('Payments page', () => {
   })
 
   describe('reconciliation', () => {
+    it('lists what the provider reported, each figure in its own currency and never added up', async () => {
+      const mismatch = (kind: string, minor: number, currency: string | null) => ({
+        kind,
+        expected_amount_minor: 50000,
+        expected_currency: 'GHS',
+        provider_amount_minor: minor,
+        provider_currency: currency,
+        recorded_at: '2026-11-03T00:00:00Z',
+      })
+      reconciliation.mockResolvedValue({
+        ...emptyReport,
+        verification_mismatches: {
+          total: 2,
+          payments: [
+            { ...payment({ id: 'p8', reference: 'ref-wrong-currency', status: 'pending' }), mismatches: [mismatch('currency_differs', 50000, 'USD')] },
+            { ...payment({ id: 'p9', reference: 'ref-short' }), mismatches: [mismatch('amount_below_expected', 49900, null)] },
+          ],
+        },
+      } as never)
+      renderAt('/admin/payments?view=reconciliation')
+
+      const section = await screen.findByRole('region', { name: 'Provider amount or currency did not match' })
+      expect(section).toHaveTextContent('2 found')
+      expect(within(section).getByRole('link', { name: 'ref-wrong-currency' })).toHaveAttribute('href', '/admin/payments/p8')
+
+      const [, wrongCurrency, short] = within(section).getAllByRole('row')
+      expect(wrongCurrency).toHaveTextContent('GHS 500')
+      expect(wrongCurrency).toHaveTextContent('USD 500')
+      expect(wrongCurrency).toHaveTextContent('Wrong currency, not confirmed')
+      expect(short).toHaveTextContent('499.00 (no currency)')
+      expect(short).toHaveTextContent('Paid less than expected, not confirmed')
+      expect(section).not.toHaveTextContent(/1,000|999/)
+    })
+
     it('shows each section with its full count and says when only some rows are shown', async () => {
       reconciliation.mockResolvedValue({
         ...emptyReport,

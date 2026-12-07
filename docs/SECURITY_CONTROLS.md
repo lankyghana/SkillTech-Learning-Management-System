@@ -17,6 +17,7 @@ This document records the controls implemented for issue #12 and the decisions t
 - Payment initiation and verification use the `payments` limiter: 10 requests per minute per signed-in user, otherwise per IP.
 - Paystack webhooks use the `webhooks` limiter: 30 requests per minute per IP.
 - Limiters are registered in `backend/app/Providers/AppServiceProvider.php` and applied in `backend/routes/api.php`.
+- With the database cache on MySQL, requests that arrive together can have a cache statement ended as a deadlock: the insert that creates a counter (every API route), or the query that takes the sign-in counter lock. `App\Support\RetryOnDeadlock` runs that statement again, up to 3 attempts. The request is still counted and still has to take the lock, so no limit is loosened. If all attempts fail, the request fails as before.
 
 ## Transport security
 

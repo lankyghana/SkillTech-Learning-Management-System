@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import axios from 'axios'
+import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { format } from 'date-fns'
 import { Camera, Lock } from 'lucide-react'
@@ -378,7 +379,25 @@ export const ProfileSettings = () => {
               </div>
 
               <div className="flex flex-col gap-4 sm:flex-row">
-                <Field id="profile-email" label="Email" hint="Ask the admin team to change your email.">
+                <Field
+                  id="profile-email"
+                  label="Email"
+                  hint={
+                    <>
+                      Ask the admin team to change your email.
+                      {appUser?.email_verified_at && ' This address is verified.'}
+                      {appUser?.email_verified_at === null && (
+                        <>
+                          {' '}
+                          This address is not verified yet.{' '}
+                          <Link to="/verify-email" className="font-semibold text-primary hover:underline">
+                            Verify it
+                          </Link>
+                        </>
+                      )}
+                    </>
+                  }
+                >
                   <div className="relative">
                     <input
                       id="profile-email"

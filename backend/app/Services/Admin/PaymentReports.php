@@ -8,6 +8,7 @@ use App\Models\StudentInstallment;
 use App\Support\Admin\Listing;
 use App\Support\Currency;
 use App\Support\Payments\PaymentSettlement;
+use App\Support\Payments\VerificationMismatch;
 use App\Support\Payments\WithdrawnEnrollmentPayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -193,6 +194,15 @@ final class PaymentReports
             'successful_without_enrolment' => ['total' => (clone $withoutEnrolment)->count(), 'payments' => $withoutEnrolment->orderBy('created_at')->limit(self::SECTION_LIMIT)->get()],
             'stale_pending' => ['total' => (clone $stale)->count(), 'payments' => $stale->orderBy('created_at')->limit(self::SECTION_LIMIT)->get()],
             'verified_at_available' => PaymentSettlement::recordsVerifiedAt(),
+        ];
+
+        // Provider amount or currency differed from what was expected (recorded by settlement itself).
+        $mismatches = VerificationMismatch::entries()->groupBy('payment_id');
+        $mismatched = Payment::query()->whereKey($mismatches->keys()->all());
+        $report['verification_mismatches'] = [
+            'total' => (clone $mismatched)->count(),
+            'payments' => $mismatched->orderByDesc('created_at')->limit(self::SECTION_LIMIT)->get(),
+            'details' => $mismatches->map->values()->all(),
         ];
 
         // Payments that settled after their enrolment was withdrawn (flagged by settlement itself).

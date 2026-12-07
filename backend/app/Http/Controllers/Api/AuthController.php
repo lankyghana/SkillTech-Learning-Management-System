@@ -6,8 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\EnrollmentIntent;
 use App\Models\User;
 use App\Support\EmailKey;
+use App\Support\EmailVerification;
 use App\Support\LoginThrottle;
+use App\Support\SignInSession;
 use Illuminate\Http\Request;
+
+use function Illuminate\Support\defer;
+
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -57,11 +62,18 @@ class AuthController extends Controller
             ]);
         }
 
+        // Sent after the response, so a slow or broken mail server cannot fail the registration.
+        $verification = EmailVerification::available();
+        if ($verification) {
+            defer(fn () => EmailVerification::send($user));
+        }
+
         // Authoritative flow: account is incomplete until course selection + verified payment.
         // Do not issue auth tokens on registration.
         return response()->json([
             'enrollment_intent_id' => $intent ? (string) $intent->id : null,
             'next_step' => $nextStep,
+            'email_verification' => $verification ? 'requested' : 'unavailable',
         ], 201);
     }
 
@@ -150,7 +162,21 @@ class AuthController extends Controller
             }
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $token = SignInSession::issue($user);
+
+        if ($token === null) {
+            if ($user->fresh()?->isAccountRestricted()) {
+                return response()->json([
+                    'message' => 'This account is restricted. Please contact an administrator.',
+                    'code' => 'ACCOUNT_RESTRICTED',
+                ], 403);
+            }
+
+            return response()->json([
+                'message' => 'Your account changed while you were signing in. Please sign in again.',
+                'code' => 'ACCOUNT_CHANGED',
+            ], 409);
+        }
 
         return response()->json([
             'user' => $user,

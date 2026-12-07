@@ -29,11 +29,11 @@ class AccountStatusTest extends TestCase
         $banned = $this->makeUser('student', ['status' => 'banned']);
         $banned->createToken('auth_token');
 
-        $this->withBearer($admin)->postJson("/api/users/{$banned->id}/deactivate")->assertOk();
+        $this->withBearer($admin)->postJson("/api/users/{$banned->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
         $this->assertSame('banned', $banned->fresh()->status);
         $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $banned->id]);
 
-        $this->withBearer($admin)->postJson("/api/users/{$banned->id}/reactivate")
+        $this->withBearer($admin)->postJson("/api/users/{$banned->id}/reactivate", ['reason' => 'Test reason'])
             ->assertStatus(409)
             ->assertJsonPath('code', 'STATUS_NOT_REACTIVATABLE');
         $this->assertSame('banned', $banned->fresh()->status);
@@ -46,8 +46,8 @@ class AccountStatusTest extends TestCase
         $course = $this->makeCourse();
         $this->makeEnrollment($student, $course, ['access_locked' => true]);
 
-        $this->withBearer($admin)->postJson("/api/users/{$student->id}/deactivate")->assertOk();
-        $this->withBearer($admin)->postJson("/api/users/{$student->id}/reactivate")->assertOk();
+        $this->withBearer($admin)->postJson("/api/users/{$student->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
+        $this->withBearer($admin)->postJson("/api/users/{$student->id}/reactivate", ['reason' => 'Test reason'])->assertOk();
 
         $this->assertDatabaseHas('enrollments', ['student_id' => $student->id, 'access_locked' => true]);
         $this->withBearer($student->fresh())->getJson("/api/courses/{$course->id}/resources")
@@ -74,7 +74,7 @@ class AccountStatusTest extends TestCase
         $this->fakeVerify();
         $student = $this->makeUser('student', ['status' => 'pending', 'has_active_enrollment' => false]);
         $payment = $this->makePayment($student, $this->makeCourse(), ['verify_token_hash' => hash('sha256', 'state-abc')]);
-        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$student->id}/deactivate")->assertOk();
+        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$student->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
         $tokens = DB::table('personal_access_tokens')->where('tokenable_id', $student->id);
 
         $this->sendPaystackWebhook($payment->reference)->assertOk();

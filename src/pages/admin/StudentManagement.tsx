@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import apiClient from '@/services/apiClient'
 // TODO: Migrate to Laravel API
 
@@ -264,6 +265,9 @@ export const StudentManagement = () => {
                 </select>
                 <Button size="sm" variant="secondary" onClick={() => toggleEnrollments(s.id)}>Enrollments</Button>
                 <Button size="sm" variant="ghost" onClick={() => openProfile(s)}>View profile</Button>
+                <Link to={`/admin/users/${s.id}`} className="text-sm font-semibold text-primary hover:underline">
+                  Manage account
+                </Link>
               </div>
             </div>
 

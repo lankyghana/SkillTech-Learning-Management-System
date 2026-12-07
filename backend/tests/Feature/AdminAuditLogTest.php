@@ -83,10 +83,10 @@ class AdminAuditLogTest extends TestCase
         $this->withBearer($this->admin)->putJson($url, ['password' => 'Replacement-Pass-9'])->assertOk();
         $this->assertRecorded('admin.password_changed', $this->admin, $target->fresh());
 
-        $this->withBearer($this->admin)->postJson("{$url}/deactivate")->assertOk();
+        $this->withBearer($this->admin)->postJson("{$url}/deactivate", ['reason' => 'Test reason'])->assertOk();
         $this->assertRecorded('admin.deactivated', $this->admin, $target->fresh());
 
-        $this->withBearer($this->admin)->postJson("{$url}/reactivate")->assertOk();
+        $this->withBearer($this->admin)->postJson("{$url}/reactivate", ['reason' => 'Test reason'])->assertOk();
         $this->assertRecorded('admin.reactivated', $this->admin, $target->fresh());
 
         $this->withBearer($this->admin)->putJson("{$url}/role", ['role' => 'instructor'])->assertOk();
@@ -127,8 +127,8 @@ class AdminAuditLogTest extends TestCase
         $url = "/api/users/{$student->id}";
 
         $this->withBearer($this->admin)->putJson($url, ['email' => 'new@example.com', 'password' => 'password2'])->assertOk();
-        $this->withBearer($this->admin)->postJson("{$url}/deactivate")->assertOk();
-        $this->withBearer($this->admin)->postJson("{$url}/reactivate")->assertOk();
+        $this->withBearer($this->admin)->postJson("{$url}/deactivate", ['reason' => 'Test reason'])->assertOk();
+        $this->withBearer($this->admin)->postJson("{$url}/reactivate", ['reason' => 'Test reason'])->assertOk();
         $this->withBearer($this->admin)->deleteJson($url)->assertOk();
 
         // Phase 3 records these changes as `user.*` events (see AuditLogReaderTest), in the order they

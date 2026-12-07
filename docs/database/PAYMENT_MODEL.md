@@ -114,3 +114,14 @@ Added after #18 for the course pricing policy (`docs/implementation/PHASE_3_COUR
 | `2026_12_07_000005` payments.agreed_total_minor | Safe | Nullable unsigned integer, in the minor units of the payment's own currency. No backfill: what an older payment was started against was never stored (R5, never guess). `down()` drops the column and the recorded totals with it |
 
 Written once, when the payment is started. Read at settlement to price an enrolment the payment creates. It is not part of the balance: a balance is still the enrolment's `total_price` less successful payments.
+
+## 8. When the provider's amount or currency differs (#45)
+
+No schema change. `payments.amount_minor` and `payments.currency` keep what was expected.
+
+| Provider reports | `payments.status` | Counted in the balance |
+|---|---|---|
+| Less than expected, or another currency | `failed` | Nothing |
+| More than expected | `successful` | The expected amount only. The excess is not credited, allocated or refunded automatically |
+
+What the provider reported is stored in the `payment.verification_mismatch` audit entry (`security_audit_logs`), with a `flagged` row in `payment_reviews`. For Paystack, the provider response is also kept in `payments.paystack_response`. Behaviour and responses: `docs/API.md`.

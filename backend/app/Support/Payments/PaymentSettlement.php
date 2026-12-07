@@ -66,6 +66,10 @@ class PaymentSettlement
                     return $outcome;
                 }
 
+                // Recorded in the same transaction as the status it explains. A payment already
+                // confirmed never reaches this point, so nothing about it can change.
+                self::recordMismatch($locked, $outcome, $result ?? []);
+
                 $locked->status = $outcome === self::SUCCESSFUL ? self::SUCCESSFUL : self::FAILED;
                 // When the provider's confirmation was applied. Only this server-side path writes it.
                 if ($outcome === self::SUCCESSFUL && self::recordsVerifiedAt() && $locked->verified_at === null) {
@@ -112,16 +116,34 @@ class PaymentSettlement
             return self::PENDING;
         }
 
-        $expectedMinor = $payment->amount_minor ?? (int) round(((float) $payment->amount) * 100);
-        if ((int) ($result['amount_minor'] ?? 0) < (int) $expectedMinor) {
-            return self::AMOUNT_MISMATCH;
-        }
-
+        // Currency first: amounts in different currencies cannot be compared.
         $paidCurrency = $result['currency'] ?? null;
         if (is_string($paidCurrency) && $payment->currency && strtoupper($paidCurrency) !== strtoupper((string) $payment->currency)) {
             return self::CURRENCY_MISMATCH;
         }
 
+        if ((int) ($result['amount_minor'] ?? 0) < $payment->amountMinor()) {
+            return self::AMOUNT_MISMATCH;
+        }
+
         return self::SUCCESSFUL;
+    }
+
+    /** An overpayment is still confirmed (the amount owed was paid) but never passes unnoticed. */
+    private static function recordMismatch(Payment $payment, string $outcome, array $result): void
+    {
+        $providerMinor = (int) ($result['amount_minor'] ?? 0);
+
+        $kind = match (true) {
+            $outcome === self::CURRENCY_MISMATCH => VerificationMismatch::CURRENCY_DIFFERS,
+            $outcome === self::AMOUNT_MISMATCH => VerificationMismatch::BELOW_EXPECTED,
+            $outcome === self::SUCCESSFUL && $providerMinor > $payment->amountMinor() => VerificationMismatch::ABOVE_EXPECTED,
+            default => null,
+        };
+
+        if ($kind !== null) {
+            $currency = $result['currency'] ?? null;
+            VerificationMismatch::record($payment, $kind, $providerMinor, is_string($currency) ? $currency : null);
+        }
     }
 }

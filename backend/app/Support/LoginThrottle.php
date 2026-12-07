@@ -103,9 +103,18 @@ class LoginThrottle
         $store = $cache->getStore();
 
         if (! $store instanceof FileStore) {
-            return $cache->lock("{$key}:lock", self::LOCK_SECONDS)
-                ->betweenBlockedAttemptsSleepFor(20)
-                ->block(self::LOCK_WAIT_SECONDS, $change);
+            $lock = $cache->lock("{$key}:lock", self::LOCK_SECONDS)->betweenBlockedAttemptsSleepFor(20);
+
+            // MySQL can end the database lock's own query as a deadlock when many requests want one
+            // lock. Nothing is held or counted at that point, so asking again is safe. Only taking
+            // the lock is repeated, never the change made under it.
+            RetryOnDeadlock::run(fn () => $lock->block(self::LOCK_WAIT_SECONDS));
+
+            try {
+                return $change();
+            } finally {
+                $lock->release();
+            }
         }
 
         // The file cache's own locks delete their file on release, which fails on Windows while

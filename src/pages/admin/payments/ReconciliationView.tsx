@@ -8,7 +8,7 @@ import { useAdminQuery } from '@/hooks/useAdminQuery'
 import { useListParams } from '@/hooks/useListParams'
 import { formatMinor } from '@/lib/money'
 import { getReconciliation } from '@/services/adminApi'
-import type { Payment } from '@/types/adminApi'
+import type { MismatchedPayment, Payment, VerificationMismatch } from '@/types/adminApi'
 
 const STALE_OPTIONS = [
   { value: '6', label: '6 hours' },
@@ -63,6 +63,50 @@ const PaymentRows = ({ payments }: { payments: Payment[] }) => (
             <td className="whitespace-nowrap py-3 text-text-soft">{shortDate(payment.created_at)}</td>
           </tr>
         ))}
+      </tbody>
+    </table>
+  </div>
+)
+
+const MISMATCH_LABELS: Record<VerificationMismatch['kind'], string> = {
+  amount_below_expected: 'Paid less than expected, not confirmed',
+  amount_above_expected: 'Paid more than expected, confirmed',
+  currency_differs: 'Wrong currency, not confirmed',
+}
+
+/** Never borrows the platform currency: a missing or unreadable code is said to be missing. */
+const reported = (minor: number, currency: string | null) =>
+  currency && /^[A-Z]{3}$/.test(currency) ? formatMinor(minor, currency) : `${(minor / 100).toFixed(2)} (${currency || 'no currency'})`
+
+/** One line per thing the provider reported. Each figure keeps its own currency; none are added up. */
+const MismatchRows = ({ payments }: { payments: MismatchedPayment[] }) => (
+  <div className="mt-3 overflow-x-auto">
+    <table className="w-full min-w-[640px] text-left text-sm">
+      <thead>
+        <tr className="border-b border-slate-100 text-text-soft">
+          <th scope="col" className="py-3 pr-4 font-normal">Reference</th>
+          <th scope="col" className="py-3 pr-4 font-normal">Student</th>
+          <th scope="col" className="py-3 pr-4 font-normal">Expected</th>
+          <th scope="col" className="py-3 pr-4 font-normal">Provider reported</th>
+          <th scope="col" className="py-3 font-normal">What happened</th>
+        </tr>
+      </thead>
+      <tbody>
+        {payments.flatMap((payment) =>
+          payment.mismatches.map((mismatch, index) => (
+            <tr key={`${payment.id}-${index}`} className="border-b border-slate-100 last:border-0">
+              <td className="max-w-[200px] truncate py-3 pr-4 font-admin-mono">
+                <Link to={`/admin/payments/${payment.id}`} className="rounded text-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  {payment.reference}
+                </Link>
+              </td>
+              <td className="max-w-[200px] truncate py-3 pr-4">{payment.student?.name ?? `Student ${payment.student_id}`}</td>
+              <td className="whitespace-nowrap py-3 pr-4 font-admin-mono">{reported(mismatch.expected_amount_minor, mismatch.expected_currency)}</td>
+              <td className="whitespace-nowrap py-3 pr-4 font-admin-mono">{reported(mismatch.provider_amount_minor, mismatch.provider_currency)}</td>
+              <td className="py-3">{MISMATCH_LABELS[mismatch.kind] ?? mismatch.kind}</td>
+            </tr>
+          ))
+        )}
       </tbody>
     </table>
   </div>
@@ -142,6 +186,17 @@ export const ReconciliationView = () => {
           </table>
         </div>
       </Section>
+
+      {report.verification_mismatches && (
+        <Section
+          title="Provider amount or currency did not match"
+          explanation="The provider reported a different amount or currency from the one the payment was started for. Open the payment to add a note once it has been dealt with; it stays listed."
+          total={report.verification_mismatches.total}
+          shown={report.verification_mismatches.payments.length}
+        >
+          <MismatchRows payments={report.verification_mismatches.payments} />
+        </Section>
+      )}
 
       <Section
         title="Confirmed payments with no enrolment"

@@ -113,6 +113,14 @@ class PaymentManagementController extends Controller
             }
         }
 
+        // Each mismatched payment carries what the provider reported; amounts are never summed.
+        $details = $report['verification_mismatches']['details'];
+        unset($report['verification_mismatches']['details']);
+        $payments = $report['verification_mismatches']['payments']->load(['student:id,name,full_name,email', 'course:id,title']);
+        $report['verification_mismatches']['payments'] = $payments->map(
+            fn (Payment $payment) => (new PaymentResource($payment))->resolve() + ['mismatches' => $details[(string) $payment->id] ?? []]
+        )->all();
+
         return response()->json(['data' => $report]);
     }
 

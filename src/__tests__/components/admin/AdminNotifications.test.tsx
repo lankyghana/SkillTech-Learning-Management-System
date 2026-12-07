@@ -63,13 +63,14 @@ describe('Admin notifications', () => {
         stale_pending: { total: 1, payments: [] },
         successful_unverified: { total: 1, payments: [] },
         received_on_withdrawn_enrolment: { total: 1, payments: [] },
+        verification_mismatches: { total: 1, payments: [] },
       })
     )
     renderBell()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Notifications, 1 item needs attention' }))
 
-    expect(screen.getByRole('link', { name: /5 payment records need checking/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /6 payment records need checking/ })).toBeInTheDocument()
   })
 
   it('says so when the overdue list was cut short', async () => {

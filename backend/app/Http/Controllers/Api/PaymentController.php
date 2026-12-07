@@ -22,6 +22,7 @@ use App\Support\Payments\PlatformCurrencyLock;
 use App\Support\Payments\PriceContext;
 use App\Support\Payments\StudentPaymentLock;
 use App\Support\Payments\WithdrawnEnrollmentPayment;
+use App\Support\SignInSession;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\ConnectionException;
@@ -618,7 +619,8 @@ class PaymentController extends Controller
             }
 
             if ($user->isStudent() && $user->status === 'active') {
-                $token = $user->createToken('auth_token')->plainTextToken;
+                // Null if the account was closed in the meantime: paid, but not signed in.
+                $token = SignInSession::issue($user);
             }
         }
 
