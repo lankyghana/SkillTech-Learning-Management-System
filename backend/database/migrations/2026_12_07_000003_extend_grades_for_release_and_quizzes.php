@@ -34,7 +34,11 @@ return new class extends Migration
             $table->index('released_at', 'grades_released_at_index');
         });
 
-        DB::table('grades')->whereNull('released_at')->update(['released_at' => DB::raw('updated_at')]);
+        // Rows written without Eloquent can have no timestamps, and a grade left with a null
+        // released_at would be hidden from its student, so fall back rather than skip.
+        DB::table('grades')->whereNull('released_at')->update([
+            'released_at' => DB::raw('COALESCE(updated_at, created_at, CURRENT_TIMESTAMP)'),
+        ]);
     }
 
     public function down(): void

@@ -34,7 +34,7 @@ return new class extends Migration
 
         DB::table('assignments')->update([
             'status' => 'published',
-            'published_at' => DB::raw('created_at'),
+            'published_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)'),
         ]);
     }
 
