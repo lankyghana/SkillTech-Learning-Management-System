@@ -200,3 +200,24 @@ The platform does not record lesson progress or quizzes yet, so the dashboard ha
 | `payment_deadline`, `paused_since`, `days_overdue` | When the balance was due; `paused_since` is that deadline when overdue, else `null`. |
 
 The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:courseId`) or `ACCESS_RESTRICTED` (sent to `/dashboard/access`) from course content. Account-wide restriction (`ACCOUNT_RESTRICTED`) is not listed here yet; separating it from course restrictions is #33.
+
+## Course information and learning materials (#67)
+
+All of these need `teaching.manage` and are limited to administrators and the instructors currently assigned to the course (`CoursePolicy::teach`); any other course returns `403`.
+
+**Course fields.** `PUT /api/courses/{id}` accepts `title`, `short_description`, `description` and the thumbnail from an instructor. `price`, `price_minor`, `currency`, `start_date`, `end_date`, `duration_weeks`, `status` and `published` are administrator-only: if an instructor sends any of them the request is refused with `403`, `code: ADMIN_ONLY_FIELDS` and the `fields` it named, and nothing is saved. Assigned instructors can edit draft courses too.
+
+**Materials.** Stored in `resources`, now with `published` (new materials start as drafts), `position`, `original_name` and `size_bytes`.
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/courses/{courseId}/materials` | Every material, drafts included, in order. |
+| `POST /api/courses/{courseId}/materials` | Multipart: `title`, optional `description` and `published`, and either `file` or `url` (http/https). Added at the end. `201`. |
+| `PUT /api/courses/{courseId}/materials/{id}` | `title`, `description`, `published`. |
+| `POST /api/courses/{courseId}/materials/{id}/file` | Replace the file, keeping title, place and publication. |
+| `DELETE /api/courses/{courseId}/materials/{id}` | Remove it. The stored file stays on the private disk, since lesson text may link to it. `204`. |
+| `PUT /api/courses/{courseId}/materials/order` | `ids`: every material of the course exactly once, in the new order. |
+
+Each material is returned as `id`, `course_id`, `title`, `description`, `type` (`file` or `link`), `published`, `position`, `file_name`, `file_extension`, `size_bytes`, `url` (a short-lived signed download link for files) and `updated_at`.
+
+Files use the shared course-material rules (`UploadRules::COURSE_MATERIAL`: pdf, doc, docx, ppt, pptx, xls, xlsx, zip, png, jpg, jpeg, webp, mp4; content checked; at most 10 MB) and are stored privately under `course-files/{courseId}/` with a random name. Students get only published materials from `GET /api/courses/{courseId}/resources`, in the instructor's order, and `GET /api/resources/{id}/download` returns `404` for a draft unless the caller teaches the course. Every change is recorded in the audit log (`course.material.added`, `.updated`, `.replaced`, `.removed`, `.reordered`).
