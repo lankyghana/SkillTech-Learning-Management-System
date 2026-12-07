@@ -1,4 +1,5 @@
 import { Menu } from 'lucide-react'
+import { AdminNotifications } from '@/components/admin/AdminNotifications'
 import { AdminProfileMenu } from '@/components/admin/AdminProfileMenu'
 import { AdminSearch } from '@/components/admin/AdminSearch'
 import { useAuth } from '@/hooks/useAuth'
@@ -9,7 +10,8 @@ interface AdminHeaderProps {
   onSignOut: () => void
 }
 
-// The design also has message and notification buttons. Add them when those services exist.
+// The design also has a messages button. Add it when that service exists. The bell shows live alerts
+// from the payments API, not stored notifications.
 export const AdminHeader = ({ menuOpen, onMenuClick, onSignOut }: AdminHeaderProps) => {
   const { appUser } = useAuth()
 
@@ -28,7 +30,8 @@ export const AdminHeader = ({ menuOpen, onMenuClick, onSignOut }: AdminHeaderPro
 
       <AdminSearch />
 
-      <div className="ml-auto shrink-0">
+      <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        <AdminNotifications />
         <AdminProfileMenu user={appUser} onSignOut={onSignOut} />
       </div>
     </header>

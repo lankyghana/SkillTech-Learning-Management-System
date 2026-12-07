@@ -8,6 +8,8 @@ import { useAuthStore } from '@/store/authStore'
 
 vi.mock('@/lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn() } }))
+// The bell has its own tests; here it only needs to be present.
+vi.mock('@/hooks/useAdminAlerts', () => ({ useAdminAlerts: () => ({ state: { status: 'loading' }, refresh: vi.fn() }) }))
 
 const signOut = vi.fn().mockResolvedValue(undefined)
 
@@ -67,11 +69,16 @@ describe('Admin shell', () => {
     ['Schedule', '/admin/schedule'],
     ['Certificates', '/admin/certificates'],
     ['Payment gateway', '/admin/payment-gateway'],
-    ['Help', '/help-center'],
   ])('links %s to %s', (name, href) => {
     renderAt('/admin')
 
     expect(within(sidebar()).getByRole('link', { name })).toHaveAttribute('href', href)
+  })
+
+  it('has no Help item in the sidebar', () => {
+    renderAt('/admin')
+
+    expect(within(sidebar()).queryByText('Help')).not.toBeInTheDocument()
   })
 
   it.each(['Notices', 'Announcements', 'Audit log', 'Settings'])(
@@ -97,11 +104,12 @@ describe('Admin shell', () => {
     expect(currentLinks()).toEqual([label])
   })
 
-  it('shows the administrator, with no controls or counts for missing features', () => {
+  it('shows the administrator and the notifications bell, with no control or count for messages', () => {
     renderAt('/admin')
 
     expect(screen.getByRole('button', { name: 'Account menu for Efua Test Admin' })).toHaveTextContent('efua@example.com')
-    expect(screen.queryByRole('button', { name: /messages|notifications/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /messages/i })).not.toBeInTheDocument()
     expect(screen.getByRole('banner')).not.toHaveTextContent(/\d/)
   })
 

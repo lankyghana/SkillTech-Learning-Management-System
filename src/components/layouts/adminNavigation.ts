@@ -6,7 +6,6 @@ import {
   CreditCard,
   FileText,
   GraduationCap,
-  HelpCircle,
   LayoutGrid,
   Megaphone,
   Settings,
@@ -61,7 +60,6 @@ export const adminNavigation: AdminNavGroup[] = [
     title: 'General',
     items: [
       { label: 'Settings', icon: Settings },
-      { label: 'Help', icon: HelpCircle, path: '/help-center' },
     ],
   },
 ]
