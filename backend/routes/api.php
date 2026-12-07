@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\BalanceController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\CourseFileController;
+use App\Http\Controllers\Api\CourseMaterialsController;
 use App\Http\Controllers\Api\CourseResourcesController;
 use App\Http\Controllers\Api\CourseSessionsController;
 use App\Http\Controllers\Api\CurriculumController;
@@ -160,6 +161,14 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         // Course management (instructors & admins)
         Route::post('/courses', [CourseController::class, 'store']);
         Route::put('/courses/{id}', [CourseController::class, 'update']);
+
+        // Learning materials (#67): administrators and the instructors assigned to the course.
+        Route::get('/courses/{courseId}/materials', [CourseMaterialsController::class, 'index'])->whereUuid('courseId');
+        Route::post('/courses/{courseId}/materials', [CourseMaterialsController::class, 'store'])->whereUuid('courseId');
+        Route::put('/courses/{courseId}/materials/order', [CourseMaterialsController::class, 'reorder'])->whereUuid('courseId');
+        Route::put('/courses/{courseId}/materials/{materialId}', [CourseMaterialsController::class, 'update'])->whereUuid(['courseId', 'materialId']);
+        Route::post('/courses/{courseId}/materials/{materialId}/file', [CourseMaterialsController::class, 'replaceFile'])->whereUuid(['courseId', 'materialId']);
+        Route::delete('/courses/{courseId}/materials/{materialId}', [CourseMaterialsController::class, 'destroy'])->whereUuid(['courseId', 'materialId']);
 
         // Assignment routes
         Route::get('/assignments', [AssignmentController::class, 'index']);
