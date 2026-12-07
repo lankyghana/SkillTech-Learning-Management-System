@@ -55,20 +55,21 @@ export const Modal = ({
 
   const modalContent = (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-2 backdrop-blur sm:p-4"
       onClick={onClose}
     >
       <div
         className={clsx(
-          'glass-panel w-full rounded-[32px] border-white/40 bg-white/95 shadow-shell',
+          // Never taller than the screen: the header stays put and the body scrolls.
+          'glass-panel flex max-h-full w-full flex-col overflow-hidden rounded-[24px] border-white/40 bg-white/95 shadow-shell sm:rounded-[32px]',
           sizes[size]
         )}
         onClick={(e) => e.stopPropagation()}
       >
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between border-b border-white/60 px-6 py-4">
+          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/60 px-4 py-3 sm:px-6 sm:py-4">
             {title && (
-              <h2 className="text-2xl font-heading font-semibold text-text">{title}</h2>
+              <h2 className="text-xl font-heading font-semibold text-text sm:text-2xl">{title}</h2>
             )}
             {showCloseButton && (
               <Button variant="ghost" size="sm" onClick={onClose} className="ml-auto rounded-full">
@@ -77,7 +78,7 @@ export const Modal = ({
             )}
           </div>
         )}
-        <div className="px-6 py-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">{children}</div>
       </div>
     </div>
   )
