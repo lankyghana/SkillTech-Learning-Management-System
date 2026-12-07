@@ -130,4 +130,22 @@ class User extends Authenticatable
             ->where(fn ($query) => $query->whereNull('course_instructors.ends_on')
                 ->orWhere('course_instructors.ends_on', '>=', $today));
     }
+
+    /** The student's payments (#18). */
+    public function payments()
+    {
+        return $this->hasMany(Payment::class, 'student_id');
+    }
+
+    /** Restrictions on the student, past and present, account-wide and per enrolment (#18). */
+    public function restrictions()
+    {
+        return $this->hasMany(Restriction::class);
+    }
+
+    /** Restrictions in force now (#18). */
+    public function activeRestrictions()
+    {
+        return $this->restrictions()->whereNull('released_at');
+    }
 }

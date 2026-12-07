@@ -73,6 +73,39 @@ class Enrollment extends Model
         return $this->hasMany(StudentInstallment::class, 'enrollment_id');
     }
 
+    /** Payments made for this enrolment (#18). */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    /**
+     * Outstanding balance in minor units (#18). With an installment schedule: the unpaid part of
+     * its current installments. Without one: the course fee (total_price) less successful payments.
+     */
+    public function outstandingMinor(): int
+    {
+        $current = $this->installments()
+            ->whereNull('superseded_at')
+            ->whereNotIn('status', [StudentInstallment::STATUS_WAIVED, StudentInstallment::STATUS_SUPERSEDED])
+            ->get();
+
+        if ($current->isNotEmpty()) {
+            return (int) $current->sum(fn (StudentInstallment $installment) => $installment->outstandingMinor());
+        }
+
+        $paid = (int) $this->payments()->where('status', Payment::SUCCESSFUL)->get()
+            ->sum(fn (Payment $payment) => $payment->amountMinor());
+
+        return max(0, (int) round(((string) $this->total_price) * 100) - $paid);
+    }
+
+    /** Restrictions on this enrolment, past and present (#18). */
+    public function restrictions(): HasMany
+    {
+        return $this->hasMany(Restriction::class);
+    }
+
     public function isWithdrawn(): bool
     {
         return $this->getAttribute('status') === self::STATUS_WITHDRAWN;
