@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\CourseInstructor;
+use App\Models\CourseLesson;
 use App\Models\Restriction;
 use App\Models\Setting;
 use App\Models\Submission;
@@ -59,6 +60,10 @@ class InstructorBoundaryTest extends TestCase
 
     private string $submissionFile;
 
+    private string $module;
+
+    private string $lesson;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -92,6 +97,9 @@ class InstructorBoundaryTest extends TestCase
 
         $this->material = $this->addMaterial($this->course, true, 1);
         $this->draftMaterial = $this->addMaterial($this->course, false, 2);
+
+        $this->module = (string) $this->course->modules()->create(['title' => 'Week one', 'order_index' => 1])->id;
+        $this->lesson = (string) CourseLesson::query()->create(['module_id' => $this->module, 'title' => 'Welcome', 'order_index' => 1])->id;
     }
 
     public function test_the_inventory_lists_every_route_an_instructor_can_pass(): void
@@ -185,7 +193,39 @@ class InstructorBoundaryTest extends TestCase
         $this->withBearer($outsider)->getJson("/api/course-files/{$own->id}/{$this->upload}")->assertNotFound();
         $this->withBearer($outsider)->getJson("/api/course-files/{$own->id}/legacy/uploads/older.pdf")->assertNotFound();
 
-        $this->assertSame($before['resources'], $this->records()['resources']);
+        $this->withBearer($outsider)->putJson("/api/courses/{$own->id}/modules/{$this->module}", ['title' => 'Taken'])->assertNotFound();
+        $this->withBearer($outsider)->deleteJson("/api/courses/{$own->id}/modules/{$this->module}")->assertNotFound();
+        $this->withBearer($outsider)->postJson("/api/courses/{$own->id}/modules/{$this->module}/lessons", ['title' => 'Taken'])->assertNotFound();
+        $this->withBearer($outsider)->putJson("/api/courses/{$own->id}/lessons/{$this->lesson}", ['title' => 'Taken'])->assertNotFound();
+        $this->withBearer($outsider)->deleteJson("/api/courses/{$own->id}/lessons/{$this->lesson}")->assertNotFound();
+
+        foreach (['resources', 'course_modules', 'course_lessons'] as $table) {
+            $this->assertSame($before[$table], $this->records()[$table]);
+        }
+    }
+
+    public function test_lesson_text_cannot_borrow_a_file_from_another_course(): void
+    {
+        $outsider = $this->makeUser('instructor');
+        $own = $this->makeCourse($outsider);
+        $module = (string) $own->modules()->create(['title' => 'Mine', 'order_index' => 1])->id;
+        $lessons = "/api/courses/{$own->id}/modules/{$module}/lessons";
+        $borrowed = 'See /storage/uploads/older.pdf';
+
+        $this->withBearer($outsider)->postJson($lessons, ['title' => 'Borrowed', 'content' => $borrowed])
+            ->assertUnprocessable()->assertJsonValidationErrors('content');
+
+        $this->withBearer($outsider)->postJson($lessons, ['title' => 'Plain'])->assertCreated();
+        $lesson = CourseLesson::query()->where('module_id', $module)->firstOrFail();
+        $this->withBearer($outsider)->putJson("/api/courses/{$own->id}/lessons/{$lesson->id}", ['content' => $borrowed])
+            ->assertUnprocessable()->assertJsonValidationErrors('content');
+
+        $this->assertNull($lesson->refresh()->content);
+        $this->withBearer($outsider)->getJson("/api/course-files/{$own->id}/legacy/uploads/older.pdf")->assertNotFound();
+
+        // The course the file belongs to may still use it.
+        $this->withBearer($this->owner)->putJson("/api/courses/{$this->course->id}/lessons/{$this->lesson}", ['content' => $borrowed])
+            ->assertOk();
     }
 
     public function test_lesson_content_of_another_course_is_withheld(): void
@@ -317,6 +357,7 @@ class InstructorBoundaryTest extends TestCase
     {
         $course = (string) $this->course->id;
         $materials = "/api/courses/{$course}/materials";
+        $modules = "/api/courses/{$course}/modules";
         $assignment = "/api/assignments/{$this->assignment->id}";
         $get = fn (string $url, array $extra = []) => ['method' => 'GET', 'url' => $url] + $extra;
         $call = fn (string $method, string $url, array $data = [], array $extra = []) => compact('method', 'url', 'data') + $extra;
@@ -330,6 +371,14 @@ class InstructorBoundaryTest extends TestCase
             'GET api/courses/{courseId}/materials' => $get($materials),
             'POST api/courses/{courseId}/materials' => $call('POST', $materials, ['title' => 'New', 'url' => 'https://example.com/a']),
             'GET api/courses/{courseId}/resources' => $get("/api/courses/{$course}/resources"),
+            'GET api/courses/{courseId}/modules' => $get($modules),
+            // Reordering comes before adding, while the order still lists every item.
+            'PUT api/courses/{courseId}/modules/order' => $call('PUT', "{$modules}/order", ['ids' => [$this->module]]),
+            'PUT api/courses/{courseId}/modules/{moduleId}/lessons/order' => $call('PUT', "{$modules}/{$this->module}/lessons/order", ['ids' => [$this->lesson]]),
+            'POST api/courses/{courseId}/modules' => $call('POST', $modules, ['title' => 'Week two']),
+            'PUT api/courses/{courseId}/modules/{moduleId}' => $call('PUT', "{$modules}/{$this->module}", ['title' => 'Renamed week']),
+            'POST api/courses/{courseId}/modules/{moduleId}/lessons' => $call('POST', "{$modules}/{$this->module}/lessons", ['title' => 'Another lesson']),
+            'PUT api/courses/{courseId}/lessons/{lessonId}' => $call('PUT', "/api/courses/{$course}/lessons/{$this->lesson}", ['title' => 'Renamed lesson']),
             'GET api/assignments' => $get("/api/assignments?course_id={$course}", ['listing' => true]),
             'POST api/assignments' => $call('POST', '/api/assignments', ['title' => 'Another', 'course_id' => $course]),
             'GET api/assignments/{id}' => $get($assignment),
@@ -344,6 +393,8 @@ class InstructorBoundaryTest extends TestCase
             'PUT api/courses/{courseId}/materials/{materialId}' => $call('PUT', "{$materials}/{$this->draftMaterial}", ['title' => 'Renamed']),
             'POST api/courses/{courseId}/materials/{materialId}/file' => $call('POST', "{$materials}/{$this->material}/file", ['file' => $this->pdf()]),
             'DELETE api/courses/{courseId}/materials/{materialId}' => $call('DELETE', "{$materials}/{$this->draftMaterial}"),
+            'DELETE api/courses/{courseId}/lessons/{lessonId}' => $call('DELETE', "/api/courses/{$course}/lessons/{$this->lesson}"),
+            'DELETE api/courses/{courseId}/modules/{moduleId}' => $call('DELETE', "{$modules}/{$this->module}"),
             // The assigned instructor is stopped only by the rule that keeps submitted work.
             'DELETE api/assignments/{id}' => $call('DELETE', $assignment, [], ['allowed' => [409]]),
         ];
@@ -384,7 +435,7 @@ class InstructorBoundaryTest extends TestCase
     private function records(): array
     {
         $records = [];
-        foreach (['courses', 'assignments', 'submissions', 'submission_files', 'grades', 'resources', 'course_instructors'] as $table) {
+        foreach (['courses', 'assignments', 'submissions', 'submission_files', 'grades', 'resources', 'course_instructors', 'course_modules', 'course_lessons'] as $table) {
             $records[$table] = json_encode(DB::table($table)->orderBy('id')->get());
         }
         $records['files'] = [Storage::disk('local')->allFiles(), Storage::disk('public')->allFiles()];

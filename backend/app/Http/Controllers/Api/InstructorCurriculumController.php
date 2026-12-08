@@ -119,10 +119,12 @@ class InstructorCurriculumController extends Controller
         $course = $this->taughtCourse($request, $courseId);
         $module = $this->module($course, $moduleId);
         $validated = $request->validate($this->lessonRules(creating: true));
+        $fields = $this->lessonFields($validated);
+        $this->assertFilesStayInCourse($request, $course, $fields['content'] ?? null);
 
         $lesson = new CourseLesson;
         $lesson->module_id = (string) $module->id;
-        $lesson->fill($this->lessonFields($validated));
+        $lesson->fill($fields);
         $lesson->order_index = (int) CourseLesson::query()->where('module_id', $module->id)->max('order_index') + 1;
         $lesson->published = (bool) ($validated['published'] ?? false);
         $lesson->save();
@@ -144,6 +146,7 @@ class InstructorCurriculumController extends Controller
         $validated = $request->validate($this->lessonRules(creating: false));
 
         $fields = $this->lessonFields($validated);
+        $this->assertFilesStayInCourse($request, $course, $fields['content'] ?? null);
         $before = $lesson->only(['title', 'published']);
         $lesson->fill($fields);
         if (array_key_exists('published', $validated)) {
@@ -252,6 +255,29 @@ class InstructorCurriculumController extends Controller
         }
 
         return $fields;
+    }
+
+    /**
+     * Linking a file in a lesson gives the course access to it, so an instructor may not link an
+     * older upload that belongs to another course (#78). The same rule as for assignments.
+     */
+    private function assertFilesStayInCourse(Request $request, Course $course, ?string $content): void
+    {
+        if ($content === null || $request->user()->isAdmin()) {
+            return;
+        }
+
+        $courseId = (string) $course->id;
+
+        foreach (LessonFiles::pathsIn($content, $courseId) as $path) {
+            if (! str_starts_with($path, LessonFiles::FOLDER . '/')
+                && ! LessonFiles::isUsedBy($course, $path)
+                && LessonFiles::isUsedByAnotherCourse($path, $courseId)) {
+                throw ValidationException::withMessages([
+                    'content' => ['The lesson links a file that belongs to another course. Upload it for this course instead.'],
+                ]);
+            }
+        }
     }
 
     /** @return list<string> the ids in their new order, checked against the current set. */

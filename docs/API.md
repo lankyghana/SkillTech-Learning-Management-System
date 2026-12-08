@@ -373,6 +373,8 @@ All of these need `teaching.manage` and are limited to administrators and the in
 
 Each module is returned as `id`, `title`, `description`, `published`, `position` and `lessons`; each lesson as `id`, `module_id`, `title`, `description`, `content`, `published`, `visible_to_students`, `position` and `updated_at`.
 
+An instructor's lesson `content` may not link an older upload that belongs to another course (`422`).
+
 **What students see.** A lesson reaches students only when both it and its module are published. `GET /api/courses/{id}/curriculum` leaves out draft modules and draft lessons for everyone except the people who teach the course, who also get a `published` field on each; `GET /api/student/courses/{id}/dashboard` lists published modules only. Both follow the instructor's order.
 
 **Removal rule.** Removing a module or lesson never erases it. It is archived (soft deleted): it disappears for students and from the editor, but the row and its id stay, so progress recorded against it (#55) is kept. Removing a module archives its lessons too. The administrator's whole-curriculum save (`POST /api/admin/courses/{id}/curriculum`) follows the same rule for the rows it replaces, and keeps each module's and lesson's `published` value when it is sent (left out, it is published, as before).
