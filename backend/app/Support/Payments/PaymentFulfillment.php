@@ -8,6 +8,7 @@ use App\Models\EnrollmentIntent;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Admin\InstallmentPlans;
+use App\Services\PaymentReminders;
 use App\Support\EnrollmentStatus;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -147,6 +148,10 @@ class PaymentFulfillment
 
             return [$enrollmentId, $withdrawn];
         });
+
+        // A reminder about what has now been paid comes down at once (#49). A failure here is
+        // reported and left for the daily run: it must never affect the payment.
+        DB::afterCommit(fn () => rescue(fn () => app(PaymentReminders::class)->retireSettled($enrollmentId)));
 
         // Nobody is told they are enrolled in a course they were withdrawn from.
         if (! $withdrawn) {

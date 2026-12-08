@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\PaymentReminders;
 use App\Support\AdminInvitations;
 use App\Support\AdminPassword;
 use App\Support\AuditTrail;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -64,6 +66,19 @@ Artisan::command('resources:secure-files {--apply : Move the files. Without this
 
     return $apply && $leftPublic > 0 ? 1 : 0;
 })->purpose('Move course material files off the public disk');
+
+Artisan::command('payments:send-reminders {--dry-run : Report what would be sent and change nothing.}', function (PaymentReminders $reminders) {
+    $dryRun = (bool) $this->option('dry-run');
+    $result = $reminders->run($dryRun);
+
+    $this->info(($dryRun ? 'Dry run, nothing changed. Would send' : 'Sent') . " {$result['sent']} payment message(s) and "
+        . ($dryRun ? 'retire' : 'retired') . " {$result['retired']}. Failed enrolments: {$result['failed']}.");
+
+    return $result['failed'] > 0 ? 1 : 0;
+})->purpose('Tell students about upcoming and overdue payments');
+
+// Needs the server's cron to run "php artisan schedule:run" every minute (docs/NOTIFICATIONS.md).
+Schedule::command('payments:send-reminders')->dailyAt('07:00')->withoutOverlapping();
 
 Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--force}', function () {
     $email = (string) ($this->option('email') ?: config('admin.bootstrap.email') ?: '');

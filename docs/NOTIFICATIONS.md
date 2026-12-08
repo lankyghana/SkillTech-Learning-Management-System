@@ -19,7 +19,7 @@ Dismissing removes the row. Deleting a user removes their notifications. Nothing
 
 ## Events
 
-The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message` is raised today.** The other events are defined here for the issue named against each to wire up.
+The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message` and the two payment events are raised today.** The other events are defined here for the issue named against each to wire up.
 
 | Type | Raised when | Recipients | Roles allowed | Wired by |
 | --- | --- | --- | --- | --- |
@@ -27,8 +27,8 @@ The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.mes
 | `quiz.published` | A quiz becomes available in a course | Students with an active enrolment in that course | Student | #60 |
 | `grade.released` | A grade becomes visible to the student | The student whose work was graded | Student | #60 |
 | `announcement.published` | An announcement goes live | The announcement's audience (everyone, students, instructors, or one course) | Student, instructor, admin | #60, #76 |
-| `payment.due_soon` | An installment is approaching its due date | The student who owes it | Student | #49 |
-| `payment.overdue` | An installment is past its due date and grace period | The student who owes it | Student | #49 |
+| `payment.due_soon` | An installment is approaching its due date, or course access is about to pause | The student who owes it | Student | #49 (done) |
+| `payment.overdue` | An installment is past its due date and grace period | The student who owes it | Student | #49 (done) |
 | `submission.received` | A student submits or resubmits work | Instructors currently assigned to the course | Instructor | #76 |
 | `course.assigned` | An administrator assigns an instructor to a course | That instructor | Instructor | #76 |
 | `payment.review_required` | A payment is flagged for a person to check | Administrators | Admin | Not yet assigned to an issue |
@@ -59,6 +59,49 @@ Notifier::send(
 A link outside the application, or an empty title, is a programming error and throws at once.
 
 `send()` writes one row per recipient within the current request. A large broadcast (an announcement to every student) should call it from a queued job.
+
+## Payment reminders (PAY-10, #49)
+
+`php artisan payments:send-reminders` runs daily at 07:00 UTC. Each message is both a notification and a `payment` notice on the student's account, so it appears in the bell, in the banner and on the Notices page. All of these stay readable while a course is paused.
+
+### Schedule
+
+| About | Sent | Stage |
+| --- | --- | --- |
+| An unpaid installment | 7 days before its due date | `before_7` |
+| | 1 day before | `before_1` |
+| | The first day after the grace period | `overdue` |
+| | 7 and 14 days after that, then no more | `overdue_7`, `overdue_14` |
+| The payment deadline (when course access pauses) | 7 days and 1 day before | `before_7`, `before_1` |
+
+The days are set in `config/notifications.php` under `payment_reminders`.
+
+- Overdue is decided by the same rule as the student's schedule and the administrators' overdue report (`InstallmentSchedule`). The stored `student_installments.status` column is not read or written (#46).
+- Nothing is sent between the due date and the end of grace.
+- **The warning before restriction follows `enrollments.payment_deadline`, not the installment dates**, because that is what pauses access today (#47). It states the whole outstanding balance.
+- No warning is possible where the deadline had already passed when the balance arose (for example, enrolling after the course started), or where an administrator restricted access by hand.
+- Enrolments without an installment schedule get the deadline warnings only.
+- Nobody is told about a withdrawn enrolment or one with nothing outstanding.
+
+### No repeats
+
+`payment_reminders` records each stage sent for each installment and deadline, with a unique key. Dismissing a notification, running twice or re-issuing an identical schedule sends nothing again. A changed date or amount is a new subject. After missed runs only the latest stage reached is sent.
+
+### Taking notices down
+
+A notice is archived when its installment is paid, a later stage replaces it, the schedule changes, the enrolment is withdrawn or the balance reaches zero. A confirmed payment does this at once; other changes wait for the next run. A deadline warning also expires at the deadline. Archiving does not delete the notification in the bell. Amounts in a message are those at the time it was sent: a partial payment does not rewrite it.
+
+### Deploying
+
+1. Run the migrations `2026_12_08_000002_create_notifications_table` and `2026_12_08_000003_create_payment_reminders_table`. The notices and installment tables are needed too.
+2. See what the first run would send: `php artisan payments:send-reminders --dry-run`. It includes everything already overdue.
+3. Add the scheduler to the server's cron (on cPanel, under Cron Jobs), with the real path:
+
+```
+* * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Without that entry no reminder is sent.
 
 ## Endpoints
 
