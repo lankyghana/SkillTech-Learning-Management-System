@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\PlatformSettingsController;
 use App\Http\Controllers\Api\SessionsController;
+use App\Http\Controllers\Api\StudentAnnouncementsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
 use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\StudentInstallmentController;
@@ -123,6 +124,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     Route::middleware(['permission:portal.student'])->group(function () {
         // Dashboards
         Route::get('/student/dashboard', StudentDashboardController::class);
+        // Live announcements addressed to this student (#40).
+        Route::get('/student/announcements', StudentAnnouncementsController::class);
         Route::get('/enrollment-status/{courseId}', [EnrollmentController::class, 'status'])
             ->middleware('permission:enrollment.read.self');
         Route::get('/student/enrollments', [EnrollmentController::class, 'studentIndex'])

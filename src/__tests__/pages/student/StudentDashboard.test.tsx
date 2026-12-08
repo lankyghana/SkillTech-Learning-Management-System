@@ -16,11 +16,11 @@ const student = { id: '2', name: 'Ama Owusu', full_name: 'Ama Owusu', email: 'am
 
 const iso = (days: number) => addDays(new Date(), days).toISOString()
 
-type Responses = { dashboard?: unknown; enrollments?: unknown; assignments?: unknown }
+type Responses = { dashboard?: unknown; enrollments?: unknown; assignments?: unknown; announcements?: unknown }
 
-const serve = ({ dashboard, enrollments, assignments }: Responses) => {
+const serve = ({ dashboard, enrollments, assignments, announcements = { data: [] } }: Responses) => {
   get.mockImplementation(async (url: string) => {
-    const data = url.endsWith('/student/dashboard') ? dashboard : url.endsWith('/student/enrollments') ? enrollments : url.endsWith('/student/assignments') ? assignments : undefined
+    const data = url.endsWith('/student/dashboard') ? dashboard : url.endsWith('/student/enrollments') ? enrollments : url.endsWith('/student/assignments') ? assignments : url.endsWith('/student/announcements') ? announcements : undefined
     if (data instanceof Error) throw data
     return { data }
   })
@@ -65,12 +65,43 @@ afterEach(() => {
 })
 
 describe('Student dashboard (#51)', () => {
-  it('loads everything with three requests, not one per course', async () => {
+  it('loads everything with four requests, not one per course', async () => {
     serve(enrolled)
     open()
 
     await screen.findByRole('region', { name: /my courses/i })
-    expect(get.mock.calls.map(([url]) => url).sort()).toEqual(['/api/student/assignments', '/api/student/dashboard', '/api/student/enrollments'])
+    expect(get.mock.calls.map(([url]) => url).sort()).toEqual(['/api/student/announcements', '/api/student/assignments', '/api/student/dashboard', '/api/student/enrollments'])
+  })
+
+  it('shows announcements as plain text, with long ones folded', async () => {
+    const long = `${'Read this carefully. '.repeat(20)}The end.`
+    serve({
+      ...enrolled,
+      announcements: {
+        data: [
+          { id: 'n1', title: 'Holiday', content: '<b>Closed</b> on Friday.', audience: 'platform', audience_name: null, published_at: iso(-1) },
+          { id: 'n2', title: 'Timetable', content: long, audience: 'cohort', audience_name: 'January web', published_at: iso(-2) },
+        ],
+      },
+    })
+    open()
+
+    const card = await screen.findByRole('region', { name: /announcements/i })
+    expect(await within(card).findByText('<b>Closed</b> on Friday.')).toBeInTheDocument()
+    expect(within(card).getByText(/January web/)).toBeInTheDocument()
+    expect(within(card).queryByText(/The end\./)).not.toBeInTheDocument()
+
+    fireEvent.click(within(card).getByRole('button', { name: 'Read more' }))
+    expect(within(card).getByText(/The end\./)).toBeInTheDocument()
+  })
+
+  it('keeps the dashboard when only the announcements fail', async () => {
+    serve({ ...enrolled, announcements: new Error('offline') })
+    open()
+
+    const card = await screen.findByRole('region', { name: /announcements/i })
+    expect(await within(card).findByRole('alert')).toHaveTextContent('We couldn’t load your announcements.')
+    expect(screen.getByRole('region', { name: /my courses/i })).toBeInTheDocument()
   })
 
   it('shows only the student’s enrolled courses with their progress', async () => {

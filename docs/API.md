@@ -314,6 +314,12 @@ Each material is returned as `id`, `course_id`, `title`, `description`, `type` (
 
 Files use the shared course-material rules (`UploadRules::COURSE_MATERIAL`: pdf, doc, docx, ppt, pptx, xls, xlsx, zip, png, jpg, jpeg, webp, mp4; content checked; at most 10 MB) and are stored privately under `course-files/{courseId}/` with a random name. Students get only published materials from `GET /api/courses/{courseId}/resources`, in the instructor's order, and `GET /api/resources/{id}/download` returns `404` for a draft unless the caller teaches the course. Every change is recorded in the audit log (`course.material.added`, `.updated`, `.replaced`, `.removed`, `.reordered`).
 
+## Announcements (#40)
+
+`GET /api/student/announcements` (permission `portal.student`) returns up to 20 live announcements addressed to the signed-in student, newest first: `data[]` of `id`, `title`, `content` (plain text), `audience`, `audience_name` (the course or cohort name, or `null`) and `published_at`.
+
+Administrators manage them under `/api/admin/announcements`: see the [admin API contracts](./implementation/PHASE_3_ADMIN_BACKEND_API_CONTRACTS.md), section 5.
+
 ## Notifications (#7)
 
 `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` and `DELETE /api/notifications/{id}` act on the signed-in account's own notifications in any role; `POST /api/admin/notifications` lets an administrator write to one account. Parameters, responses and the list of notification-raising events are in [NOTIFICATIONS.md](./NOTIFICATIONS.md).

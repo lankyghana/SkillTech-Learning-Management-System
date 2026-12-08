@@ -20,10 +20,11 @@ import { shortDate } from '@/pages/student/dashboard/dates'
 
 // Student dashboard (issue #51), laid out after the Figma "Student / Dashboard" screen.
 //
-// Everything comes from three requests, however many courses the student has:
+// Everything comes from four requests, however many courses the student has. Three here:
 //   GET /api/student/dashboard    enrolments with progress, upcoming sessions, new resources
 //   GET /api/student/enrollments  course titles and payment status
 //   GET /api/student/assignments  deadlines
+// and the announcements card makes its own, GET /api/student/announcements (#40).
 // A failed load is reported as an error, never as "not enrolled" (#52).
 
 type DashboardResponse = {
@@ -168,15 +169,18 @@ export const StudentDashboard = () => {
       ) : null}
 
       {data && !hasCourses ? (
-        <section className="flex flex-col items-start gap-3 rounded-3xl bg-white p-7">
-          <h2 className="text-2xl font-bold text-slate-900">You’re not enrolled in a course yet</h2>
-          <p className="max-w-xl text-[15px] text-slate-600">
-            Choose a programme to join a cohort. Your courses, sessions and deadlines will then show up here.
-          </p>
-          <Link to="/courses" className={`${heroButton} mt-2 bg-blue-950 text-white hover:bg-blue-900`}>
-            Browse catalogue
-          </Link>
-        </section>
+        <>
+          <section className="flex flex-col items-start gap-3 rounded-3xl bg-white p-7">
+            <h2 className="text-2xl font-bold text-slate-900">You’re not enrolled in a course yet</h2>
+            <p className="max-w-xl text-[15px] text-slate-600">
+              Choose a programme to join a cohort. Your courses, sessions and deadlines will then show up here.
+            </p>
+            <Link to="/courses" className={`${heroButton} mt-2 bg-blue-950 text-white hover:bg-blue-900`}>
+              Browse catalogue
+            </Link>
+          </section>
+          <AnnouncementsCard />
+        </>
       ) : null}
 
       {data && hasCourses ? (

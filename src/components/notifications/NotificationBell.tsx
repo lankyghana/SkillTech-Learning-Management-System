@@ -84,7 +84,7 @@ export const NotificationBell = ({ id, buttonClassName, icon, emptyHint, onOpen,
             {item.title}
           </span>
         </span>
-        {item.body && <span className="mt-0.5 block break-words text-xs text-slate-600">{item.body}</span>}
+        {item.body && <span className="mt-0.5 block whitespace-pre-line break-words text-xs text-slate-600">{item.body}</span>}
         <span className="mt-1 block text-[11px] text-slate-500">{age(item.created_at)}</span>
       </>
     )

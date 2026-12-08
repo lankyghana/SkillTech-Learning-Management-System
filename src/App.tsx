@@ -67,6 +67,7 @@ const EnrollmentManagement = lazy(() => import('@/pages/admin/EnrollmentManageme
 const EnrollmentDetail = lazy(() => import('@/pages/admin/EnrollmentDetail').then((m) => ({ default: m.EnrollmentDetail })))
 const PaymentDetail = lazy(() => import('@/pages/admin/PaymentDetail').then((m) => ({ default: m.PaymentDetail })))
 const Cohorts = lazy(() => import('@/pages/admin/Cohorts').then((m) => ({ default: m.Cohorts })))
+const Announcements = lazy(() => import('@/pages/admin/Announcements').then((m) => ({ default: m.Announcements })))
 const AuditLog = lazy(() => import('@/pages/admin/AuditLog').then((m) => ({ default: m.AuditLog })))
 const CohortDetail = lazy(() => import('@/pages/admin/CohortDetail').then((m) => ({ default: m.CohortDetail })))
 const InstallmentPlans = lazy(() => import('@/pages/admin/InstallmentPlans').then((m) => ({ default: m.InstallmentPlans })))
@@ -168,6 +169,7 @@ function App() {
               <Route path="/admin/installment-plans" element={<InstallmentPlans />} />
               <Route path="/admin/installment-plans/:id" element={<InstallmentPlanEditor />} />
               <Route path="/admin/payment-gateway" element={<PaymentGatewaySettings />} />
+              <Route path="/admin/announcements" element={<Announcements />} />
               <Route path="/admin/audit-logs" element={<AuditLog />} />
               <Route path="/admin/schedule" element={<ScheduleManagement />} />
               <Route path="/admin/certificates" element={<CertificateManagement />} />

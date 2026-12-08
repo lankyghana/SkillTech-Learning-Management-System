@@ -3,7 +3,9 @@
 // never sent: the server works them out (contracts section 0).
 import apiClient from '@/services/apiClient'
 import type {
+  AdminAnnouncement,
   AdminDashboardData,
+  AnnouncementAudience,
   AuditEntry,
   Cohort,
   CohortDetail,
@@ -150,3 +152,26 @@ export const listAuditLogs = async (params: Query, signal?: AbortSignal) =>
 
 export const listAuditEvents = async (signal?: AbortSignal) =>
   (await apiClient.get<{ data: string[] }>('/api/admin/audit-logs/events', { signal })).data.data
+
+// ---- Announcements (#40) -------------------------------------------------------------------
+
+export interface AnnouncementInput {
+  title?: string
+  content?: string
+  audience?: AnnouncementAudience
+  cohort_id?: string | null
+  publish_at?: string | null
+  expires_at?: string | null
+}
+
+export const listAnnouncements = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<AdminAnnouncement>>('/api/admin/announcements', { params: clean(params), signal })).data
+
+export const createAnnouncement = async (body: AnnouncementInput) =>
+  (await apiClient.post<{ data: AdminAnnouncement }>('/api/admin/announcements', body)).data.data
+
+export const updateAnnouncement = async (id: string, body: AnnouncementInput) =>
+  (await apiClient.put<{ data: AdminAnnouncement }>(`/api/admin/announcements/${id}`, body)).data.data
+
+export const changeAnnouncement = async (id: string, action: 'publish' | 'unpublish' | 'archive') =>
+  (await apiClient.post<{ data: AdminAnnouncement }>(`/api/admin/announcements/${id}/${action}`)).data.data

@@ -260,3 +260,25 @@ export interface AdminDashboardData {
   }
   recent_activity: AuditEntry[] | null
 }
+
+// ---- Announcements (#40) -------------------------------------------------------------------
+
+export type AnnouncementAudience = 'platform' | 'students' | 'instructors' | 'course' | 'cohort'
+
+/** What recipients would experience now; `status` is what an administrator decided. */
+export type AnnouncementPhase = 'draft' | 'scheduled' | 'live' | 'expired' | 'unpublished' | 'archived'
+
+export interface AdminAnnouncement {
+  id: string
+  title: string
+  content: string
+  audience: AnnouncementAudience
+  course: { id: string; title: string } | null
+  cohort: { id: string; code: string; name: string } | null
+  status: 'draft' | 'published' | 'unpublished' | 'archived'
+  /** Once true, only the title, message and expiry can be changed. */
+  was_live: boolean
+  phase: AnnouncementPhase
+  publish_at: string | null
+  expires_at: string | null
+}
