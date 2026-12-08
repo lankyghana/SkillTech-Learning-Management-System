@@ -17,8 +17,9 @@ use Illuminate\Validation\ValidationException;
  * The rules notices and announcements share: how they move between draft, published, unpublished
  * and archived, what may be edited once something was published, and how schedule dates are checked.
  *
- * Nothing here delivers anything. Publishing changes what the record says; showing it to students
- * or instructors is a separate, later piece of work (see the implementation report).
+ * Nothing here delivers anything. Publishing changes what the record says. A student reads the
+ * live notices placed on their own account (#62); course-wide and all-student notices and
+ * announcements are not shown to anyone yet.
  *
  * @phpstan-type Item Notice|Announcement
  */

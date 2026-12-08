@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\StudentAssignmentController;
 use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\StudentInstallmentController;
 use App\Http\Controllers\Api\StudentDashboardController;
+use App\Http\Controllers\Api\StudentNoticesController;
 use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\UserController;
@@ -135,6 +136,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         // Which courses are paused and why (#63); readable while restricted, like payments.
         Route::get('/student/restrictions', StudentRestrictionsController::class)
             ->middleware('permission:financial.read.self');
+        // Notices on the student's own account (#62); readable while a course is paused.
+        Route::get('/student/notices', StudentNoticesController::class)
+            ->middleware('permission:notice.read.self');
         Route::get('/student/submissions/{id}', [SubmissionController::class, 'show'])
             ->middleware('permission:submission.read.self');
 

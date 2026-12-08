@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
+import { useNoticeStore } from '@/store/noticeStore'
 import apiClient from '@/services/apiClient'
 import { payableRestriction, useRestrictionStore } from '@/store/restrictionStore'
 import { formatCurrency } from '@/utils/format'
@@ -15,7 +16,7 @@ type NavItem = {
   label: string
   icon: PortalIconName
   to?: string
-  badge?: 'courses'
+  badge?: 'courses' | 'notices'
 }
 
 const MENU: NavItem[] = [
@@ -25,7 +26,7 @@ const MENU: NavItem[] = [
   { label: 'Quizzes', icon: 'list' },
   { label: 'Grades', icon: 'chart' },
   { label: 'Payments', icon: 'wallet' },
-  { label: 'Notices', icon: 'note' },
+  { label: 'Notices', icon: 'note', to: '/dashboard/notices', badge: 'notices' },
   { label: 'Profile', icon: 'user', to: '/dashboard/profile' },
 ]
 
@@ -129,6 +130,7 @@ export const DashboardSidebar = ({ variant = 'sidebar', onNavigate }: Props) => 
   const { user, signOut } = useAuthStore()
   const [courseCount, setCourseCount] = useState(0)
   const payable = useRestrictionStore((state) => payableRestriction(state.restrictions))
+  const noticeCount = useNoticeStore((state) => state.notices.length)
 
   useEffect(() => {
     if (!user) return
@@ -152,7 +154,7 @@ export const DashboardSidebar = ({ variant = 'sidebar', onNavigate }: Props) => 
     navigate('/login')
   }
 
-  const counts = { courses: courseCount }
+  const counts = { courses: courseCount, notices: noticeCount }
 
   return (
     <aside

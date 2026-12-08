@@ -4,7 +4,9 @@ import { DashboardHeader } from '@/components/layouts/DashboardHeader'
 import { DashboardSidebar } from '@/components/layouts/DashboardSidebar'
 import { PortalLogo } from '@/components/layouts/portal/PortalAssets'
 import { AccessPausedBanner } from '@/components/student/AccessPausedBanner'
+import { NoticesBanner } from '@/components/student/NoticesBanner'
 import { useAuthStore } from '@/store/authStore'
+import { useNoticeStore, useNoticeWatcher } from '@/store/noticeStore'
 import { useRestrictionStore, useRestrictionWatcher } from '@/store/restrictionStore'
 
 // Student portal frame from the Figma redesign: a grey sidebar on the left, and a column with
@@ -15,11 +17,15 @@ export const DashboardLayout = () => {
   const openSidebar = useCallback(() => setSidebarOpen(true), [])
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
   const { pathname } = useLocation()
-  const isStudent = useAuthStore((state) => state.user?.role === 'student')
+  const studentId = useAuthStore((state) => (state.user?.role === 'student' ? String(state.user.id) : null))
+  const isStudent = studentId !== null
   const restrictions = useRestrictionStore((state) => state.restrictions)
 
   // Paused courses (#63): checked on load, on focus and every minute, so release shows at once.
   useRestrictionWatcher(isStudent)
+  // Notices on the account (#62), checked the same way.
+  useNoticeWatcher(studentId)
+  const notices = useNoticeStore((state) => state.notices)
 
   // Close the mobile menu whenever the page changes.
   useEffect(() => {
@@ -36,6 +42,7 @@ export const DashboardLayout = () => {
         <DashboardHeader onMenuClick={openSidebar} />
         <main className="flex flex-1 flex-col gap-5 rounded-[28px] bg-slate-100 p-4 sm:p-7">
           {pathname !== '/dashboard/access' ? <AccessPausedBanner restrictions={restrictions} /> : null}
+          {pathname !== '/dashboard/notices' ? <NoticesBanner notices={notices} /> : null}
           <div className="min-w-0">
             <Outlet />
           </div>

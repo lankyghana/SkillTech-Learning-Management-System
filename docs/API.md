@@ -289,6 +289,20 @@ The earlier keys (`metrics`, `trend`, `top_courses`, `recent_enrollments`) are u
 
 The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:courseId`) or `ACCESS_RESTRICTED` (sent to `/dashboard/access`) from course content. Account-wide restriction (`ACCOUNT_RESTRICTED`) is not listed here yet; separating it from course restrictions is #33.
 
+## Student notices (#62)
+
+`GET /api/student/notices` (students only, `portal.student` + `notice.read.self`). The notices an administrator placed on the signed-in account that are visible now, newest first. Readable while a course is paused.
+
+```json
+{ "data": [ { "id": "…", "title": "Bring your ID", "body": "…", "category": "account", "published_at": "…", "expires_at": null } ] }
+```
+
+- Listed: `audience: student` notices for this account in the `live` phase. Draft, scheduled, expired, unpublished and archived notices are not.
+- There is no separate "resolved" state yet (#32): unpublishing or archiving a notice takes it off the list.
+- Course-wide and all-student notices are not returned.
+- `body` is plain text and must be shown as text, never as markup.
+- A deactivated account, or a student with no current enrolment, cannot use the portal, so cannot read notices.
+
 ## Student installment schedule (#43)
 
 `GET /api/student/enrollments/{enrollment}/installments` (students only, `portal.student` + `financial.read.self`). The student's own schedule for one enrolment, with the enrolment's total, paid amount and balance in minor units; `installments` is `[]` when none was issued. Another student's enrolment, an unknown id or a withdrawn enrolment is `404`. Shape, statuses and how schedules are generated: [implementation/PHASE_3_INSTALLMENT_SCHEDULES.md](implementation/PHASE_3_INSTALLMENT_SCHEDULES.md).

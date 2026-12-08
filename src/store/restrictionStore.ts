@@ -1,13 +1,12 @@
 import { create } from 'zustand'
 import { useEffect } from 'react'
+import { useKeptCurrent } from '@/hooks/useKeptCurrent'
 import { apiErrorMessage } from '@/lib/apiError'
 import { getStudentRestrictions, type StudentRestriction } from '@/services/studentRestrictions'
 
 // The student's paused courses (#63), shared by the portal banner, the sidebar and the
 // "Access paused" page. It is checked again whenever the window regains focus and every minute,
 // so a paid balance or a lifted hold disappears without signing out and back in.
-
-export const RESTRICTION_REFRESH_MS = 60_000
 
 type RestrictionState = {
   status: 'idle' | 'loading' | 'ready' | 'error'
@@ -50,24 +49,9 @@ export const useRestrictionWatcher = (enabled: boolean) => {
   const reset = useRestrictionStore((state) => state.reset)
 
   useEffect(() => {
-    if (!enabled) {
-      reset()
-      return
-    }
-    void refresh()
-    const onFocus = () => void refresh()
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void refresh()
-    }
-    window.addEventListener('focus', onFocus)
-    document.addEventListener('visibilitychange', onVisible)
-    const timer = window.setInterval(() => void refresh(), RESTRICTION_REFRESH_MS)
-    return () => {
-      window.removeEventListener('focus', onFocus)
-      document.removeEventListener('visibilitychange', onVisible)
-      window.clearInterval(timer)
-    }
-  }, [enabled, refresh, reset])
+    if (!enabled) reset()
+  }, [enabled, reset])
+  useKeptCurrent(enabled, refresh)
 }
 
 /** The amount and course to pay when paying would release access, otherwise null. */
