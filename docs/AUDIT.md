@@ -66,6 +66,8 @@ Changing the wording of an announcement that was already live records `before.co
 | `course.published`, `course.unpublished` | Publication changes, beside the entry for the change itself. Publishing a course as it is created counts |
 | `course.curriculum_replaced` | |
 | `course.material.added`, `course.material.updated`, `course.material.replaced`, `course.material.removed`, `course.material.reordered` | |
+| `course.module.added`, `course.module.updated`, `course.module.removed`, `course.module.reordered` | Removing archives the module and its lessons; the entry lists the lesson ids |
+| `course.lesson.added`, `course.lesson.updated`, `course.lesson.removed`, `course.lesson.reordered` | Lesson text is not copied; `course.lesson.updated` names the fields that changed |
 | `course_instructor.assigned`, `course_instructor.updated`, `course_instructor.ended` | |
 | `certificate.issued` | The first time only |
 

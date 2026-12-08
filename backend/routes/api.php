@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
 use App\Http\Controllers\Api\InstructorCoursesController;
+use App\Http\Controllers\Api\InstructorCurriculumController;
 use App\Http\Controllers\Api\InstructorDashboardController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -38,8 +39,8 @@ use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAnnouncementsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
 use App\Http\Controllers\Api\StudentCoursesController;
-use App\Http\Controllers\Api\StudentInstallmentController;
 use App\Http\Controllers\Api\StudentDashboardController;
+use App\Http\Controllers\Api\StudentInstallmentController;
 use App\Http\Controllers\Api\StudentNoticesController;
 use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\SubmissionController;
@@ -199,6 +200,17 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/courses/{courseId}/materials/{materialId}', [CourseMaterialsController::class, 'update'])->whereUuid(['courseId', 'materialId']);
         Route::post('/courses/{courseId}/materials/{materialId}/file', [CourseMaterialsController::class, 'replaceFile'])->whereUuid(['courseId', 'materialId']);
         Route::delete('/courses/{courseId}/materials/{materialId}', [CourseMaterialsController::class, 'destroy'])->whereUuid(['courseId', 'materialId']);
+
+        // Modules and lessons (#68): drafts until published; removing archives instead of erasing.
+        Route::get('/courses/{courseId}/modules', [InstructorCurriculumController::class, 'index'])->whereUuid('courseId');
+        Route::post('/courses/{courseId}/modules', [InstructorCurriculumController::class, 'storeModule'])->whereUuid('courseId');
+        Route::put('/courses/{courseId}/modules/order', [InstructorCurriculumController::class, 'reorderModules'])->whereUuid('courseId');
+        Route::put('/courses/{courseId}/modules/{moduleId}', [InstructorCurriculumController::class, 'updateModule'])->whereUuid(['courseId', 'moduleId']);
+        Route::delete('/courses/{courseId}/modules/{moduleId}', [InstructorCurriculumController::class, 'destroyModule'])->whereUuid(['courseId', 'moduleId']);
+        Route::post('/courses/{courseId}/modules/{moduleId}/lessons', [InstructorCurriculumController::class, 'storeLesson'])->whereUuid(['courseId', 'moduleId']);
+        Route::put('/courses/{courseId}/modules/{moduleId}/lessons/order', [InstructorCurriculumController::class, 'reorderLessons'])->whereUuid(['courseId', 'moduleId']);
+        Route::put('/courses/{courseId}/lessons/{lessonId}', [InstructorCurriculumController::class, 'updateLesson'])->whereUuid(['courseId', 'lessonId']);
+        Route::delete('/courses/{courseId}/lessons/{lessonId}', [InstructorCurriculumController::class, 'destroyLesson'])->whereUuid(['courseId', 'lessonId']);
 
         // Assignment routes
         Route::get('/assignments', [AssignmentController::class, 'index']);

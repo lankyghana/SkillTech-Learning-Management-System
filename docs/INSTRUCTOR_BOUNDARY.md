@@ -23,6 +23,15 @@ A request about any other course is refused with 403. The three listings (dashbo
 | `PUT api/courses/{courseId}/materials/{materialId}` | `CoursePolicy::teach`; material must belong to the course |
 | `POST api/courses/{courseId}/materials/{materialId}/file` | `CoursePolicy::teach`; material must belong to the course |
 | `DELETE api/courses/{courseId}/materials/{materialId}` | `CoursePolicy::teach`; material must belong to the course |
+| `GET api/courses/{courseId}/modules` | `CoursePolicy::teach` |
+| `POST api/courses/{courseId}/modules` | `CoursePolicy::teach` |
+| `PUT api/courses/{courseId}/modules/order` | `CoursePolicy::teach`; every module of the course, once |
+| `PUT api/courses/{courseId}/modules/{moduleId}` | `CoursePolicy::teach`; module must belong to the course |
+| `DELETE api/courses/{courseId}/modules/{moduleId}` | `CoursePolicy::teach`; module must belong to the course |
+| `POST api/courses/{courseId}/modules/{moduleId}/lessons` | `CoursePolicy::teach`; module must belong to the course; file links must stay in the course |
+| `PUT api/courses/{courseId}/modules/{moduleId}/lessons/order` | `CoursePolicy::teach`; module must belong to the course |
+| `PUT api/courses/{courseId}/lessons/{lessonId}` | `CoursePolicy::teach`; lesson must belong to the course; file links must stay in the course |
+| `DELETE api/courses/{courseId}/lessons/{lessonId}` | `CoursePolicy::teach`; lesson must belong to the course |
 | `GET api/courses/{courseId}/resources` | `CoursePolicy::teach` |
 | `GET api/assignments` | `InstructorScope::courseIds`, plus own assignments without a course |
 | `POST api/assignments` | `CoursePolicy::teach` on the chosen course |
@@ -76,6 +85,10 @@ All four were reproduced by a failing test before being fixed.
 | An instructor could take an assignment out of its course and keep reading the students' work after their assignment ended. | Instructors cannot remove an assignment's course, or move an assignment that has submissions. |
 | Work on an assignment without a course stayed open to whoever created it. | Student work is read and graded only through a course the instructor is assigned to. |
 | A material "link" pointing at this application's storage was served through the instructor's own course. | Instructors may link only this course's uploads, or older uploads no other course uses. |
+
+## Added with modules and lessons (#68)
+
+The nine curriculum routes were reviewed when they joined the inventory. One gap, reproduced by a failing test and fixed: lesson text could link an older upload of another course, which then downloaded through the instructor's own course (`test_lesson_text_cannot_borrow_a_file_from_another_course`).
 
 ## Not covered
 

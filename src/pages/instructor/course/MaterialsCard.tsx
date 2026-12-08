@@ -13,7 +13,8 @@ import {
   updateMaterial,
   type CourseMaterial,
 } from '@/services/courseMaterials'
-import { card, cardTitle, field, primaryButton, secondaryButton } from '@/pages/instructor/course/styles'
+import { card, cardTitle, field, primaryButton, secondaryButton, smallButton } from '@/pages/instructor/course/styles'
+import { StatusChip } from '@/pages/instructor/course/StatusChip'
 
 // Learning materials (#67), after the attachment list of the Figma "Instructor / Course content
 // editor": one row per material with its type and size, a draft or published chip, and a dashed
@@ -33,15 +34,6 @@ const describe = (material: CourseMaterial) =>
   material.type === 'link'
     ? `Link, ${linkHost(material.url)}`
     : [material.file_name, material.file_extension?.toUpperCase(), fileSize(material.size_bytes)].filter(Boolean).join(', ')
-
-const smallButton =
-  'rounded-full px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50'
-
-const Chip = ({ published }: { published: boolean }) => (
-  <span className={clsx('rounded-md px-2 py-0.5 text-[11px] font-semibold', published ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700')}>
-    {published ? 'Published' : 'Draft'}
-  </span>
-)
 
 type RowProps = {
   material: CourseMaterial
@@ -95,7 +87,7 @@ const MaterialRow = ({ material, first, last, busy, onMove, onTogglePublished, o
           ) : (
             <span className="truncate font-portal-mono text-sm font-medium text-slate-900">{material.title}</span>
           )}
-          <Chip published={material.published} />
+          <StatusChip published={material.published} />
         </div>
         <p className="mt-0.5 truncate text-xs text-slate-500">{describe(material)}</p>
       </div>
