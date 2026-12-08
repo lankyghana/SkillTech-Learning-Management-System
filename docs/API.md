@@ -211,6 +211,17 @@ The administrator enrolment endpoints now return `cohort` (`{ id, code, name, st
 
 `GET /api/admin/audit-logs`, `/{id}` and `/events` (administrators only, read only). The audited actions, the record and the filters are in [AUDIT.md](./AUDIT.md).
 
+## Finding users (#29)
+
+Administrators only (`admin.manage`). Both are read only; accounts are changed through `/api/users`.
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/admin/users` | Newest first. `search` matches part of the name, full name or email; `role` (`student`, `instructor`, `admin`) and `status` (`active`, `pending`, `suspended`) can be combined. Paged with `page`, `per_page` (default 25, at most 100). `counts` holds the number of accounts of each role, ignoring the filters |
+| `GET /api/admin/users/{id}` | The profile with `enrollments` (course, cohort, payment and access state), `notices` (placed on this account and live now) and `restrictions` (records not yet released) |
+
+`GET /api/users` is unchanged and still returns an unpaginated array.
+
 ## Instructor courses (#66)
 
 Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so the list is exactly the courses the instructor holds a current assignment for (drafts included), and it changes as soon as an assignment starts, is re-dated or ends.

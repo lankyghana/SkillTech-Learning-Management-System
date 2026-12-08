@@ -4,6 +4,8 @@
 import apiClient from '@/services/apiClient'
 import type {
   AdminDashboardData,
+  AdminUserDetail,
+  AdminUsersPage,
   AuditEntry,
   Cohort,
   CohortDetail,
@@ -35,6 +37,21 @@ const clean = (params: Query): Record<string, string | number> =>
 /** `today` is the viewer's date: the server works the month and week periods out from it. */
 export const getDashboard = async (today: string, signal?: AbortSignal) =>
   (await apiClient.get<AdminDashboardData>('/api/admin/metrics', { params: { today }, signal })).data
+
+// ---- Users ---------------------------------------------------------------------------------
+
+export const listUsers = async (params: Query, signal?: AbortSignal) => {
+  const { data } = await apiClient.get<AdminUsersPage>('/api/admin/users', { params: clean(params), signal })
+  // A web server's HTML error page arrives as a 200 string; it is not an empty list.
+  if (!Array.isArray(data?.data)) throw new Error('Unexpected response')
+  return data
+}
+
+export const getUser = async (id: string, signal?: AbortSignal) => {
+  const { data } = await apiClient.get<{ data: AdminUserDetail }>(`/api/admin/users/${id}`, { signal })
+  if (typeof data?.data?.id !== 'number') throw new Error('Unexpected response')
+  return data.data
+}
 
 // ---- Enrolments ----------------------------------------------------------------------------
 
