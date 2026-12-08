@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ClipboardCheck, Wallet, type LucideIcon } from 'lucide-react'
-import { useAdminAlerts, type AdminAlert } from '@/hooks/useAdminAlerts'
+import type { AdminAlert, AdminAlertsState } from '@/hooks/useAdminAlerts'
 
 const LOOK: Record<AdminAlert['id'], { icon: LucideIcon; tile: string }> = {
   'overdue-installments': { icon: Wallet, tile: 'bg-amber-50 text-amber-600' },
@@ -8,8 +8,7 @@ const LOOK: Record<AdminAlert['id'], { icon: LucideIcon; tile: string }> = {
 }
 
 /** What needs an administrator now: the same live checks as the bell, each linking to its page. */
-export const NeedsAttentionPanel = () => {
-  const { state, refresh } = useAdminAlerts()
+export const NeedsAttentionPanel = ({ state, onRetry }: { state: AdminAlertsState; onRetry: () => void }) => {
   const alerts = state.status === 'ready' ? state.alerts : []
   const failed = state.status === 'ready' ? state.failed : 0
 
@@ -67,7 +66,7 @@ export const NeedsAttentionPanel = () => {
       {state.status === 'ready' && failed > 0 && (
         <div role="alert" className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
           {failed === 1 ? "One check couldn't be loaded." : "The checks couldn't be loaded."}{' '}
-          <button type="button" onClick={refresh} className="font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <button type="button" onClick={onRetry} className="font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             Try again
           </button>
         </div>

@@ -3,7 +3,7 @@
 // Money is never added across currencies: every list here keeps one entry per currency.
 import type { Figure } from '@/components/admin/StatCard'
 import { formatMinor } from '@/lib/money'
-import type { OutstandingTotals, PaymentTotals } from '@/types/adminApi'
+import type { CollectedTotals, OutstandingTotals } from '@/types/adminApi'
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -68,14 +68,14 @@ const compactNumber = new Intl.NumberFormat('en-GB', { notation: 'compact', maxi
 /** "GHS 186k": short enough for a card. The exact amount is kept for the title and screen readers. */
 export const compactMoney = (minor: number, currency: string) => `${currency} ${compactNumber.format(minor / 100).replace('K', 'k')}`
 
-const successful = (totals: PaymentTotals[]) =>
+const successful = (totals: CollectedTotals[]) =>
   totals.filter((entry) => entry.currency && entry.successful_minor > 0).sort((a, b) => b.successful_minor - a.successful_minor)
 
 /**
  * "Confirmed" for a month: successful payments only, in each currency, with the change on the
  * month before for the biggest currency. Payments are counted by the day they were started.
  */
-export const confirmedFigure = (current: PaymentTotals[], previous: PaymentTotals[], month: string, previousMonth: string): Figure => {
+export const confirmedFigure = (current: CollectedTotals[], previous: CollectedTotals[], month: string, previousMonth: string): Figure => {
   const lines = successful(current)
   if (lines.length === 0) return { status: 'ready', value: 0, hint: `Nothing confirmed in ${month} yet` }
 
@@ -138,7 +138,7 @@ export interface CollectionsSeries {
 }
 
 /** One bar per week, in the currency with the most confirmed money over the whole period. */
-export const collectionsSeries = (weeks: WeekPeriod[], totals: PaymentTotals[][]): CollectionsSeries => {
+export const collectionsSeries = (weeks: WeekPeriod[], totals: CollectedTotals[][]): CollectionsSeries => {
   const sums = new Map<string, number>()
   totals.forEach((week) => week.forEach((entry) => entry.currency && sums.set(entry.currency, (sums.get(entry.currency) ?? 0) + entry.successful_minor)))
 

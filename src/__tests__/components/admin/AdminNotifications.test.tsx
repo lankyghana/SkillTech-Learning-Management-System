@@ -3,7 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AdminNotifications } from '@/components/admin/AdminNotifications'
+import { toAlerts } from '@/hooks/useAdminAlerts'
 import { getReconciliation, listOverdueInstallments } from '@/services/adminApi'
+import { useAdminAlertsStore } from '@/store/adminAlertsStore'
 
 vi.mock('@/services/adminApi', () => ({
   listOverdueInstallments: vi.fn(),
@@ -40,6 +42,20 @@ describe('Admin notifications', () => {
   beforeEach(() => {
     overdue.mockReset()
     reconciliation.mockReset()
+    useAdminAlertsStore.setState({ fromDashboard: null })
+  })
+
+  it('asks for nothing on the dashboard, and shows what the dashboard loaded', async () => {
+    useAdminAlertsStore.setState({ fromDashboard: toAlerts({ total: 3, truncated: false }, { total: 0 }) })
+    render(
+      <MemoryRouter initialEntries={['/admin']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <AdminNotifications />
+      </MemoryRouter>
+    )
+
+    expect(await screen.findByRole('button', { name: 'Notifications, 1 item needs attention' })).toBeInTheDocument()
+    expect(overdue).not.toHaveBeenCalled()
+    expect(reconciliation).not.toHaveBeenCalled()
   })
 
   it('shows a count on the bell and lists each alert with a link', async () => {

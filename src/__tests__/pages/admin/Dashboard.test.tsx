@@ -5,32 +5,25 @@ import { MemoryRouter } from 'react-router-dom'
 import { AdminDashboard } from '@/pages/admin/Dashboard'
 import apiClient from '@/services/apiClient'
 import { useAuthStore } from '@/store/authStore'
-import { page } from '@/__tests__/helpers/adminFixtures'
+import { useAdminAlertsStore } from '@/store/adminAlertsStore'
 
 vi.mock('@/lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
 vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn() } }))
 
 const get = vi.mocked(apiClient.get)
 
-const totals = (currency: string, successful_minor: number) => ({
-  currency,
-  successful_count: successful_minor > 0 ? 1 : 0,
-  successful_minor,
-  pending_count: 0,
-  pending_minor: 0,
-  failed_count: 0,
-  failed_minor: 0,
-})
+const totals = (currency: string, successful_minor: number) => ({ currency, successful_minor })
 
 interface Replies {
-  metrics?: unknown
-  /** Payment totals by the `from` date asked for. */
+  counts?: Record<string, unknown>
+  /** Payment totals by the first day of the period. */
   paymentsByFrom?: Record<string, ReturnType<typeof totals>[]>
-  outstanding?: unknown[]
-  overdueTotal?: number
-  reconciliationTotal?: number
-  audit?: unknown[]
-  fail?: string[]
+  collections?: null
+  outstanding?: unknown[] | null
+  overdueTotal?: number | null
+  reconciliationTotal?: number | null
+  audit?: unknown[] | null
+  fail?: boolean
 }
 
 const entry = (overrides: Record<string, unknown> = {}) => ({
@@ -46,37 +39,42 @@ const entry = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-/** Answers each admin endpoint by its path, so the order the dashboard asks in does not matter. */
-const serve = (replies: Replies = {}) => {
-  get.mockImplementation((async (url: string, config?: { params?: Record<string, string> }) => {
-    if (replies.fail?.includes(url)) throw new Error('offline')
+const WEEKS = ['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07']
 
-    switch (url) {
-      case '/api/admin/metrics':
-        return { data: { metrics: replies.metrics ?? { total_students: 412, total_enrollments: 1036, total_revenue: 98765 } } }
-      case '/api/admin/payments':
-        return { data: { ...page([]), totals: replies.paymentsByFrom?.[config?.params?.from ?? ''] ?? [] } }
-      case '/api/admin/payments/outstanding':
-        return { data: { data: replies.outstanding ?? [] } }
-      case '/api/admin/payments/overdue-installments':
-        return { data: { ...page([]), total: replies.overdueTotal ?? 0, totals: [], truncated: false } }
-      case '/api/admin/payments/reconciliation':
-        return {
-          data: {
-            data: {
-              stale_hours: 24,
-              verified_at_available: true,
-              enrolment_amount_mismatches: { total: replies.reconciliationTotal ?? 0, items: [] },
-              successful_without_enrolment: { total: 0, payments: [] },
-              stale_pending: { total: 0, payments: [] },
-            },
-          },
-        }
-      case '/api/admin/audit-logs':
-        return { data: page(replies.audit ?? []) }
-      default:
-        throw new Error(`unexpected request: ${url}`)
-    }
+const dashboard = (replies: Replies = {}) => {
+  const period = (from: string) => ({ from, to: from, totals: replies.paymentsByFrom?.[from] ?? [] })
+  const given = <T,>(value: T | undefined, fallback: T) => (value === undefined ? fallback : value)
+  const overdue = given(replies.overdueTotal, 0)
+  const reconciliation = given(replies.reconciliationTotal, 0)
+
+  return {
+    metrics: { total_revenue: 98765 },
+    counts: replies.counts ?? {
+      users: { total: 421, student: 412, instructor: 8, admin: 1 },
+      courses: { total: 14, published: 9, draft: 4, archived: 1 },
+      cohorts: { total: 3, draft: 1, active: 2, archived: 0 },
+      enrollments: 1036,
+    },
+    collections:
+      replies.collections === null
+        ? null
+        : { this_month: period('2026-12-01'), last_month: period('2026-11-01'), weeks: WEEKS.map(period) },
+    outstanding: given(replies.outstanding, []),
+    attention: {
+      overdue_installments: overdue === null ? null : { total: overdue, truncated: false },
+      reconciliation: reconciliation === null ? null : { total: reconciliation },
+    },
+    recent_activity: given(replies.audit, []),
+  }
+}
+
+/** The dashboard makes one request; anything else is a mistake. */
+const serve = (replies: Replies = {}) => {
+  get.mockImplementation((async (url: string) => {
+    if (url !== '/api/admin/metrics') throw new Error(`unexpected request: ${url}`)
+    if (replies.fail) throw new Error('offline')
+
+    return { data: dashboard(replies) }
   }) as never)
 }
 
@@ -93,6 +91,7 @@ const panel = (name: string) => screen.getByRole('region', { name })
 describe('AdminDashboard', () => {
   beforeEach(() => {
     get.mockReset()
+    useAdminAlertsStore.setState({ fromDashboard: null })
     // Monday 7 December 2026: this month is December, last month November, this week is W50.
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 7, 9, 0, 0) })
     const admin = { id: 1, role: 'admin', name: 'Efua', full_name: 'Efua Test Admin', email: 'efua@example.com' }
@@ -107,11 +106,55 @@ describe('AdminDashboard', () => {
     get.mockReturnValue(new Promise(() => {}) as never)
     renderDashboard()
 
-    for (const name of ['Confirmed', 'Students', 'Enrolments', 'Overdue']) {
+    for (const name of ['Confirmed', 'Students', 'Enrolments', 'Overdue', 'Users', 'Courses', 'Cohorts']) {
       expect(card(name)).toHaveAttribute('aria-busy', 'true')
       expect(within(card(name)).getByText('Loading')).toBeInTheDocument()
       expect(card(name)).not.toHaveTextContent('0')
     }
+  })
+
+  it('loads the whole page from one request, for the viewer\u2019s own date', async () => {
+    serve()
+    renderDashboard()
+    await within(card('Students')).findByText('412')
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith('/api/admin/metrics', expect.objectContaining({ params: { today: '2026-12-07' } }))
+  })
+
+  it('counts users, courses and cohorts, each with its breakdown', async () => {
+    serve()
+    renderDashboard()
+
+    expect(await within(card('Users')).findByText('421')).toBeInTheDocument()
+    expect(card('Users')).toHaveTextContent('412 students · 8 instructors · 1 administrator')
+    expect(within(card('Courses')).getByText('14')).toBeInTheDocument()
+    expect(card('Courses')).toHaveTextContent('9 published · 4 draft · 1 archived')
+    expect(within(card('Cohorts')).getByText('3')).toBeInTheDocument()
+    expect(card('Cohorts')).toHaveTextContent('2 active · 1 draft · 0 archived')
+  })
+
+  it('shows a part the server could not read as an error, never as zero', async () => {
+    serve({
+      counts: {
+        users: { total: 1, student: 0, instructor: 0, admin: 1 },
+        courses: { total: 0, published: 0, draft: 0, archived: 0 },
+        cohorts: null,
+        enrollments: 0,
+      },
+      collections: null,
+      outstanding: null,
+      audit: null,
+    })
+    renderDashboard()
+
+    expect(await within(card('Cohorts')).findByText(/Couldn.t load this figure/)).toBeInTheDocument()
+    expect(card('Cohorts')).not.toHaveTextContent('0')
+    expect(card('Confirmed')).toHaveTextContent('Couldn')
+    expect(card('Overdue')).toHaveTextContent('Couldn')
+    expect(within(panel('Collections by week')).getByRole('alert')).toHaveTextContent("couldn't load the weekly figures")
+    expect(within(panel('Recent activity')).getByRole('alert')).toHaveTextContent("couldn't load recent activity")
+    expect(within(card('Courses')).getByText('No courses yet')).toBeInTheDocument()
   })
 
   it('shows the totals from the metrics endpoint', async () => {
@@ -123,7 +166,6 @@ describe('AdminDashboard', () => {
     expect(card('Enrolments')).toHaveTextContent('All except failed, including part-paid')
     expect(card('Enrolments')).not.toHaveTextContent(/active/i)
     expect(screen.getByText(/December figures for money, confirmed records only/)).toBeInTheDocument()
-    expect(get).toHaveBeenCalledWith('/api/admin/metrics')
   })
 
   it('greets the signed-in administrator by their own name', () => {
@@ -200,12 +242,12 @@ describe('AdminDashboard', () => {
   })
 
   it('shows a failed money figure as a dash, not zero, while the other cards still load', async () => {
-    serve({ fail: ['/api/admin/payments/outstanding'] })
+    serve({ outstanding: null })
     renderDashboard()
 
     expect(await within(card('Overdue')).findByText(/Couldn.t load this figure/)).toBeInTheDocument()
     expect(card('Overdue')).not.toHaveTextContent('0')
-    expect(await within(card('Students')).findByText('412')).toBeInTheDocument()
+    expect(within(card('Students')).getByText('412')).toBeInTheDocument()
   })
 
   it('draws a bar for each of the last seven weeks, in the currency with the most money', async () => {
@@ -256,12 +298,20 @@ describe('AdminDashboard', () => {
   })
 
   it('does not say nothing needs attention when the checks failed', async () => {
-    serve({ fail: ['/api/admin/payments/overdue-installments', '/api/admin/payments/reconciliation'] })
+    serve({ overdueTotal: null, reconciliationTotal: null })
     renderDashboard()
 
     const attention = panel('Needs attention')
     expect(await within(attention).findByRole('alert')).toHaveTextContent("The checks couldn't be loaded.")
     expect(attention).not.toHaveTextContent('Nothing needs attention')
+  })
+
+  it('hands the same checks to the header bell', async () => {
+    serve({ overdueTotal: 3 })
+    renderDashboard()
+    await within(panel('Needs attention')).findByRole('link', { name: /3 overdue installments/ })
+
+    expect(useAdminAlertsStore.getState().fromDashboard?.alerts.map((alert) => alert.title)).toEqual(['3 overdue installments'])
   })
 
   it('shows the newest audit entries with who did what', async () => {
@@ -278,7 +328,6 @@ describe('AdminDashboard', () => {
     expect(within(activity).getByText('Payment reviewed')).toBeInTheDocument()
     expect(within(activity).getByText('System')).toBeInTheDocument()
     expect(within(activity).getByText('Notice published: Term start')).toBeInTheDocument()
-    expect(get).toHaveBeenCalledWith('/api/admin/audit-logs', expect.objectContaining({ params: { per_page: 4 } }))
   })
 
   it('says when there is no activity, and reports a failure with a way to try again', async () => {
@@ -287,7 +336,7 @@ describe('AdminDashboard', () => {
     expect(await within(panel('Recent activity')).findByText('No activity has been recorded yet.')).toBeInTheDocument()
     unmount()
 
-    serve({ fail: ['/api/admin/audit-logs'] })
+    serve({ audit: null })
     renderDashboard()
     const activity = panel('Recent activity')
     expect(await within(activity).findByRole('alert')).toHaveTextContent("couldn't load recent activity")
@@ -298,33 +347,30 @@ describe('AdminDashboard', () => {
   })
 
   it('marks a missing figure unavailable instead of showing zero', async () => {
-    serve({ metrics: { total_enrollments: 3 } })
+    serve({ counts: { users: {}, courses: {}, cohorts: null, enrollments: 3 } })
     renderDashboard()
 
     expect(await within(card('Enrolments')).findByText('3')).toBeInTheDocument()
     expect(card('Students')).toHaveTextContent('Not available yet')
   })
 
-  it('reports a failed metrics request without zeros, and can try again', async () => {
-    serve({ fail: ['/api/admin/metrics'] })
+  it('reports a failed request without zeros, and can try again', async () => {
+    serve({ fail: true })
     renderDashboard()
 
     expect(await screen.findByText(/couldn't load the dashboard figures/)).toBeInTheDocument()
     expect(card('Students')).toHaveTextContent('Couldn')
     expect(card('Students')).not.toHaveTextContent('0')
+    expect(panel('Needs attention')).not.toHaveTextContent('Nothing needs attention')
 
-    serve({ metrics: { total_students: 7, total_enrollments: 3 } })
+    serve()
     await userEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0])
 
-    expect(await within(card('Students')).findByText('7')).toBeInTheDocument()
+    expect(await within(card('Students')).findByText('412')).toBeInTheDocument()
   })
 
   it('treats an unexpected metrics response as an error', async () => {
-    serve()
-    get.mockImplementation(async (url: string) => {
-      if (url === '/api/admin/metrics') return { data: '<!doctype html>' } as never
-      throw new Error('offline')
-    })
+    get.mockResolvedValue({ data: '<!doctype html>' } as never)
     renderDashboard()
 
     expect(await screen.findByText('The server sent an unexpected response.')).toBeInTheDocument()
@@ -337,7 +383,10 @@ describe('AdminDashboard', () => {
     expect(screen.getByRole('link', { name: 'Add user' })).toHaveAttribute('href', '/admin/users?add=user')
     expect(screen.getByRole('link', { name: 'View payments' })).toHaveAttribute('href', '/admin/payments')
     expect(screen.getByRole('link', { name: 'View students' })).toHaveAttribute('href', '/admin/students')
+    expect(screen.getByRole('link', { name: 'View users' })).toHaveAttribute('href', '/admin/users')
+    expect(screen.getByRole('link', { name: 'View courses' })).toHaveAttribute('href', '/admin/courses')
     expect(within(card('Enrolments')).queryByRole('link')).not.toBeInTheDocument()
+    expect(within(card('Cohorts')).queryByRole('link')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /export/i })).not.toBeInTheDocument()
   })
 
@@ -352,7 +401,7 @@ describe('AdminDashboard', () => {
       expect(unavailable).not.toHaveTextContent(/\d/)
     }
     expect(panel('Waiting for you')).toHaveTextContent('no approval step yet')
-    expect(panel('Cohort payments')).toHaveTextContent('Cohorts are not set up')
+    expect(panel('Cohort payments')).toHaveTextContent('Payments are not yet reported by cohort')
     expect(panel('Next reminder run')).toHaveTextContent('not set up yet')
   })
 })

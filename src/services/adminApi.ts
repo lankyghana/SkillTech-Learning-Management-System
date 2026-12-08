@@ -3,6 +3,7 @@
 // never sent: the server works them out (contracts section 0).
 import apiClient from '@/services/apiClient'
 import type {
+  AdminDashboardData,
   AuditEntry,
   Enrollment,
   EnrollmentDetail,
@@ -14,7 +15,6 @@ import type {
   Paginated,
   PaymentDetail,
   PaymentsPage,
-  PaymentTotals,
   PaymentReview,
   PlanItem,
   PlanStatus,
@@ -27,6 +27,12 @@ export type Query = Record<string, string | number | undefined | null>
 
 const clean = (params: Query): Record<string, string | number> =>
   Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '')) as Record<string, string | number>
+
+// ---- Dashboard -----------------------------------------------------------------------------
+
+/** `today` is the viewer's date: the server works the month and week periods out from it. */
+export const getDashboard = async (today: string, signal?: AbortSignal) =>
+  (await apiClient.get<AdminDashboardData>('/api/admin/metrics', { params: { today }, signal })).data
 
 // ---- Enrolments ----------------------------------------------------------------------------
 
@@ -49,10 +55,6 @@ export const issueInstallments = async (enrollmentId: string, planId: string, re
 
 export const listPayments = async (params: Query, signal?: AbortSignal) =>
   (await apiClient.get<PaymentsPage>('/api/admin/payments', { params: clean(params), signal })).data
-
-/** Confirmed, pending and failed totals for payments started in a period, one entry per currency. */
-export const getPaymentTotals = async (range: { from: string; to: string }, signal?: AbortSignal): Promise<PaymentTotals[]> =>
-  (await listPayments({ from: range.from, to: range.to, per_page: 1 }, signal)).totals
 
 export const getPayment = async (id: string, signal?: AbortSignal) =>
   (await apiClient.get<{ data: PaymentDetail }>(`/api/admin/payments/${id}`, { signal })).data.data

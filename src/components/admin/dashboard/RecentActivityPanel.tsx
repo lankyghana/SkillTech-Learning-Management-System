@@ -1,7 +1,6 @@
 import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
 import { StatusChip, type ChipTone } from '@/components/admin/StatusChip'
-import { useAdminQuery } from '@/hooks/useAdminQuery'
-import { listAuditLogs } from '@/services/adminApi'
+import type { PanelState } from '@/components/admin/dashboard/panelState'
 import type { AuditEntry } from '@/types/adminApi'
 
 const TONES: Record<string, ChipTone> = {
@@ -53,13 +52,7 @@ const Row = ({ entry }: { entry: AuditEntry }) => (
 )
 
 /** The four newest entries of the audit trail. */
-export const RecentActivityPanel = () => {
-  const { state, retry } = useAdminQuery(
-    (signal) => listAuditLogs({ per_page: 4 }, signal),
-    'recent',
-    "We couldn't load recent activity. Check your connection and try again."
-  )
-
+export const RecentActivityPanel = ({ state, onRetry }: { state: PanelState<AuditEntry[]>; onRetry: () => void }) => {
   return (
     <section aria-label="Recent activity" aria-busy={state.status === 'loading'} className="h-full rounded-[24px] bg-white p-5 sm:p-[22px]">
       <h2 className="text-lg font-semibold text-text">Recent activity</h2>
@@ -75,16 +68,16 @@ export const RecentActivityPanel = () => {
 
       {state.status === 'error' && (
         <div className="mt-4">
-          <AdminErrorNotice message={state.message} onRetry={retry} />
+          <AdminErrorNotice message={state.message} onRetry={onRetry} />
         </div>
       )}
 
       {state.status === 'ready' &&
-        (state.data.data.length === 0 ? (
+        (state.data.length === 0 ? (
           <p className="mt-4 rounded-2xl bg-admin-panel px-4 py-4 text-sm text-text-soft">No activity has been recorded yet.</p>
         ) : (
           <ul className="mt-2">
-            {state.data.data.map((entry) => (
+            {state.data.map((entry) => (
               <Row key={entry.id} entry={entry} />
             ))}
           </ul>
