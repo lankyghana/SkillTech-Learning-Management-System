@@ -32,12 +32,19 @@ class CurriculumController extends Controller
         // The outline is public; lesson content is paid material.
         $contentAccess = CourseAccess::contentAccess($user, $course);
 
+        // Drafts (#68) are shown only to the people who teach the course. Everyone else sees a
+        // lesson only when both it and its module are published. Archived items never appear.
+        $teaches = $user !== null && $user->can('teach', $course);
+        $modules = $course->modules
+            ->filter(fn (CourseModule $m) => $teaches || $m->published)
+            ->each(fn (CourseModule $m) => $m->setRelation('lessons', $m->lessons->filter(fn (CourseLesson $l) => $teaches || $l->published)));
+
         return response()->json([
             'course_id' => (string) $course->id,
             'duration_value' => $course->duration_value,
             'duration_unit' => $course->duration_unit,
             'content_access' => $contentAccess,
-            'modules' => $course->modules->map(function (CourseModule $m) use ($contentAccess, $course, $user) {
+            'modules' => $modules->map(function (CourseModule $m) use ($contentAccess, $course, $user, $teaches) {
                 // Descriptions are public. A private course upload linked in one still needs a
                 // signed link, which only entitled users are given.
                 $describe = fn (?string $text) => $contentAccess['allowed'] && $text !== null
@@ -49,7 +56,9 @@ class CurriculumController extends Controller
                     'title' => $m->title,
                     'description' => $describe($m->description),
                     'order_index' => $m->order_index,
-                    'lessons' => $m->lessons->map(function (CourseLesson $l) use ($contentAccess, $course, $user, $describe) {
+                    // Publication state is only told to the people who can see drafts.
+                    ...($teaches ? ['published' => (bool) $m->published] : []),
+                    'lessons' => $m->lessons->map(function (CourseLesson $l) use ($contentAccess, $course, $user, $describe, $teaches) {
                         // Files in the text are served through links signed for this user.
                         $content = $contentAccess['allowed'] && $l->content !== null
                             ? LessonFiles::link($l->content, $course, $user)
@@ -63,6 +72,7 @@ class CurriculumController extends Controller
                             'order_index' => $l->order_index,
                             'topics' => $l->topics ?? [],
                             'learning_outcomes' => $l->learning_outcomes ?? [],
+                            ...($teaches ? ['published' => (bool) $l->published] : []),
                         ];
                     })->values()->all(),
                 ];
@@ -85,11 +95,13 @@ class CurriculumController extends Controller
             'modules.*.title' => 'required|string|max:255',
             'modules.*.description' => 'nullable|string',
             'modules.*.order_index' => 'nullable|integer|min:0',
+            'modules.*.published' => 'nullable|boolean',
             'modules.*.lessons' => 'nullable|array',
             'modules.*.lessons.*.title' => 'required|string|max:255',
             'modules.*.lessons.*.description' => 'nullable|string',
             'modules.*.lessons.*.content' => 'nullable|string',
             'modules.*.lessons.*.order_index' => 'nullable|integer|min:0',
+            'modules.*.lessons.*.published' => 'nullable|boolean',
             'modules.*.lessons.*.topics' => 'nullable|array',
             'modules.*.lessons.*.topics.*' => 'string',
             'modules.*.lessons.*.learning_outcomes' => 'nullable|array',
@@ -109,7 +121,9 @@ class CurriculumController extends Controller
             }
             $course->save();
 
-            // Replace curriculum in a single transaction.
+            // Replace curriculum in a single transaction. The old modules and lessons are
+            // archived rather than erased (#68), so progress recorded against them is kept.
+            CourseLesson::query()->whereIn('module_id', $course->modules()->select('id'))->delete();
             $course->modules()->delete();
 
             $modules = $validated['modules'] ?? [];
@@ -120,6 +134,8 @@ class CurriculumController extends Controller
                 $module->title = $m['title'];
                 $module->description = isset($m['description']) ? LessonFiles::canonicalize($m['description']) : null;
                 $module->order_index = array_key_exists('order_index', $m) ? (int) $m['order_index'] : $moduleIndex;
+                // Left out, a module is published, as it always was for administrators.
+                $module->published = (bool) ($m['published'] ?? true);
                 $module->save();
 
                 $lessons = $m['lessons'] ?? [];
@@ -131,6 +147,7 @@ class CurriculumController extends Controller
                     $lesson->description = isset($l['description']) ? LessonFiles::canonicalize($l['description']) : null;
                     $lesson->content = isset($l['content']) ? LessonFiles::canonicalize($l['content']) : null;
                     $lesson->order_index = array_key_exists('order_index', $l) ? (int) $l['order_index'] : $lessonIndex;
+                    $lesson->published = (bool) ($l['published'] ?? true);
                     $lesson->topics = $l['topics'] ?? [];
                     $lesson->learning_outcomes = $l['learning_outcomes'] ?? [];
                     $lesson->save();

@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { lazy, Suspense } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import { PublicLayout } from '@/components/layouts/PublicLayout'
@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 const CoursesList = lazy(() => import('@/pages/instructor/CoursesList'))
 const CourseCreate = lazy(() => import('@/pages/instructor/CourseCreate'))
 const CourseEdit = lazy(() => import('@/pages/instructor/CourseEdit'))
-const CurriculumEditor = lazy(() => import('@/components/instructor/CurriculumEditor'))
+const CourseContent = lazy(() => import('@/pages/instructor/CourseContent'))
 
 // Public Pages
 const LandingPage = lazy(() => import('@/pages/public/LandingPage').then((m) => ({ default: m.LandingPage })))
@@ -185,7 +185,7 @@ function App() {
               <Route path="/instructor/courses" element={<CoursesList />} />
               <Route path="/instructor/courses/create" element={<CourseCreate />} />
               <Route path="/instructor/courses/:id/edit" element={<CourseEdit />} />
-              <Route path="/instructor/courses/:id/curriculum" element={<CurriculumEditorWrapper />} />
+              <Route path="/instructor/courses/:id/curriculum" element={<CourseContent />} />
               <Route path="/instructor/assignments" element={<InstructorAssignments />} />
               <Route path="/instructor/assignments/new" element={<NewAssignment />} />
               <Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} />
@@ -202,10 +202,3 @@ function App() {
 }
 
 export default App
-
-function CurriculumEditorWrapper() {
-  // read course id from url param and render the editor
-  const { id } = useParams()
-  if (!id) return <div>Course not found</div>
-  return <CurriculumEditor courseId={id} />
-}

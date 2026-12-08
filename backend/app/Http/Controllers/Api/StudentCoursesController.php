@@ -72,8 +72,11 @@ class StudentCoursesController extends Controller
         $material = Course::query()->find($courseId);
         $entitled = CourseAccess::contentAccess($user, $material)['allowed'];
 
+        // Students see published modules only; archived ones are gone for them (#68).
         $modules = DB::table('course_modules')
             ->where('course_id', $courseId)
+            ->where('published', true)
+            ->whereNull('deleted_at')
             ->orderBy('order_index')
             ->get(['id', 'title', 'description', 'order_index'])
             ->map(function ($row) use ($material, $user, $entitled) {

@@ -317,3 +317,29 @@ Files use the shared course-material rules (`UploadRules::COURSE_MATERIAL`: pdf,
 ## Notifications (#7)
 
 `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all` and `DELETE /api/notifications/{id}` act on the signed-in account's own notifications in any role; `POST /api/admin/notifications` lets an administrator write to one account. Parameters, responses and the list of notification-raising events are in [NOTIFICATIONS.md](./NOTIFICATIONS.md).
+
+## Modules and lessons (#68)
+
+All of these need `teaching.manage` and are limited to administrators and the instructors currently assigned to the course (`CoursePolicy::teach`); any other course returns `403`. A module or lesson id from another course returns `404`. Every change returns the whole outline as `{ data: { course_id, modules } }`.
+
+`course_modules` and `course_lessons` now have `published` and `deleted_at`. Existing rows were left published; modules and lessons created here start as drafts.
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/courses/{courseId}/modules` | The outline, drafts included, in order. |
+| `POST /api/courses/{courseId}/modules` | `title`, optional `description`. Added at the end as a draft. `201`. |
+| `PUT /api/courses/{courseId}/modules/{id}` | `title`, `description`, `published`. |
+| `DELETE /api/courses/{courseId}/modules/{id}` | Archive the module and its lessons (see below). |
+| `PUT /api/courses/{courseId}/modules/order` | `ids`: every module of the course exactly once, in the new order. |
+| `POST /api/courses/{courseId}/modules/{id}/lessons` | `title`, optional `description`, `content` and `published` (default false). Added at the end. `201`. |
+| `PUT /api/courses/{courseId}/modules/{id}/lessons/order` | `ids`: every lesson of the module exactly once, in the new order. |
+| `PUT /api/courses/{courseId}/lessons/{id}` | `title`, `description`, `content`, `published`. |
+| `DELETE /api/courses/{courseId}/lessons/{id}` | Archive the lesson. |
+
+Each module is returned as `id`, `title`, `description`, `published`, `position` and `lessons`; each lesson as `id`, `module_id`, `title`, `description`, `content`, `published`, `visible_to_students`, `position` and `updated_at`.
+
+**What students see.** A lesson reaches students only when both it and its module are published. `GET /api/courses/{id}/curriculum` leaves out draft modules and draft lessons for everyone except the people who teach the course, who also get a `published` field on each; `GET /api/student/courses/{id}/dashboard` lists published modules only. Both follow the instructor's order.
+
+**Removal rule.** Removing a module or lesson never erases it. It is archived (soft deleted): it disappears for students and from the editor, but the row and its id stay, so progress recorded against it (#55) is kept. Removing a module archives its lessons too. The administrator's whole-curriculum save (`POST /api/admin/courses/{id}/curriculum`) follows the same rule for the rows it replaces, and keeps each module's and lesson's `published` value when it is sent (left out, it is published, as before).
+
+Every change is recorded in the audit log (`course.module.added`, `.updated`, `.removed`, `.reordered`; `course.lesson.added`, `.updated`, `.removed`, `.reordered`). Lesson text is not copied into the log; `course.lesson.updated` names the fields that changed.

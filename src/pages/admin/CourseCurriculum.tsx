@@ -12,6 +12,8 @@ type CurriculumLesson = {
   description?: string | null
   content?: string | null
   order_index?: number
+  /** Kept as loaded so saving the whole outline never publishes an instructor's draft (#68). */
+  published?: boolean
   topics: string[]
   learning_outcomes: string[]
 }
@@ -21,6 +23,7 @@ type CurriculumModule = {
   title: string
   description?: string | null
   order_index?: number
+  published?: boolean
   lessons: CurriculumLesson[]
 }
 
@@ -33,12 +36,14 @@ type CurriculumResponse = {
     title: string
     description: string | null
     order_index: number
+    published?: boolean
     lessons: Array<{
       id: string
       title: string
       description: string | null
       content: string | null
       order_index: number
+      published?: boolean
       topics: string[]
       learning_outcomes: string[]
     }>
@@ -121,12 +126,14 @@ export function CourseCurriculum() {
             title: m.title,
             description: m.description,
             order_index: m.order_index,
+            published: m.published,
             lessons: (m.lessons || []).map((l) => ({
               id: l.id,
               title: l.title,
               description: l.description,
               content: l.content,
               order_index: l.order_index,
+              published: l.published,
               topics: l.topics || [],
               learning_outcomes: l.learning_outcomes || [],
             })),
@@ -223,11 +230,13 @@ export function CourseCurriculum() {
         title: m.title,
         description: m.description ?? null,
         order_index: mi,
+        published: m.published,
         lessons: m.lessons.map((l, li) => ({
           title: l.title,
           description: l.description ?? null,
           content: l.content ?? null,
           order_index: li,
+          published: l.published,
           topics: l.topics ?? [],
           learning_outcomes: l.learning_outcomes ?? [],
         })),
@@ -244,12 +253,14 @@ export function CourseCurriculum() {
           title: m.title,
           description: m.description,
           order_index: m.order_index,
+          published: m.published,
           lessons: (m.lessons || []).map((l) => ({
             id: l.id,
             title: l.title,
             description: l.description,
             content: l.content,
             order_index: l.order_index,
+            published: l.published,
             topics: l.topics || [],
             learning_outcomes: l.learning_outcomes || [],
           })),
