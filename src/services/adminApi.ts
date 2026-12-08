@@ -4,6 +4,8 @@
 import apiClient from '@/services/apiClient'
 import type {
   AuditEntry,
+  Cohort,
+  CohortDetail,
   Enrollment,
   EnrollmentDetail,
   EnrollmentStatus,
@@ -44,6 +46,47 @@ export const changeEnrollmentStatus = async (id: string, status: Exclude<Enrollm
 
 export const issueInstallments = async (enrollmentId: string, planId: string, reason: string) =>
   (await apiClient.post<{ data: Installment[] }>(`/api/enrollments/${enrollmentId}/installments`, { plan_id: planId, reason })).data.data
+
+// ---- Cohorts -------------------------------------------------------------------------------
+
+export const listCohorts = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<Cohort>>('/api/admin/cohorts', { params: clean(params), signal })).data
+
+export const getCohort = async (id: string, signal?: AbortSignal) =>
+  (await apiClient.get<{ data: CohortDetail }>(`/api/admin/cohorts/${id}`, { signal })).data.data
+
+export interface CohortInput {
+  code: string
+  name: string
+  description: string | null
+  starts_on: string
+  ends_on: string | null
+}
+
+export const createCohort = async (body: CohortInput) =>
+  (await apiClient.post<{ data: CohortDetail }>('/api/admin/cohorts', body)).data.data
+
+export const updateCohort = async (id: string, body: CohortInput) =>
+  (await apiClient.put<{ data: CohortDetail }>(`/api/admin/cohorts/${id}`, body)).data.data
+
+export const activateCohort = async (id: string) =>
+  (await apiClient.post<{ data: CohortDetail }>(`/api/admin/cohorts/${id}/activate`)).data.data
+
+export const archiveCohort = async (id: string, reason: string) =>
+  (await apiClient.post<{ data: CohortDetail }>(`/api/admin/cohorts/${id}/archive`, { reason })).data.data
+
+export const addCohortCourse = async (id: string, courseId: string) =>
+  (await apiClient.post<{ data: CohortDetail }>(`/api/admin/cohorts/${id}/courses`, { course_id: courseId })).data.data
+
+export const removeCohortCourse = async (id: string, courseId: string) =>
+  (await apiClient.delete<{ data: CohortDetail }>(`/api/admin/cohorts/${id}/courses/${courseId}`)).data.data
+
+export const addCohortEnrollments = async (id: string, enrollmentIds: string[], reason: string) =>
+  (await apiClient.post<{ added: number }>(`/api/admin/cohorts/${id}/enrollments`, { enrollment_ids: enrollmentIds, reason })).data
+
+export const removeCohortEnrollment = async (id: string, enrollmentId: string, reason: string) => {
+  await apiClient.post(`/api/admin/cohorts/${id}/enrollments/${enrollmentId}/remove`, { reason })
+}
 
 // ---- Payments ------------------------------------------------------------------------------
 

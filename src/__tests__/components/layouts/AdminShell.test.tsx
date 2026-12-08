@@ -32,6 +32,8 @@ const renderAt = (path: string) =>
           <Route path="/admin" element={<p>dashboard page</p>} />
           <Route path="/admin/students" element={<p>students page</p>} />
           <Route path="/admin/courses/new" element={<p>new course page</p>} />
+          <Route path="/admin/cohorts" element={<p>cohorts page</p>} />
+          <Route path="/admin/cohorts/:id" element={<p>cohort page</p>} />
           <Route path="/admin/enrollments/:id" element={<p>enrolment page</p>} />
           <Route path="/admin/installment-plans/:id" element={<p>plan page</p>} />
           <Route path="/admin/payment-gateway" element={<p>gateway page</p>} />
@@ -97,6 +99,8 @@ describe('Admin shell', () => {
     ['/admin/enrollments/abc', 'Enrolments'],
     ['/admin/installment-plans/new', 'Installment plans'],
     ['/admin/courses/new', 'Cohorts & courses'],
+    ['/admin/cohorts', 'Cohorts & courses'],
+    ['/admin/cohorts/abc', 'Cohorts & courses'],
     ['/admin/payment-gateway', 'Payment gateway'],
   ])('marks only the matching item active on %s', (path, label) => {
     renderAt(path)

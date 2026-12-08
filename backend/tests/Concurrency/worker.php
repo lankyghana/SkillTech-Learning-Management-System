@@ -137,7 +137,7 @@ $actions = [
         DB::statement('SET FOREIGN_KEY_CHECKS = 0');
         foreach (['restrictions', 'email_verification_tokens', 'payment_allocations', 'payment_reviews', 'student_installments', 'installment_plan_items', 'installment_plans',
             'payments', 'enrollments', 'enrollment_intents', 'personal_access_tokens', 'security_audit_logs',
-            'admin_invitations', 'password_reset_tokens', 'courses', 'users', 'settings', 'cache', 'cache_locks'] as $table) {
+            'admin_invitations', 'password_reset_tokens', 'cohort_course', 'cohorts', 'courses', 'users', 'settings', 'cache', 'cache_locks'] as $table) {
             DB::table($table)->delete();
         }
         DB::statement('SET FOREIGN_KEY_CHECKS = 1');
@@ -222,6 +222,17 @@ $actions = [
     ],
 
     'active_admins' => fn () => ['count' => DB::table('users')->where('role', 'admin')->where('status', 'active')->count()],
+
+    // Cohorts: any administrator request about them, and what a cohort holds afterwards.
+    'cohort' => fn (array $args) => $send($args['method'], $args['path'], $args['body'], ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
+
+    'inspect_cohort' => fn (array $args) => isset($args['code'])
+        ? ['cohorts' => DB::table('cohorts')->where('code', $args['code'])->count()]
+        : [
+            'status' => DB::table('cohorts')->where('id', $args['id'])->value('status'),
+            'courses' => DB::table('cohort_course')->where('cohort_id', $args['id'])->count(),
+            'members' => DB::table('enrollments')->where('cohort_id', $args['id'])->count(),
+        ],
 
     'expire_cache' => fn () => ['rows' => DB::table('cache')->update(['expiration' => time() - 5])],
 

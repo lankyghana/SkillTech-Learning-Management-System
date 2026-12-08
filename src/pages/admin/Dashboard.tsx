@@ -121,7 +121,7 @@ export const AdminDashboard = () => {
         <UnavailablePanel
           title="Cohort payments"
           heading="Not available yet"
-          reason="Cohorts are not set up, so payments cannot be shown by cohort."
+          reason="Payments are not yet reported by cohort."
         />
         <UnavailablePanel navy title="Next reminder run" heading="Nothing scheduled" reason="Payment reminders are not set up yet." />
       </div>

@@ -230,6 +230,15 @@ const Detail = ({ id }: { id: string }) => {
           <Fact label="Activated">{shortDate(enrollment.activated_at)}</Fact>
           <Fact label="Withdrawn">{shortDate(enrollment.withdrawn_at)}</Fact>
           <Fact label="Completed">{shortDate(enrollment.completed_at)}</Fact>
+          <Fact label="Cohort">
+            {enrollment.cohort ? (
+              <Link to={`/admin/cohorts/${enrollment.cohort.id}`} className="rounded text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                {enrollment.cohort.name}
+              </Link>
+            ) : (
+              'None'
+            )}
+          </Fact>
         </dl>
         <p className="mt-4 text-xs text-text-soft">
           Amounts are in {enrollment.currency}, the course’s currency. Only confirmed payments in that currency count towards the balance.

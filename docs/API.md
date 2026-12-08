@@ -166,6 +166,46 @@ Refusals use `{ "message", "code" }`:
 
 `GET /api/admin/courses` also returns each course's `current_instructors` (`id`, `name`, `full_name`, `email`, `avatar_url`, and `pivot` with `role`, `starts_on`, `ends_on`).
 
+### Cohort management (#34)
+
+All endpoints require `admin.manage`; anyone else receives `403`. A cohort is `draft` (as created), `active` or `archived`. Draft can be activated; draft and active can be archived. There is no delete and no way back from `archived`, and an archived cohort cannot be changed. Every change is written to the audit log.
+
+A cohort is returned as `id`, `code`, `name`, `description`, `starts_on`, `ends_on` (`null` = open-ended), `status`, `archived_at`, `courses_count`, `enrollments_count`. A single cohort also carries `courses`: `[{ id, title, status, enrollments_count }]`, where the count is this cohort's enrolments for that course.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/admin/cohorts` | Paged list, newest start first. Query: `status` (`draft`, `active`, `archived` or `all`; **without it, draft and active only**), `search` (code or name), `page`, `per_page` (at most 100). |
+| `POST /api/admin/cohorts` | Create a draft. Body: `code`, `name`, `starts_on` (`YYYY-MM-DD`); optional `ends_on`, `description`. `201 { "data": cohort }`. |
+| `GET /api/admin/cohorts/{id}` | `{ "data": cohort }`. Archived cohorts are returned too. |
+| `PUT /api/admin/cohorts/{id}` | Change any of `code`, `name`, `description`, `starts_on`, `ends_on`; send only what changes. `status` and `archived_at` are refused with `422`. |
+| `POST /api/admin/cohorts/{id}/activate` | Draft to active. |
+| `POST /api/admin/cohorts/{id}/archive` | Body: `reason` (3 to 500 characters). |
+| `POST /api/admin/cohorts/{id}/courses` | Body: `course_id`. Adds a course. `201`. |
+| `DELETE /api/admin/cohorts/{id}/courses/{courseId}` | Removes a course that none of the cohort's enrolments is for. |
+| `POST /api/admin/cohorts/{id}/enrollments` | Body: `enrollment_ids` (1 to 100), `reason`. All are added or none. `201 { "added": n }`. |
+| `POST /api/admin/cohorts/{id}/enrollments/{enrollmentId}/remove` | Body: `reason`. Takes the enrolment out of the cohort; the enrolment itself stays. |
+
+`code` is stored in upper case, is unique, has at most 32 characters, and is letters and numbers separated by single hyphens or underscores. An enrolment joins only a cohort that offers its course and belongs to one cohort at a time. Adding or removing it changes `cohort_id` only: status, price, balance, payments and installments are not touched.
+
+Refusals use `{ "message", "code" }`:
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 422 | `INVALID_COHORT_PERIOD` | The end date would be before the start date. |
+| 409 | `DUPLICATE_COHORT_CODE` | Two requests took the same code at once (a code already in use is normally a `422` validation error). |
+| 409 | `INVALID_STATE` | Activating a cohort that is not a draft, or archiving an archived one. |
+| 409 | `COHORT_ARCHIVED` | Changing an archived cohort. |
+| 409 | `ALREADY_IN_COHORT` | The course or enrolment is already in this cohort. |
+| 409 | `ENROLLMENT_IN_ANOTHER_COHORT` | The enrolment belongs to a different cohort (`enrollment_id`). |
+| 422 | `COURSE_NOT_IN_COHORT` | The enrolment is for a course the cohort does not offer (`enrollment_id`). |
+| 422 | `ENROLLMENT_NOT_FOUND` | One of the enrolment ids does not exist. |
+| 409 | `COHORT_COURSE_HAS_ENROLLMENTS` | Removing a course that enrolments in the cohort are for, whatever their status (`enrollments_count`). |
+| 404 | `NOT_IN_COHORT` | Removing a course or enrolment that is not in the cohort. |
+
+Audit events: `cohort.created`, `cohort.updated`, `cohort.activated`, `cohort.archived`, `cohort.course_added`, `cohort.course_removed`, and one `enrollment.cohort_changed` per enrolment, with the student as its subject.
+
+The administrator enrolment endpoints now return `cohort` (`{ id, code, name, status }` or `null`), and `GET /api/enrollments` accepts `cohort_id` (a cohort id, or `none` for enrolments without a cohort).
+
 
 ## Instructor courses (#66)
 

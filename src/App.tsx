@@ -66,6 +66,8 @@ const UserDetail = lazy(() => import('@/pages/admin/UserDetail'))
 const EnrollmentManagement = lazy(() => import('@/pages/admin/EnrollmentManagement').then((m) => ({ default: m.EnrollmentManagement })))
 const EnrollmentDetail = lazy(() => import('@/pages/admin/EnrollmentDetail').then((m) => ({ default: m.EnrollmentDetail })))
 const PaymentDetail = lazy(() => import('@/pages/admin/PaymentDetail').then((m) => ({ default: m.PaymentDetail })))
+const Cohorts = lazy(() => import('@/pages/admin/Cohorts').then((m) => ({ default: m.Cohorts })))
+const CohortDetail = lazy(() => import('@/pages/admin/CohortDetail').then((m) => ({ default: m.CohortDetail })))
 const InstallmentPlans = lazy(() => import('@/pages/admin/InstallmentPlans').then((m) => ({ default: m.InstallmentPlans })))
 const InstallmentPlanEditor = lazy(() => import('@/pages/admin/InstallmentPlanEditor').then((m) => ({ default: m.InstallmentPlanEditor })))
 const InstructorAssignments = lazy(() => import('@/pages/instructor/Assignments'))
@@ -153,6 +155,8 @@ function App() {
               <Route path="/admin/courses/new" element={<CreateEditCourse />} />
               <Route path="/admin/courses/:id/edit" element={<CreateEditCourse />} />
               <Route path="/admin/courses/:id/curriculum" element={<CourseCurriculum />} />
+              <Route path="/admin/cohorts" element={<Cohorts />} />
+              <Route path="/admin/cohorts/:id" element={<CohortDetail />} />
               <Route path="/admin/students" element={<StudentManagement />} />
               <Route path="/admin/users" element={<UserManagement />} />
               <Route path="/admin/users/:id" element={<UserDetail />} />

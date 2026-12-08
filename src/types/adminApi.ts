@@ -21,10 +21,31 @@ export interface PersonRef {
   status?: string
 }
 
+export type CohortStatus = 'draft' | 'active' | 'archived'
+
+export interface Cohort {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  starts_on: string
+  ends_on: string | null
+  status: CohortStatus
+  archived_at: string | null
+  courses_count: number
+  enrollments_count: number
+}
+
+export interface CohortDetail extends Cohort {
+  /** `enrollments_count` here is how many of the cohort's enrolments are for that course. */
+  courses: { id: string; title: string; status: string; enrollments_count: number }[]
+}
+
 export interface Enrollment {
   id: string
   student: PersonRef | null
   course: { id: string; title: string; status?: string } | null
+  cohort?: Pick<Cohort, 'id' | 'code' | 'name' | 'status'> | null
   status: EnrollmentStatus
   payment_status: EnrollmentPaymentStatus
   enrolled_at: string | null

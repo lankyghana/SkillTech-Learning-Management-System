@@ -1,4 +1,4 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import clsx from 'clsx'
 import { LogOut } from 'lucide-react'
 import logo from '@/assets/skilltech-cohort-logo.png'
@@ -17,6 +17,8 @@ const interactiveStyles =
 
 const SidebarItem = ({ item, onNavigate }: { item: AdminNavItem; onNavigate?: () => void }) => {
   const Icon = item.icon
+  const { pathname } = useLocation()
+  const inOtherSection = item.also?.some((path) => pathname === path || pathname.startsWith(`${path}/`)) ?? false
 
   if (!item.path) {
     return (
@@ -31,22 +33,27 @@ const SidebarItem = ({ item, onNavigate }: { item: AdminNavItem; onNavigate?: ()
     )
   }
 
+  const styles = (isActive: boolean) => clsx(itemStyles, interactiveStyles, isActive ? 'font-bold text-text' : 'text-text-soft')
+  const content = (isActive: boolean) => (
+    <>
+      {isActive && <span className="absolute left-0 top-1.5 h-8 w-1 rounded-r-full bg-primary" aria-hidden="true" />}
+      <Icon className={clsx('h-[18px] w-[18px] shrink-0', isActive && 'text-primary')} aria-hidden="true" />
+      <span className="truncate">{item.label}</span>
+    </>
+  )
+
+  // NavLink only knows its own path, so another section of the same item is marked by hand.
+  if (inOtherSection) {
+    return (
+      <Link to={item.path} aria-current="page" onClick={onNavigate} className={styles(true)}>
+        {content(true)}
+      </Link>
+    )
+  }
+
   return (
-    <NavLink
-      to={item.path}
-      end={item.end}
-      onClick={onNavigate}
-      className={({ isActive }) =>
-        clsx(itemStyles, interactiveStyles, isActive ? 'font-bold text-text' : 'text-text-soft')
-      }
-    >
-      {({ isActive }) => (
-        <>
-          {isActive && <span className="absolute left-0 top-1.5 h-8 w-1 rounded-r-full bg-primary" aria-hidden="true" />}
-          <Icon className={clsx('h-[18px] w-[18px] shrink-0', isActive && 'text-primary')} aria-hidden="true" />
-          <span className="truncate">{item.label}</span>
-        </>
-      )}
+    <NavLink to={item.path} end={item.end} onClick={onNavigate} className={({ isActive }) => styles(isActive)}>
+      {({ isActive }) => content(isActive)}
     </NavLink>
   )
 }

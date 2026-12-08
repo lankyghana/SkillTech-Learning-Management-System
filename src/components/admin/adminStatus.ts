@@ -1,5 +1,5 @@
 import type { ChipTone } from '@/components/admin/StatusChip'
-import type { EnrollmentPaymentStatus, EnrollmentStatus, InstallmentStatus, PaymentStatus, PlanStatus } from '@/types/adminApi'
+import type { CohortStatus, EnrollmentPaymentStatus, EnrollmentStatus, InstallmentStatus, PaymentStatus, PlanStatus } from '@/types/adminApi'
 
 type Label = { label: string; tone: ChipTone }
 
@@ -39,6 +39,13 @@ export const installmentStatus = (value: InstallmentStatus) =>
     },
     value
   )
+
+export const cohortStatus = (value: CohortStatus) =>
+  pick<CohortStatus>({ draft: { label: 'Draft', tone: 'amber' }, active: { label: 'Active', tone: 'green' }, archived: { label: 'Archived', tone: 'grey' } }, value)
+
+/** "11 Jan 2027 – 30 Apr 2027", or "from 11 Jan 2027" while no end date is set. */
+export const cohortPeriod = (cohort: { starts_on: string; ends_on: string | null }) =>
+  cohort.ends_on ? `${shortDate(cohort.starts_on)} – ${shortDate(cohort.ends_on)}` : `from ${shortDate(cohort.starts_on)}`
 
 export const planStatus = (value: PlanStatus) =>
   pick<PlanStatus>({ draft: { label: 'Draft', tone: 'amber' }, active: { label: 'Active', tone: 'green' }, retired: { label: 'Retired', tone: 'grey' } }, value)

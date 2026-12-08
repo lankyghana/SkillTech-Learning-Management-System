@@ -102,9 +102,14 @@ export const CourseManagement = () => {
             : 'Launch courses, set pricing and keep the catalogue tidy.'
         }
         actions={
-          <Link to="/admin/courses/new" className={adminButton('primary')}>
-            New course
-          </Link>
+          <>
+            <Link to="/admin/cohorts" className={adminButton('outline')}>
+              Cohorts
+            </Link>
+            <Link to="/admin/courses/new" className={adminButton('primary')}>
+              New course
+            </Link>
+          </>
         }
       />
 

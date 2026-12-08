@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\AuditLogController;
+use App\Http\Controllers\Api\Admin\CohortController;
 use App\Http\Controllers\Api\Admin\CourseInstructorController;
 use App\Http\Controllers\Api\Admin\EnrollmentInstallmentController;
 use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
@@ -224,6 +225,18 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/admin/courses/{courseId}/instructors', [CourseInstructorController::class, 'store'])->whereUuid('courseId');
         Route::put('/admin/course-instructors/{id}', [CourseInstructorController::class, 'update'])->whereUuid('id');
         Route::post('/admin/course-instructors/{id}/end', [CourseInstructorController::class, 'end'])->whereUuid('id');
+
+        // Cohorts (#34): archived, never deleted. The DELETE removes a course link, not a record.
+        Route::get('/admin/cohorts', [CohortController::class, 'index']);
+        Route::post('/admin/cohorts', [CohortController::class, 'store']);
+        Route::get('/admin/cohorts/{id}', [CohortController::class, 'show'])->whereUuid('id');
+        Route::put('/admin/cohorts/{id}', [CohortController::class, 'update'])->whereUuid('id');
+        Route::post('/admin/cohorts/{id}/activate', [CohortController::class, 'activate'])->whereUuid('id');
+        Route::post('/admin/cohorts/{id}/archive', [CohortController::class, 'archive'])->whereUuid('id');
+        Route::post('/admin/cohorts/{id}/courses', [CohortController::class, 'addCourse'])->whereUuid('id');
+        Route::delete('/admin/cohorts/{id}/courses/{courseId}', [CohortController::class, 'removeCourse'])->whereUuid(['id', 'courseId']);
+        Route::post('/admin/cohorts/{id}/enrollments', [CohortController::class, 'addEnrollments'])->whereUuid('id');
+        Route::post('/admin/cohorts/{id}/enrollments/{enrollmentId}/remove', [CohortController::class, 'removeEnrollment'])->whereUuid(['id', 'enrollmentId']);
 
         // Enrollment management (admin oversight): list, detail, enrol, status change, guarded delete.
         Route::apiResource('enrollments', EnrollmentManagementController::class);

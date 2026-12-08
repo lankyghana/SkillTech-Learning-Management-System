@@ -352,7 +352,7 @@ describe('AdminDashboard', () => {
       expect(unavailable).not.toHaveTextContent(/\d/)
     }
     expect(panel('Waiting for you')).toHaveTextContent('no approval step yet')
-    expect(panel('Cohort payments')).toHaveTextContent('Cohorts are not set up')
+    expect(panel('Cohort payments')).toHaveTextContent('Payments are not yet reported by cohort')
     expect(panel('Next reminder run')).toHaveTextContent('not set up yet')
   })
 })
