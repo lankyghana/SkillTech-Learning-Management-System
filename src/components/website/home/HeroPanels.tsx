@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { ArrowIcon } from '../PillButton'
 import { AvatarStack } from './Avatar'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Hero accordion" (Figma 156:141): three photo panels side by side. The open one fills
 // the row and shows its story and a floating widget; the others shrink to 128px with a vertical
@@ -37,7 +38,7 @@ const PANELS: Panel[] = [
   {
     key: 'learners',
     label: 'Learners',
-    image: '/website/panel-learners.jpg',
+    image: publicAssetUrl('/website/panel-learners.jpg'),
     tint: 0.42,
     text: 'Sixteen weeks of live classes, projects you can show, and a mentor who checks in every Friday.',
     to: '/courses',
@@ -56,7 +57,7 @@ const PANELS: Panel[] = [
   {
     key: 'instructors',
     label: 'Instructors',
-    image: '/website/panel-instructors.jpg',
+    image: publicAssetUrl('/website/panel-instructors.jpg'),
     tint: 0.14,
     text: 'Teach a class that shows up. Lessons, grading and your roster in one calm place.',
     to: '/instructor-login',
@@ -81,14 +82,14 @@ const PANELS: Panel[] = [
   {
     key: 'graduates',
     label: 'Graduates',
-    image: '/website/panel-graduates.jpg',
+    image: publicAssetUrl('/website/panel-graduates.jpg'),
     tint: 0,
     text: 'Leave with a certificate, a portfolio and an alumni group that shares real jobs.',
     to: '/register',
     widget: (
       <Widget className="w-[260px]">
         <span className="flex size-9 items-center justify-center rounded-full bg-blue-100">
-          <img src="/website/icon-certificate.svg" alt="" width={20} height={20} />
+          <img src={publicAssetUrl('/website/icon-certificate.svg')} alt="" width={20} height={20} />
         </span>
         <p className="mt-3 font-portal text-[12px] font-semibold uppercase tracking-[0.1em] text-slate-600">Certificate of completion</p>
         <p className="mt-1 font-portal text-[18px] font-semibold text-slate-900">Akosua Mensah</p>

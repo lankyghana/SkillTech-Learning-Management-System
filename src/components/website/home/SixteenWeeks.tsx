@@ -2,6 +2,7 @@ import { useState } from 'react'
 import clsx from 'clsx'
 import { Reveal } from '../Reveal'
 import { Accent, SectionTitle } from '../SectionTitle'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "How it runs" (Figma 156:281): four module cards over sixteen weeks. The active card wears the
 // blue photo with white type; hover, focus or tap another to move it there. The four little bars
@@ -45,7 +46,7 @@ export const SixteenWeeks = () => {
                   )}
                 >
                   <img
-                    src="/website/panel-graduates.jpg"
+                    src={publicAssetUrl('/website/panel-graduates.jpg')}
                     alt=""
                     className={clsx('absolute inset-0 size-full object-cover transition-opacity duration-500 motion-reduce:transition-none', on ? 'opacity-100' : 'opacity-0')}
                   />

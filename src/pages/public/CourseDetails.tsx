@@ -18,6 +18,7 @@ import {
   resolvePrice,
   type ProgramCourse,
 } from '@/components/website/programs/programData'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Course detail" (Figma 159:382): hero with the enrol card, a preview panel, the
 // curriculum as an accordion and the four-part payment plan.
@@ -42,7 +43,7 @@ const perks = ['Live classes with your cohort', 'Recordings within 24 hours', 'W
 const Fact = ({ icon, label, value }: { icon: string; label: string; value: string }) => (
   <div className="flex items-center gap-2.5">
     <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-50">
-      <img src={`/website/programs/${icon}.svg`} alt="" width={20} height={20} />
+      <img src={publicAssetUrl(`/website/programs/${icon}.svg`)} alt="" width={20} height={20} />
     </span>
     <span className="flex flex-col gap-px">
       <span className="font-portal text-[12px] text-slate-600">{label}</span>
@@ -255,7 +256,7 @@ export const CourseDetails = () => {
             <p className="text-[48px] font-light leading-none tracking-[-0.03em] text-slate-900 sm:text-[56px]">{priceLabel}</p>
             {partLabel && (
               <div className="flex items-center gap-2.5 rounded-2xl bg-blue-50 px-3.5 py-3">
-                <img src="/website/programs/icon-wallet.svg" alt="" width={20} height={20} />
+                <img src={publicAssetUrl('/website/programs/icon-wallet.svg')} alt="" width={20} height={20} />
                 <span className="text-[15px] font-semibold text-blue-600">Or 4 payments of {partLabel}</span>
               </div>
             )}
@@ -275,7 +276,7 @@ export const CourseDetails = () => {
               {perks.map((perk) => (
                 <li key={perk} className="flex items-center gap-2.5 text-[15px] text-slate-900">
                   <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-green-50">
-                    <img src="/website/programs/icon-check-green.svg" alt="" width={13} height={13} />
+                    <img src={publicAssetUrl('/website/programs/icon-check-green.svg')} alt="" width={13} height={13} />
                   </span>
                   {perk}
                 </li>
@@ -291,7 +292,7 @@ export const CourseDetails = () => {
           <img src={preview} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105" />
           <span className="absolute inset-0 bg-[#172554] opacity-35" aria-hidden="true" />
           <span className="absolute left-1/2 top-1/2 flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.6)] transition-transform duration-300 group-hover:scale-110 sm:size-[84px]" aria-hidden="true">
-            <img src="/website/programs/icon-play.svg" alt="" width={32} height={32} />
+            <img src={publicAssetUrl('/website/programs/icon-play.svg')} alt="" width={32} height={32} />
           </span>
           {thisWeek.length > 0 && (
             <Widget className="bottom-6 left-6 hidden w-[280px] md:block lg:bottom-auto lg:left-10 lg:top-[200px]">
@@ -301,7 +302,7 @@ export const CourseDetails = () => {
                   <li key={lesson.id} className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
                     {i === 0 ? (
                       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-600">
-                        <img src="/website/programs/icon-check-white.svg" alt="" width={12} height={12} />
+                        <img src={publicAssetUrl('/website/programs/icon-check-white.svg')} alt="" width={12} height={12} />
                       </span>
                     ) : (
                       <span className="size-5 shrink-0 rounded-full bg-slate-50" />
@@ -360,7 +361,7 @@ export const CourseDetails = () => {
       {instalments.length > 0 && (
         <section className={clsx(shell, 'py-24')}>
           <Reveal className="relative flex flex-col gap-8 overflow-hidden rounded-[36px] px-6 py-10 sm:px-10 lg:flex-row lg:items-center lg:gap-10 lg:px-14 lg:py-12">
-            <img src="/website/programs/advisor-bg.jpg" alt="" loading="lazy" className="pointer-events-none absolute inset-0 size-full object-cover" />
+            <img src={publicAssetUrl('/website/programs/advisor-bg.jpg')} alt="" loading="lazy" className="pointer-events-none absolute inset-0 size-full object-cover" />
             <div className="relative flex flex-col gap-2.5 lg:w-[420px] lg:shrink-0">
               <h2 className="text-[36px] font-light tracking-[-0.02em] text-white sm:text-[44px]">Pay in four parts</h2>
               <p className="max-w-[400px] text-[16px] leading-[1.55] text-white/80">

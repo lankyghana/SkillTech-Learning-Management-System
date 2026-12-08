@@ -2,6 +2,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { portalHomeFor } from '@/lib/portalRouting'
 import { PillButton } from '../PillButton'
 import { Reveal } from '../Reveal'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Home hero (Figma 156:115): a quiet "Cohort 07 / Enrolling now" label, a 66px light headline whose third word
 // cycles through skills / careers / confidence, the hand-drawn swoosh under "a cohort", and the
@@ -40,7 +41,7 @@ export const Hero = () => {
               with{' '}
               <span className="relative inline-block">
                 a cohort
-                <img src="/website/swoosh.svg" alt="" aria-hidden="true" className="site-swoosh pointer-events-none absolute -bottom-[0.12em] left-[2%] h-auto w-[96%]" />
+                <img src={publicAssetUrl('/website/swoosh.svg')} alt="" aria-hidden="true" className="site-swoosh pointer-events-none absolute -bottom-[0.12em] left-[2%] h-auto w-[96%]" />
               </span>{' '}
               behind you
             </span>

@@ -5,6 +5,7 @@ import { Accent } from '@/components/website/SectionTitle'
 import { AccordionItem } from '@/components/website/info/Accordion'
 import { Container, PillAnchor, PillSubmit } from '@/components/website/info/InfoShared'
 import { HELP_TOPICS, QUICK_SEARCHES, SUPPORT_EMAIL, TOP_QUESTIONS, matchesQuery } from '@/components/website/info/helpData'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Help center" (Figma 159:731): search hero, four topic cards, top questions, contact.
 
@@ -33,11 +34,11 @@ export const HelpCenter = () => {
       <Container className="pb-12 pt-4 lg:pb-16">
         <Reveal>
           <div className="relative flex flex-col items-center gap-[22px] overflow-hidden rounded-[28px] px-5 py-12 text-center sm:rounded-[36px] sm:p-16">
-            <img src="/website/info/panel-cohorts.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+            <img src={publicAssetUrl('/website/info/panel-cohorts.jpg')} alt="" className="absolute inset-0 size-full object-cover" />
             <p className="relative font-portal-mono text-[12px] font-medium uppercase tracking-[0.14em] text-white">Help center</p>
             <h1 className="font-portal relative text-[44px] font-light leading-[1.1] tracking-[-0.03em] text-white sm:text-[60px] lg:text-[72px]">How can we help?</h1>
             <form role="search" onSubmit={onSubmit} className="relative flex w-full max-w-[760px] items-center gap-3.5 rounded-full bg-white py-2 pl-5 pr-2 shadow-[0_24px_50px_-30px_rgba(23,37,84,0.7)] sm:pl-6">
-              <img src="/website/info/icon-search.svg" alt="" width={22} height={22} className="shrink-0" />
+              <img src={publicAssetUrl('/website/info/icon-search.svg')} alt="" width={22} height={22} className="shrink-0" />
               <label htmlFor="help-search" className="sr-only">
                 Search help articles
               </label>
@@ -100,7 +101,7 @@ export const HelpCenter = () => {
                 <div className="flex h-full flex-col gap-3.5 rounded-[30px] bg-slate-50 px-5 py-6 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-30px_rgba(15,23,42,0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:px-[30px] sm:py-7">
                   <div className="flex items-center gap-3.5">
                     <span className={clsx('flex size-[52px] shrink-0 items-center justify-center rounded-2xl', topic.tint)}>
-                      <img src={`/website/info/${topic.icon}`} alt="" width={26} height={26} />
+                      <img src={publicAssetUrl(`/website/info/${topic.icon}`)} alt="" width={26} height={26} />
                     </span>
                     <h2 className="font-portal text-[22px] font-semibold tracking-[-0.01em] text-slate-900 sm:text-[24px]">{topic.title}</h2>
                   </div>
@@ -146,11 +147,11 @@ export const HelpCenter = () => {
       <Container className="py-16 lg:py-20">
         <Reveal>
           <div className="relative flex flex-col items-start gap-8 overflow-hidden rounded-[28px] px-7 py-10 sm:rounded-[36px] sm:px-14 sm:py-12 lg:flex-row lg:items-center lg:gap-10">
-            <img src="/website/info/panel-progress.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+            <img src={publicAssetUrl('/website/info/panel-progress.jpg')} alt="" className="absolute inset-0 size-full object-cover" />
             <div className="relative flex flex-1 flex-col gap-3">
               <h2 className="font-portal text-[34px] font-light leading-[1.15] tracking-[-0.02em] text-white sm:text-[44px]">Still need a person?</h2>
               <a href={`mailto:${SUPPORT_EMAIL}`} className="flex items-center gap-2.5 font-portal-mono text-[15px] font-medium text-white hover:underline sm:text-[16px]">
-                <img src="/website/info/icon-mail.svg" alt="" width={20} height={20} />
+                <img src={publicAssetUrl('/website/info/icon-mail.svg')} alt="" width={20} height={20} />
                 <span className="break-all">{SUPPORT_EMAIL}</span>
               </a>
               <p className="text-[15px] text-white/75">We reply within one working day.</p>
