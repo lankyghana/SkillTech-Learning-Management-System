@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
+import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { PortalAvatar, PortalIcon, PortalLogo } from '@/components/layouts/portal/PortalAssets'
 
 // Instructor portal top bar, from the Figma "Instructor / Dashboard" screen. It follows the student
@@ -19,15 +20,13 @@ const popover = 'absolute right-0 top-full z-50 mt-2 rounded-2xl border border-s
 export const InstructorHeader = ({ onMenuClick }: Props) => {
   const navigate = useNavigate()
   const { user, appUser, signOut } = useAuthStore()
-  const [open, setOpen] = useState<'notifications' | 'account' | null>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
 
   const name = appUser?.full_name || appUser?.name || 'Instructor'
   const email = appUser?.email || user?.email || ''
 
-  const toggle = (menu: 'notifications' | 'account') => setOpen((current) => (current === menu ? null : menu))
-
   const handleSignOut = async () => {
-    setOpen(null)
+    setAccountOpen(false)
     await signOut()
     navigate('/login')
   }
@@ -65,35 +64,21 @@ export const InstructorHeader = ({ onMenuClick }: Props) => {
         <PortalIcon name="mail" />
       </button>
 
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => toggle('notifications')}
-          className={`${roundButton} hover:bg-slate-50`}
-          aria-label="Notifications"
-          aria-expanded={open === 'notifications'}
-          aria-controls="instructor-notifications-menu"
-        >
-          <PortalIcon name="bell" />
-        </button>
-        {open === 'notifications' ? (
-          <div id="instructor-notifications-menu" role="dialog" aria-label="Notifications" className={`${popover} w-72`}>
-            <p className="px-1 text-[11px] font-medium uppercase tracking-[0.08em] text-slate-600">Notifications</p>
-            <div className="mt-2 rounded-xl bg-slate-50 px-3 py-3">
-              <p className="font-semibold text-slate-900">No notifications yet</p>
-              <p className="mt-1 text-xs text-slate-600">New submissions and course activity will appear here.</p>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      <NotificationBell
+        id="instructor-notifications-menu"
+        buttonClassName={`${roundButton} hover:bg-slate-50`}
+        icon={<PortalIcon name="bell" />}
+        emptyHint="New submissions and course activity will appear here."
+        onOpen={() => setAccountOpen(false)}
+      />
 
       <div className="relative">
         <button
           type="button"
-          onClick={() => toggle('account')}
+          onClick={() => setAccountOpen((current) => !current)}
           className="flex items-center gap-3 rounded-full py-1 pl-1 pr-2 text-left transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:pl-2"
           aria-label="Account menu"
-          aria-expanded={open === 'account'}
+          aria-expanded={accountOpen}
           aria-haspopup="menu"
         >
           <PortalAvatar name={name} src={appUser?.avatar_url} />
@@ -102,9 +87,9 @@ export const InstructorHeader = ({ onMenuClick }: Props) => {
             <span className="max-w-[180px] truncate text-xs text-slate-600">{email}</span>
           </span>
         </button>
-        {open === 'account' ? (
+        {accountOpen ? (
           <div role="menu" aria-label="Account" className={`${popover} w-56`}>
-            <Link role="menuitem" to="/instructor/courses" onClick={() => setOpen(null)} className="block rounded-xl px-3 py-2 text-slate-900 hover:bg-slate-50">
+            <Link role="menuitem" to="/instructor/courses" onClick={() => setAccountOpen(false)} className="block rounded-xl px-3 py-2 text-slate-900 hover:bg-slate-50">
               My courses
             </Link>
             <button role="menuitem" type="button" onClick={handleSignOut} className="mt-1 block w-full rounded-xl px-3 py-2 text-left text-red-600 hover:bg-red-50">

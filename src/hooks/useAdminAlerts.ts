@@ -1,5 +1,5 @@
 // Things that need an administrator's attention, worked out from reads the admin API already has.
-// There is no notification service: nothing is stored, sent or marked as read. Each alert is a live
+// These are not notifications (#7): nothing is stored, sent or marked as read. Each alert is a live
 // count that goes away when the underlying records are put right.
 //
 // Used by src/components/admin/AdminNotifications.tsx. On the dashboard the answers arrive with the

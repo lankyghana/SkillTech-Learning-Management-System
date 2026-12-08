@@ -17,6 +17,7 @@ A user may access only the portal matching their `users.role`. Public registrati
 | Operation / resource family | Permission | Student | Instructor | Admin |
 | --- | --- | --- | --- | --- |
 | Account and profile | `account.self` | Self | Self | Self |
+| Own notifications (list, read, dismiss) | `notification.self` | Self | Self | Self |
 | Student portal | `portal.student` | Yes | No | No |
 | Instructor portal | `portal.instructor` | No | Yes | No |
 | Admin portal | `portal.admin` | No | No | Yes |

@@ -12,6 +12,12 @@ vi.mock('@/services/adminApi', () => ({
   getReconciliation: vi.fn(),
 }))
 
+// The stored notifications under the alerts have their own tests (NotificationBell.test.tsx).
+vi.mock('@/services/notifications', () => ({
+  getUnreadCount: vi.fn().mockResolvedValue(0),
+  listNotifications: vi.fn().mockResolvedValue({ items: [], nextCursor: null }),
+}))
+
 const overdue = vi.mocked(listOverdueInstallments)
 const reconciliation = vi.mocked(getReconciliation)
 

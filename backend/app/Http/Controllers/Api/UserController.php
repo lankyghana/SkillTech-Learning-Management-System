@@ -295,6 +295,8 @@ class UserController extends Controller
             $locked->tokens()->delete();
             Password::broker()->deleteToken($locked);
             EmailVerification::forget($locked);
+            // No foreign key reaches a polymorphic owner, so these are removed with the account.
+            $locked->notifications()->delete();
             $locked->delete();
 
             return response()->json(['message' => 'User deleted successfully']);
