@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
 
 class EnrollmentManagementController extends Controller
 {
+    private const WITH = ['student:id,name,full_name,email,status', 'course:id,title,status,currency,price', 'cohort:id,code,name,status'];
+
     private const SORT_COLUMNS = [
         'enrolled_at' => 'enrollments.enrolled_at',
         'student' => 'users.name',
@@ -37,7 +39,7 @@ class EnrollmentManagementController extends Controller
             ->join('users', 'users.id', '=', 'enrollments.student_id')
             ->join('courses', 'courses.id', '=', 'enrollments.course_id')
             ->select('enrollments.*')
-            ->with(['student:id,name,full_name,email,status', 'course:id,title,status,currency,price']);
+            ->with(self::WITH);
 
         if ($request->filled('search')) {
             Listing::likeAny($query, ['users.name', 'users.full_name', 'users.email', 'courses.title'], (string) $request->query('search'));
@@ -47,6 +49,11 @@ class EnrollmentManagementController extends Controller
         }
         if ($request->filled('student_id')) {
             $query->where('enrollments.student_id', (int) $request->query('student_id'));
+        }
+        if ($request->query('cohort_id') === 'none') {
+            $query->whereNull('enrollments.cohort_id');
+        } elseif ($request->filled('cohort_id')) {
+            $query->where('enrollments.cohort_id', $request->query('cohort_id'));
         }
         if ($request->filled('status')) {
             $query->where('enrollments.status', $request->query('status'));
@@ -82,7 +89,7 @@ class EnrollmentManagementController extends Controller
 
     public function show(Request $request, string $enrollment): JsonResponse
     {
-        $row = Enrollment::query()->with(['student:id,name,full_name,email,status', 'course:id,title,status,currency,price'])->findOrFail($enrollment);
+        $row = Enrollment::query()->with(self::WITH)->findOrFail($enrollment);
 
         $payments = Payment::query()
             ->where('student_id', $row->student_id)
@@ -108,7 +115,7 @@ class EnrollmentManagementController extends Controller
             (string) $request->validated('reason'),
         );
 
-        return (new EnrollmentResource($enrollment->load(['student:id,name,full_name,email,status', 'course:id,title,status,currency,price'])))
+        return (new EnrollmentResource($enrollment->load(self::WITH)))
             ->response()->setStatusCode(201);
     }
 
@@ -121,7 +128,7 @@ class EnrollmentManagementController extends Controller
             (string) $request->validated('reason'),
         );
 
-        return (new EnrollmentResource($row->load(['student:id,name,full_name,email,status', 'course:id,title,status,currency,price'])))->response();
+        return (new EnrollmentResource($row->load(self::WITH)))->response();
     }
 
     public function destroy(Request $request, string $enrollment): JsonResponse

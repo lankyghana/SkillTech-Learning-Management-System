@@ -69,6 +69,8 @@ Allowed values follow the team's convention of string constants on the model: `C
 4. **Cohorts are archived, not deleted,** once anything points at them (tested: deleting a cohort with an enrolment is refused by the database).
 5. **Not in #17** (`DB_DESIGN.md` §4): lesson progress and content publication (#55, #68), enrolment money in minor units (#18).
 
+**Since #34 (cohort management):** the application now writes these tables, with no schema change. `cohorts` and `cohort_course` are managed through `/api/admin/cohorts`, which also sets and clears `enrollments.cohort_id` (this replaces "through #36" in decision 1 for existing enrolments). The rules the database does not enforce are enforced there, with the cohort row locked: an enrolment joins only a cohort that offers its course and only one cohort; a course is not removed while an enrolment of the cohort is for it; an archived cohort does not change; no cohort is deleted. Code that writes `cohort_id` elsewhere (#36) must keep the same rules. See `docs/implementation/PHASE_3_COHORT_MANAGEMENT.md`.
+
 ## 5. Migration safety (#20)
 
 | Migration | Class | Notes |

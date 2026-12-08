@@ -23,6 +23,8 @@ export interface AdminNavItem {
   path?: string
   /** Highlight only on this exact path, not on pages below it. */
   end?: boolean
+  /** Other sections that belong to this item: it is highlighted on them and below them. */
+  also?: string[]
 }
 
 export interface AdminNavGroup {
@@ -37,7 +39,7 @@ export const adminNavigation: AdminNavGroup[] = [
     items: [
       { label: 'Dashboard', icon: LayoutGrid, path: '/admin', end: true },
       { label: 'Users', icon: Users, path: '/admin/users' },
-      { label: 'Cohorts & courses', icon: GraduationCap, path: '/admin/courses' },
+      { label: 'Cohorts & courses', icon: GraduationCap, path: '/admin/courses', also: ['/admin/cohorts'] },
       { label: 'Enrolments', icon: Clipboard, path: '/admin/enrollments' },
       { label: 'Payments', icon: Wallet, path: '/admin/payments' },
       { label: 'Installment plans', icon: Calendar, path: '/admin/installment-plans' },

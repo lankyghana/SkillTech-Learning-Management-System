@@ -17,6 +17,7 @@ class EnrollmentResource extends JsonResource
         $enrollment = $this->resource;
         $student = $enrollment->relationLoaded('student') ? $enrollment->student : null;
         $course = $enrollment->relationLoaded('course') ? $enrollment->course : null;
+        $cohort = $enrollment->relationLoaded('cohort') ? $enrollment->cohort : null;
         $status = (string) ($enrollment->getAttribute('status') ?? Enrollment::STATUS_PENDING);
         $withdrawn = $status === Enrollment::STATUS_WITHDRAWN;
 
@@ -32,6 +33,12 @@ class EnrollmentResource extends JsonResource
                 'id' => (string) $course->id,
                 'title' => $course->title,
                 'status' => $course->status,
+            ] : null,
+            'cohort' => $cohort ? [
+                'id' => (string) $cohort->id,
+                'code' => $cohort->code,
+                'name' => $cohort->name,
+                'status' => $cohort->status,
             ] : null,
             'status' => $status,
             'payment_status' => $enrollment->payment_status,
