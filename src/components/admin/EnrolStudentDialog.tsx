@@ -39,10 +39,10 @@ export const EnrolStudentDialog = ({ onClose, onEnrolled, student: given }: Enro
   const [errors, setErrors] = useState<string[]>([])
   const [existing, setExisting] = useState<string | null>(null)
 
-  const search = useUserSearch(chosen ? '' : term)
+  const search = useUserSearch(chosen ? '' : term, { limit: 8, role: 'student' })
   const { state: courses } = useAdminCourses()
 
-  const students = useMemo(() => (search.status === 'ready' ? search.users.filter((user) => user.role === 'student') : []), [search])
+  const students = search.status === 'ready' ? search.users : []
   const published = useMemo(() => (courses.status === 'ready' ? courses.courses.filter((course) => course.status === 'published') : []), [courses])
   const trimmed = reason.trim()
   const valid = chosen !== null && courseId !== '' && trimmed.length >= REASON_MIN && trimmed.length <= REASON_MAX
@@ -106,7 +106,7 @@ export const EnrolStudentDialog = ({ onClose, onEnrolled, student: given }: Enro
                 {term.trim().length >= MIN_SEARCH_LENGTH && search.status === 'loading' && <p className="px-2 py-1 text-xs text-text-soft">Searching…</p>}
                 {search.status === 'error' && <p className="px-2 py-1 text-xs text-red-700">{search.message}</p>}
                 {search.status === 'ready' && students.length === 0 && <p className="px-2 py-1 text-xs text-text-soft">No student matches.</p>}
-                {students.slice(0, 8).map((user) => (
+                {students.map((user) => (
                   <button
                     key={user.id}
                     type="button"

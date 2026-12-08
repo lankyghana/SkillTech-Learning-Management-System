@@ -1,27 +1,22 @@
-// Global admin search: GET /api/users?search= (UserController@index) matches name and email.
-// The endpoint is not paginated, so the request is delayed until typing pauses.
+// Type-ahead search for accounts: GET /api/admin/users?search=. Only the first few matches are
+// fetched, with the total, so a short term does not download every account.
 import { useEffect, useState } from 'react'
-import apiClient from '@/services/apiClient'
 import { apiErrorMessage } from '@/lib/apiError'
+import { listUsers } from '@/services/adminApi'
+import type { AdminUser, UserRole } from '@/types/adminApi'
 
-export interface UserSearchResult {
-  id: number
-  name: string
-  email: string
-  role: 'admin' | 'instructor' | 'student'
-  full_name: string | null
-}
+export type UserSearchResult = Pick<AdminUser, 'id' | 'name' | 'email' | 'role' | 'full_name'>
 
 export type UserSearchState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'ready'; users: UserSearchResult[] }
+  | { status: 'ready'; users: UserSearchResult[]; total: number }
   | { status: 'error'; message: string }
 
 export const MIN_SEARCH_LENGTH = 2
 const DEBOUNCE_MS = 300
 
-export const useUserSearch = (term: string): UserSearchState => {
+export const useUserSearch = (term: string, { limit, role }: { limit: number; role?: UserRole }): UserSearchState => {
   const query = term.trim()
   const [result, setResult] = useState<{ query: string; state: UserSearchState } | null>(null)
 
@@ -31,15 +26,8 @@ export const useUserSearch = (term: string): UserSearchState => {
     const controller = new AbortController()
     const timer = window.setTimeout(async () => {
       try {
-        const { data } = await apiClient.get('/api/users', { params: { search: query }, signal: controller.signal })
-        if (controller.signal.aborted) return
-
-        if (!Array.isArray(data)) {
-          setResult({ query, state: { status: 'error', message: 'The server sent an unexpected response.' } })
-          return
-        }
-
-        setResult({ query, state: { status: 'ready', users: data as UserSearchResult[] } })
+        const { data, total } = await listUsers({ search: query, role, per_page: limit }, controller.signal)
+        if (!controller.signal.aborted) setResult({ query, state: { status: 'ready', users: data, total } })
       } catch (error) {
         if (controller.signal.aborted) return
         setResult({ query, state: { status: 'error', message: apiErrorMessage(error, 'Search failed. Try again.') } })
@@ -50,7 +38,7 @@ export const useUserSearch = (term: string): UserSearchState => {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [query])
+  }, [query, limit, role])
 
   if (query.length < MIN_SEARCH_LENGTH) return { status: 'idle' }
 

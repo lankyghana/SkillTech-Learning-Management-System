@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
 use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\Admin\UserDirectoryController;
 use App\Http\Controllers\Api\AdminActivationController;
 use App\Http\Controllers\Api\AdminMetricsController;
 use App\Http\Controllers\Api\AssignmentController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\StudentAssignmentController;
 use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\StudentInstallmentController;
 use App\Http\Controllers\Api\StudentDashboardController;
+use App\Http\Controllers\Api\StudentNoticesController;
 use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\UserController;
@@ -138,6 +140,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         // Which courses are paused and why (#63); readable while restricted, like payments.
         Route::get('/student/restrictions', StudentRestrictionsController::class)
             ->middleware('permission:financial.read.self');
+        // Notices on the student's own account (#62); readable while a course is paused.
+        Route::get('/student/notices', StudentNoticesController::class)
+            ->middleware('permission:notice.read.self');
         Route::get('/student/submissions/{id}', [SubmissionController::class, 'show'])
             ->middleware('permission:submission.read.self');
 
@@ -212,6 +217,10 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/certificates', [CertificateController::class, 'adminIndex']);
         Route::post('/admin/certificates/issue', [CertificateController::class, 'issue']);
         Route::get('/admin/certificates/{id}/pdf', [CertificateController::class, 'downloadAdmin']);
+
+        // Finding accounts and reading one in full (#29): paginated and read only.
+        Route::get('/admin/users', [UserDirectoryController::class, 'index']);
+        Route::get('/admin/users/{id}', [UserDirectoryController::class, 'show']);
 
         // User management
         Route::get('/users', [UserController::class, 'index']);

@@ -211,6 +211,17 @@ The administrator enrolment endpoints now return `cohort` (`{ id, code, name, st
 
 `GET /api/admin/audit-logs`, `/{id}` and `/events` (administrators only, read only). The audited actions, the record and the filters are in [AUDIT.md](./AUDIT.md).
 
+## Finding users (#29)
+
+Administrators only (`admin.manage`). Both are read only; accounts are changed through `/api/users`.
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/admin/users` | Newest first. `search` matches part of the name, full name or email; `role` (`student`, `instructor`, `admin`) and `status` (`active`, `pending`, `suspended`) can be combined. Paged with `page`, `per_page` (default 25, at most 100). `counts` holds the number of accounts of each role, ignoring the filters |
+| `GET /api/admin/users/{id}` | The profile with `enrollments` (course, cohort, payment and access state), `notices` (placed on this account and live now) and `restrictions` (records not yet released) |
+
+`GET /api/users` is unchanged and still returns an unpaginated array.
+
 ## Instructor courses (#66)
 
 Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so the list is exactly the courses the instructor holds a current assignment for (drafts included), and it changes as soon as an assignment starts, is re-dated or ends.
@@ -288,6 +299,20 @@ The earlier keys (`metrics`, `trend`, `top_courses`, `recent_enrollments`) are u
 | `payment_deadline`, `paused_since`, `days_overdue` | When the balance was due; `paused_since` is that deadline when overdue, else `null`. |
 
 The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:courseId`) or `ACCESS_RESTRICTED` (sent to `/dashboard/access`) from course content. Account-wide restriction (`ACCOUNT_RESTRICTED`) is not listed here yet; separating it from course restrictions is #33.
+
+## Student notices (#62)
+
+`GET /api/student/notices` (students only, `portal.student` + `notice.read.self`). The notices an administrator placed on the signed-in account that are visible now, newest first. Readable while a course is paused.
+
+```json
+{ "data": [ { "id": "…", "title": "Bring your ID", "body": "…", "category": "account", "published_at": "…", "expires_at": null } ] }
+```
+
+- Listed: `audience: student` notices for this account in the `live` phase. Draft, scheduled, expired, unpublished and archived notices are not.
+- There is no separate "resolved" state yet (#32): unpublishing or archiving a notice takes it off the list.
+- Course-wide and all-student notices are not returned.
+- `body` is plain text and must be shown as text, never as markup.
+- A deactivated account, or a student with no current enrolment, cannot use the portal, so cannot read notices.
 
 ## Student installment schedule (#43)
 

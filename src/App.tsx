@@ -45,6 +45,7 @@ const Resources = lazy(() => import('@/pages/student/Resources').then((m) => ({ 
 const Certificates = lazy(() => import('@/pages/student/Certificates').then((m) => ({ default: m.Certificates })))
 const ProfileSettings = lazy(() => import('@/pages/student/ProfileSettings').then((m) => ({ default: m.ProfileSettings })))
 const StudentAssignments = lazy(() => import('@/pages/student/Assignments'))
+const StudentNotices = lazy(() => import('@/pages/student/Notices'))
 const AssignmentView = lazy(() => import('@/pages/student/AssignmentView'))
 const CourseStartsSoon = lazy(() => import('@/pages/student/CourseStartsSoon').then((m) => ({ default: m.CourseStartsSoon })))
 const AccessPaused = lazy(() => import('@/pages/student/AccessPaused'))
@@ -134,6 +135,7 @@ function App() {
               <Route path="/course-starts-soon/:courseId" element={<CourseStartsSoon />} />
               <Route path="/pay-balance/:courseId" element={<PayBalance />} />
               <Route path="/dashboard/access" element={<AccessPaused />} />
+              <Route path="/dashboard/notices" element={<StudentNotices />} />
               <Route path="/dashboard/courses" element={<MyCourses />} />
               <Route path="/dashboard/courses/:id" element={<CourseDashboard />} />
               <Route path="/dashboard/courses/:id/session/:sessionId" element={<LiveSession />} />

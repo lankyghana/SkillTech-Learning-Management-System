@@ -18,7 +18,8 @@ use Illuminate\Validation\ValidationException;
  * and archived, what may be edited once something was published, and how schedule dates are checked.
  *
  * Nothing here delivers anything. Publishing changes what the record says. Announcements are
- * delivered by App\Services\AnnouncementDelivery (#40).
+ * delivered by App\Services\AnnouncementDelivery (#40). A student reads the live notices placed
+ * on their own account (#62); course-wide and all-student notices are not shown to anyone yet.
  *
  * @phpstan-type Item Notice|Announcement
  */
