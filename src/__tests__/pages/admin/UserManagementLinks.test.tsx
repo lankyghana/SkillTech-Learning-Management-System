@@ -31,14 +31,16 @@ const renderAt = (path: string) =>
 
 describe('UserManagement links from the admin shell', () => {
   beforeEach(() => {
-    get.mockResolvedValue({ data: [user(1, 'Kofi'), user(2, 'Abena')] } as never)
+    get.mockReset().mockResolvedValue({
+      data: { data: [user(1, 'Kofi'), user(2, 'Abena')], current_page: 1, per_page: 10, total: 2, last_page: 1, counts: { all: 2, student: 2, instructor: 0, admin: 0 } },
+    } as never)
   })
 
-  it('filters the list from a search link', async () => {
+  it('searches for what a search link asks for', async () => {
     renderAt('/admin/users?search=kofi%40example.com')
 
     expect(await screen.findByText('kofi@example.com')).toBeInTheDocument()
-    expect(screen.queryByText('abena@example.com')).not.toBeInTheDocument()
+    expect(get).toHaveBeenCalledWith('/api/admin/users', expect.objectContaining({ params: { search: 'kofi@example.com', page: 1, per_page: 10 } }))
     expect(screen.getByPlaceholderText('Search by name or email...')).toHaveValue('kofi@example.com')
   })
 

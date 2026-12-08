@@ -8,10 +8,11 @@ import * as api from '@/services/adminApi'
 import { apiFailure, enrollment, page } from '../../helpers/adminFixtures'
 
 vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn() } }))
-vi.mock('@/services/adminApi', () => ({ listEnrollments: vi.fn(), createEnrollment: vi.fn() }))
+vi.mock('@/services/adminApi', () => ({ listEnrollments: vi.fn(), createEnrollment: vi.fn(), listUsers: vi.fn() }))
 
 const list = vi.mocked(api.listEnrollments)
 const create = vi.mocked(api.createEnrollment)
+const users = vi.mocked(api.listUsers)
 const get = vi.mocked(apiClient.get)
 
 const Where = () => <p data-testid="where">{useLocation().pathname + useLocation().search}</p>
@@ -32,9 +33,9 @@ describe('Enrolments list', () => {
   beforeEach(() => {
     list.mockReset().mockResolvedValue(page([enrollment()]) as never)
     create.mockReset()
+    users.mockReset().mockResolvedValue({ data: [{ id: 12, name: 'Ama Mensah', email: 'ama@example.com', role: 'student', full_name: null }], total: 1 } as never)
     get.mockReset().mockImplementation(async (url: string) => {
       if (url === '/api/admin/courses') return { data: [{ id: 'c1', title: 'Data Analysis', price: 1000, currency: 'GHS', status: 'published' }, { id: 'c2', title: 'Draft Course', price: 5, currency: 'GHS', status: 'draft' }] }
-      if (url === '/api/users') return { data: [{ id: 12, name: 'Ama Mensah', email: 'ama@example.com', role: 'student', full_name: null }, { id: 3, name: 'Amos Admin', email: 'amos@example.com', role: 'admin', full_name: null }] }
       return { data: [] }
     })
   })
@@ -147,9 +148,9 @@ describe('Enrolments list', () => {
       const dialog = await open()
 
       await userEvent.type(within(dialog).getByLabelText('Student'), 'am')
-      // Only students are offered, not the administrator the search also found.
       const choice = await within(dialog).findByRole('option', { name: /Ama Mensah/ })
-      expect(within(dialog).queryByRole('option', { name: /Amos Admin/ })).not.toBeInTheDocument()
+      // The server is asked for students only.
+      expect(users).toHaveBeenCalledWith({ search: 'am', role: 'student', per_page: 8 }, expect.anything())
       await userEvent.click(choice)
 
       // Draft courses are not offered.

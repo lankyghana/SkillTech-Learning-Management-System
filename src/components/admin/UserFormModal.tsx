@@ -3,12 +3,12 @@ import apiClient from '@/services/apiClient'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
-import type { ManagedUser } from '@/hooks/useAdminUsers'
+import type { AdminUser } from '@/types/adminApi'
 
 // Create or edit an account. Moved from the Users page so the account page can reuse it. One change: editing
 // now starts from the account's saved bio, where it used to send an empty bio and wipe it.
 interface UserFormModalProps {
-  user: ManagedUser | null
+  user: AdminUser | null
   onClose: () => void
   /** Receives the API's explanation when an administrator invitation was involved. */
   onSave: (notice?: string) => void

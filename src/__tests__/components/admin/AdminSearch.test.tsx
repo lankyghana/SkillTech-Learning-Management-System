@@ -26,6 +26,9 @@ const renderSearch = () => {
 
 const student = { id: 4, name: 'Kofi', full_name: 'Kofi Test', email: 'kofi@example.com', role: 'student' }
 
+/** The first matches, and how many there are altogether. */
+const found = (users: unknown[], total = users.length) => ({ data: { data: users, total } })
+
 describe('AdminSearch', () => {
   // Braces matter: a function returned from beforeEach is run as a cleanup step.
   beforeEach(() => {
@@ -53,19 +56,19 @@ describe('AdminSearch', () => {
   })
 
   it('searches once typing pauses and opens the chosen user', async () => {
-    get.mockResolvedValue({ data: [student] } as never)
+    get.mockResolvedValue(found([student]) as never)
     const box = renderSearch()
 
     await userEvent.type(box, 'kofi')
     await userEvent.click(await screen.findByRole('option', { name: /Kofi Test/ }))
 
     expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenCalledWith('/api/users', expect.objectContaining({ params: { search: 'kofi' } }))
+    expect(get).toHaveBeenCalledWith('/api/admin/users', expect.objectContaining({ params: { search: 'kofi', per_page: 6 } }))
     await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('/admin/users?search=kofi%40example.com'))
   })
 
   it('chooses a result with the arrow keys', async () => {
-    get.mockResolvedValue({ data: [student] } as never)
+    get.mockResolvedValue(found([student]) as never)
     const box = renderSearch()
 
     await userEvent.type(box, 'kofi')
@@ -76,7 +79,7 @@ describe('AdminSearch', () => {
   })
 
   it('sends the typed words to the Users page on Enter', async () => {
-    get.mockResolvedValue({ data: [student] } as never)
+    get.mockResolvedValue(found([student]) as never)
     const box = renderSearch()
 
     await userEvent.type(box, 'kofi{Enter}')
@@ -84,8 +87,17 @@ describe('AdminSearch', () => {
     await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent('/admin/users?search=kofi'))
   })
 
+  it('says how many more there are than it shows', async () => {
+    get.mockResolvedValue(found([student], 40) as never)
+    const box = renderSearch()
+
+    await userEvent.type(box, 'ko')
+
+    expect(await screen.findByText('39 more. Press Enter to see all in Users.')).toBeInTheDocument()
+  })
+
   it('says when nobody matches', async () => {
-    get.mockResolvedValue({ data: [] } as never)
+    get.mockResolvedValue(found([]) as never)
     const box = renderSearch()
 
     await userEvent.type(box, 'zz')

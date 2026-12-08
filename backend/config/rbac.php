@@ -109,6 +109,8 @@ return [
         'GET api/admin/certificates' => ['admin.manage'],
         'POST api/admin/certificates/issue' => ['admin.manage'],
         'GET api/admin/certificates/{id}/pdf' => ['admin.manage'],
+        'GET api/admin/users' => ['admin.manage'],
+        'GET api/admin/users/{id}' => ['admin.manage'],
         'GET api/users' => ['admin.manage'],
         'POST api/users' => ['admin.manage'],
         'GET api/users/{id}' => ['admin.manage'],

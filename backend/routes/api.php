@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
 use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\Admin\UserDirectoryController;
 use App\Http\Controllers\Api\AdminActivationController;
 use App\Http\Controllers\Api\AdminMetricsController;
 use App\Http\Controllers\Api\AssignmentController;
@@ -209,6 +210,10 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/certificates', [CertificateController::class, 'adminIndex']);
         Route::post('/admin/certificates/issue', [CertificateController::class, 'issue']);
         Route::get('/admin/certificates/{id}/pdf', [CertificateController::class, 'downloadAdmin']);
+
+        // Finding accounts and reading one in full (#29): paginated and read only.
+        Route::get('/admin/users', [UserDirectoryController::class, 'index']);
+        Route::get('/admin/users/{id}', [UserDirectoryController::class, 'show']);
 
         // User management
         Route::get('/users', [UserController::class, 'index']);

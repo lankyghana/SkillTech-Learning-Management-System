@@ -6,14 +6,14 @@ import { adminButton } from '@/components/admin/adminButtonStyles'
 import { Avatar } from '@/components/admin/Avatar'
 import { ReasonDialog } from '@/components/admin/ReasonDialog'
 import { StatusChip } from '@/components/admin/StatusChip'
+import { cardStyles, EnrollmentsCard, NoticesCard, RestrictionsCard } from '@/components/admin/UserAccountCards'
 import { UserFormModal } from '@/components/admin/UserFormModal'
-import { accountStatus, enrollmentPayment, formatDate } from '@/components/admin/userDisplay'
-import { useAdminUserDetail, type UserEnrollments } from '@/hooks/useAdminUserDetail'
+import { accountStatus, formatDate } from '@/components/admin/userDisplay'
+import { useAdminQuery } from '@/hooks/useAdminQuery'
 import { useAuth } from '@/hooks/useAuth'
+import { getUser } from '@/services/adminApi'
 import apiClient from '@/services/apiClient'
 import { apiErrorMessage } from '@/lib/apiError'
-
-const cardStyles = 'rounded-[28px] bg-white p-5 sm:p-6'
 
 const BackToUsers = () => (
   <Link to="/admin/users" className="font-semibold text-primary hover:underline">
@@ -21,49 +21,15 @@ const BackToUsers = () => (
   </Link>
 )
 
-const EnrollmentsCard = ({ enrollments, onRetry }: { enrollments: UserEnrollments; onRetry: () => void }) => (
-  <section aria-labelledby="user-enrolments" className={cardStyles}>
-    <h2 id="user-enrolments" className="font-admin text-2xl font-bold text-text">
-      Enrolments
-    </h2>
-
-    {enrollments.status === 'notApplicable' && <p className="mt-4 text-sm text-text-soft">Enrolments apply to students only.</p>}
-
-    {enrollments.status === 'error' && (
-      <div className="mt-4">
-        <AdminErrorNotice message="We couldn't load this student's enrolments." onRetry={onRetry} />
-      </div>
-    )}
-
-    {enrollments.status === 'ready' &&
-      (enrollments.items.length === 0 ? (
-        <p className="mt-4 text-sm text-text-soft">No enrolments yet.</p>
-      ) : (
-        <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
-          {enrollments.items.map((enrollment) => {
-            const payment = enrollmentPayment(enrollment.payment_status)
-            return (
-              <li key={enrollment.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-text">
-                    {enrollments.courseTitles[String(enrollment.course_id)] ?? 'Course unavailable'}
-                  </p>
-                  <p className="font-admin-mono text-xs text-text-soft">Enrolled {formatDate(enrollment.enrolled_at)}</p>
-                </div>
-                <StatusChip tone={payment.tone}>{payment.label}</StatusChip>
-              </li>
-            )
-          })}
-        </ul>
-      ))}
-  </section>
-)
-
 export default function UserDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { appUser } = useAuth()
-  const { state, retry, reload } = useAdminUserDetail(id)
+  const { state, retry, reload } = useAdminQuery(
+    (signal) => getUser(id!, signal),
+    id ?? '',
+    "We couldn't load this account. Check your connection and try again."
+  )
   const [editing, setEditing] = useState(false)
   const [notice, setNotice] = useState('')
   const [deleteError, setDeleteError] = useState('')
@@ -104,7 +70,7 @@ export default function UserDetail() {
     )
   }
 
-  const { user, enrollments } = state
+  const user = state.data
   const name = user.full_name || user.name
   const status = accountStatus(user)
   const isSelf = appUser?.id !== undefined && String(appUser.id) === String(user.id)
@@ -198,29 +164,36 @@ export default function UserDetail() {
       )}
 
       <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <EnrollmentsCard enrollments={enrollments} onRetry={reload} />
+        <div className="space-y-4">
+          <EnrollmentsCard user={user} />
+          <NoticesCard user={user} />
+        </div>
 
-        <section aria-labelledby="user-profile" className={cardStyles}>
-          <h2 id="user-profile" className="font-admin text-2xl font-bold text-text">
-            Profile
-          </h2>
-          <dl className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-text-soft">Phone</dt>
-              <dd className="text-right text-text">{user.phone || '—'}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-text-soft">Joined</dt>
-              <dd className="text-right text-text">{formatDate(user.created_at)}</dd>
-            </div>
-            {user.bio && (
-              <div>
-                <dt className="text-text-soft">Bio</dt>
-                <dd className="mt-1 whitespace-pre-line text-text">{user.bio}</dd>
+        <div className="space-y-4">
+          <RestrictionsCard user={user} />
+
+          <section aria-labelledby="user-profile" className={cardStyles}>
+            <h2 id="user-profile" className="font-admin text-2xl font-bold text-text">
+              Profile
+            </h2>
+            <dl className="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-text-soft">Phone</dt>
+                <dd className="text-right text-text">{user.phone || '—'}</dd>
               </div>
-            )}
-          </dl>
-        </section>
+              <div className="flex justify-between gap-4">
+                <dt className="text-text-soft">Joined</dt>
+                <dd className="text-right text-text">{formatDate(user.created_at)}</dd>
+              </div>
+              {user.bio && (
+                <div>
+                  <dt className="text-text-soft">Bio</dt>
+                  <dd className="mt-1 whitespace-pre-line text-text">{user.bio}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        </div>
       </div>
 
       {lifecycle && (
