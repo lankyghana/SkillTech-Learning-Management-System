@@ -129,6 +129,12 @@ class CourseController extends Controller
             $validated['end_date'] = Carbon::parse((string) $validated['end_date'])->utc();
         }
 
+        // Pricing and publication are administrator decisions (#67, #78): a course an instructor
+        // creates is an unpublished draft with no price, whatever the request says.
+        if (! $request->user()->isAdmin()) {
+            unset($validated['price'], $validated['price_minor'], $validated['currency'], $validated['status'], $validated['published']);
+        }
+
         $defaultCurrency = Currency::platform();
         $currency = Currency::normalize((string) ($validated['currency'] ?? $defaultCurrency)) ?: $defaultCurrency;
 
@@ -138,15 +144,11 @@ class CourseController extends Controller
             $priceMinor = (int) round(((float) $validated['price']) * 100);
         }
 
-        // Non-admins should not be able to create hidden courses.
         $published = (bool) ($validated['published'] ?? false);
-        if (! $request->user()->isAdmin()) {
-            $published = true;
-        }
 
         // Keep legacy status in sync.
         $status = $published ? 'published' : 'draft';
-        if ($request->user()->isAdmin() && array_key_exists('status', $validated)) {
+        if (array_key_exists('status', $validated)) {
             $status = (string) $validated['status'];
             $published = ($status === 'published');
         }

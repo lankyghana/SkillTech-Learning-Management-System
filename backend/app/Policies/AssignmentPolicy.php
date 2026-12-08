@@ -19,7 +19,7 @@ class AssignmentPolicy
     }
 
     /**
-     * Read the assignment and its submissions.
+     * Read the assignment itself.
      */
     public function view(User $user, Assignment $assignment): bool
     {
@@ -40,9 +40,19 @@ class AssignmentPolicy
         return InstructorScope::teaches($user, (string) $assignment->course_id);
     }
 
+    /**
+     * Read and grade students' work: any administrator, or an instructor currently assigned to
+     * the course. Work on an assignment without a course is in no instructor's scope, whoever
+     * created it (#78).
+     */
     public function grade(User $user, Assignment $assignment): bool
     {
-        return $this->view($user, $assignment);
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $assignment->course_id !== null
+            && InstructorScope::teaches($user, (string) $assignment->course_id);
     }
 
     /**
