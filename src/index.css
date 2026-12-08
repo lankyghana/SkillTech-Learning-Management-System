@@ -158,3 +158,290 @@
   }
 }
 
+
+/* Website redesign (Figma "10 Website"): scroll reveals, the hero word reel, the programme
+   marquee and the flip cards. Everything is switched off when the visitor prefers less motion. */
+.site-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.9, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.9, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.site-reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes site-reel {
+  0%, 22% { transform: translateY(0); }
+  33%, 55% { transform: translateY(-25%); }
+  66%, 88% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+.site-reel {
+  animation: site-reel 7.5s cubic-bezier(0.7, 0, 0.3, 1) infinite;
+}
+
+@keyframes site-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.site-marquee {
+  animation: site-marquee 32s linear infinite;
+}
+.site-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes site-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+.site-flip {
+  perspective: 1200px;
+}
+.site-flip-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+/* Hover only flips where there is a real pointer; touch screens flip on tap (.is-flipped). */
+@media (hover: hover) {
+  .site-flip:hover .site-flip-inner {
+    transform: rotateY(180deg);
+  }
+}
+.site-flip:has(:focus-visible) .site-flip-inner,
+.site-flip.is-flipped .site-flip-inner {
+  transform: rotateY(180deg);
+}
+.site-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.site-flip-back {
+  transform: rotateY(180deg);
+}
+
+
+/* Home hero accordion: the open panel's width (row) or height (stacked) eases across. */
+.site-panel {
+  /* Every panel shares a 128px basis, so only flex-grow changes and the resize stays continuous. */
+  transition: flex-grow 0.75s cubic-bezier(0.65, 0, 0.35, 1), height 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+@keyframes site-bar {
+  from { transform: scaleY(0.15); }
+  to { transform: scaleY(1); }
+}
+.site-bar {
+  transform-origin: bottom;
+  animation: site-bar 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  animation-delay: calc(500ms + var(--bar-delay, 0ms));
+}
+/* The hand-drawn swoosh under "a cohort" draws itself in from the left. */
+@keyframes site-swoosh {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.site-swoosh {
+  animation: site-swoosh 1.1s cubic-bezier(0.6, 0, 0.2, 1) 0.6s both;
+}
+/* Learner notes: each note lifts and straightens a little under the pointer. */
+.site-note {
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.2, 1), filter 0.45s ease;
+}
+.site-note:hover {
+  transform: rotate(0deg) translateY(-6px) scale(1.02) !important;
+  filter: drop-shadow(0 24px 30px rgba(15, 23, 42, 0.18));
+}
+
+
+/* Home backdrop: a dot grid with a diagonal light sweeping across it from the top-left to the
+   bottom-right. Each band is strongest at its leading edge and fades behind it, and the dots never
+   disappear completely. The mask is a 1100px tile holding two identical bands along the diagonal,
+   so moving it by exactly one tile (1100px right and down) loops with no visible restart. */
+.site-dots {
+  --sweep: linear-gradient(
+    to bottom right,
+    rgba(0, 0, 0, 0.16) 0%,
+    rgba(0, 0, 0, 0.3) 18%,
+    rgba(0, 0, 0, 0.7) 36%,
+    #000 44%,
+    rgba(0, 0, 0, 0.16) 50%,
+    rgba(0, 0, 0, 0.3) 68%,
+    rgba(0, 0, 0, 0.7) 86%,
+    #000 94%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+  background-image: radial-gradient(circle, #94a3b8 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  opacity: 0.6;
+  -webkit-mask-image: var(--sweep);
+  mask-image: var(--sweep);
+  -webkit-mask-size: 1100px 1100px;
+  mask-size: 1100px 1100px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  animation: site-dots 9s linear infinite;
+}
+@keyframes site-dots {
+  from { -webkit-mask-position: 0 0; mask-position: 0 0; }
+  to { -webkit-mask-position: 1100px 1100px; mask-position: 1100px 1100px; }
+}
+@keyframes site-glow {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-60px, 40px, 0) scale(1.08); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+.site-glow {
+  animation: site-glow 22s ease-in-out infinite;
+}
+
+
+/* Welcome screen (components/website/SiteIntro.tsx): a light screen with the moving dots, the logo
+   sweeping in, a blue line filling and two lines of copy, then the screen parts in the middle.
+   Deliberately unhurried so everything can be read. */
+.site-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  cursor: default;
+}
+.site-intro-half {
+  position: absolute;
+  inset-inline: 0;
+  transition: transform 1.35s cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+}
+.site-intro-top {
+  top: 0;
+  height: calc(50% + 2px);
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  box-shadow: 0 30px 60px -30px rgba(15, 23, 42, 0);
+}
+.site-intro-bottom {
+  bottom: 0;
+  height: 50%;
+  background: linear-gradient(0deg, #eff6ff, #f8fafc);
+  box-shadow: 0 -30px 60px -30px rgba(15, 23, 42, 0);
+}
+.site-intro.is-opening .site-intro-top {
+  transform: translateY(-100%);
+  box-shadow: 0 30px 60px -30px rgba(15, 23, 42, 0.25);
+}
+.site-intro.is-opening .site-intro-bottom {
+  transform: translateY(100%);
+  box-shadow: 0 -30px 60px -30px rgba(15, 23, 42, 0.25);
+}
+
+.site-intro-center {
+  position: fixed;
+  inset: 0;
+  z-index: 1; /* above the halves, so its own dots (z-index -1 inside it) still show */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 0 28px;
+  text-align: center;
+  transition: opacity 0.6s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.site-intro.is-opening .site-intro-center { opacity: 0; transform: scale(1.04); }
+.site-intro-dots {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.site-intro-logo {
+  mix-blend-mode: multiply; /* the logo image has a white background; let the dots show through it */
+  animation: site-intro-sweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
+}
+.site-intro-line {
+  width: 168px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #dbeafe;
+  animation: site-intro-fade 0.6s ease 1.1s both;
+}
+.site-intro-line span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #2563eb;
+  transform-origin: left;
+  animation: site-intro-fill 3.6s cubic-bezier(0.65, 0, 0.35, 1) 1.2s both;
+}
+.site-intro-title {
+  max-width: 560px;
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: clamp(24px, 5vw, 34px);
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  animation: site-intro-rise 1.1s cubic-bezier(0.22, 1, 0.36, 1) 1.6s both;
+}
+.site-intro-title em {
+  display: block; /* "with a cohort behind you" on its own line */
+  color: #2563eb;
+  font-style: italic;
+}
+.site-intro-words {
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #475569;
+  animation: site-intro-rise 1s cubic-bezier(0.22, 1, 0.36, 1) 2.5s both;
+}
+@keyframes site-intro-sweep {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateY(10px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; }
+}
+@keyframes site-intro-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes site-intro-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes site-intro-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .site-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .site-reel,
+  .site-marquee,
+  .site-bar,
+  .site-swoosh,
+  .site-dots,
+  .site-glow {
+    animation: none;
+  }
+  .site-panel,
+  .site-note {
+    transition: none;
+  }
+  .site-flip-inner {
+    transition: none;
+  }
+}
+
+/* Less motion: the welcome screen shows still and simply fades away. */
+@media (prefers-reduced-motion: reduce) {
+  .site-intro-logo,
+  .site-intro-line,
+  .site-intro-line span,
+  .site-intro-title,
+  .site-intro-words {
+    animation: none;
+  }
+  .site-intro-half { transition: none; }
+  .site-intro.is-opening .site-intro-top,
+  .site-intro.is-opening .site-intro-bottom { transform: none; }
+  .site-intro { transition: opacity 0.35s ease; }
+  .site-intro.is-opening { opacity: 0; }
+}

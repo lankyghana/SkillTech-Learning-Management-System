@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Card } from '@/components/ui/Card'
+import { AuthError, AuthHeading, AuthLead, AuthShell, authLinkClass } from '@/components/website/AuthShell'
+import { AdminArt } from '@/components/website/auth/AuthArt'
+import { AuthButton } from '@/components/website/auth/AuthButton'
+import { AuthField, PasswordToggle } from '@/components/website/auth/AuthField'
 import { useAuthStore } from '@/store/authStore'
 import { usePortalRedirect } from '@/hooks/usePortalRedirect'
 import { RoleMismatchError } from '@/store/authStore'
@@ -20,6 +21,7 @@ export const AdminLogin = () => {
   const { initialize } = useAuthStore()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>()
 
@@ -50,54 +52,60 @@ export const AdminLogin = () => {
   }
 
   return (
-    <div className="min-h-[calc(100vh-16rem)] flex items-center justify-center py-12">
-      <Card className="w-full max-w-md">
-        <h1 className="text-2xl font-heading font-bold mb-6 text-center">Admin Sign In</h1>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Input
-            label="Email"
-            type="email"
-            {...register('email', {
-              required: 'Email is required',
-              pattern: {
-                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: 'Invalid email address',
-              },
-            })}
-            error={errors.email?.message}
-          />
-
-          <Input
-            label="Password"
-            type="password"
-            {...register('password', { required: 'Password is required' })}
-            error={errors.password?.message}
-          />
-
-          <Button type="submit" className="w-full" isLoading={isLoading}>
-            Sign In
-          </Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-text-light">
-          This is a dedicated admin sign-in.{' '}
-          <Link to="/login" className="text-primary hover:underline font-medium">
+    <AuthShell
+      art={<AdminArt />}
+      footer={
+        <p className="flex flex-wrap gap-x-1.5">
+          This is a dedicated admin sign-in.
+          <Link to="/login" className={authLinkClass}>
             Participant login
           </Link>
         </p>
+      }
+    >
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[13px] font-semibold text-slate-900">
+        <img src="/website/auth/icon-lock-small.svg" alt="" width={14} height={14} />
+        Restricted
+      </span>
+      <AuthHeading lead="Admin" accent="sign in" />
+      <AuthLead>Admin accounts are created by the platform owner.</AuthLead>
 
-        <p className="mt-2 text-center text-sm text-text-light">
-          Admin accounts are created by the platform owner.
+      {error && <AuthError>{error}</AuthError>}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="flex w-full flex-col items-start gap-[18px]">
+        <AuthField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          {...register('email', {
+            required: 'Email is required',
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+              message: 'Invalid email address',
+            },
+          })}
+          error={errors.email?.message}
+        />
+
+        <AuthField
+          label="Password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          {...register('password', { required: 'Password is required' })}
+          error={errors.password?.message}
+          rightElement={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((current) => !current)} />}
+        />
+
+        <AuthButton type="submit" isLoading={isLoading}>
+          Sign In
+        </AuthButton>
+
+        <p className="flex w-full items-center gap-2.5 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm font-semibold text-slate-900">
+          <img src="/website/auth/icon-shield.svg" alt="" width={20} height={20} className="shrink-0" />
+          Admin actions are recorded in the audit log.
         </p>
-      </Card>
-    </div>
+      </form>
+    </AuthShell>
   )
 }
 

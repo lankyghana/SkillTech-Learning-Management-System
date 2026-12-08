@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Card } from '@/components/ui/Card'
+import { AuthError, AuthHeading, AuthLead, AuthShell, authLinkClass } from '@/components/website/AuthShell'
+import { InstructorArt } from '@/components/website/auth/AuthArt'
+import { AuthButton } from '@/components/website/auth/AuthButton'
+import { AuthField, PasswordToggle } from '@/components/website/auth/AuthField'
 import { useAuthStore } from '@/store/authStore'
 import { usePortalRedirect } from '@/hooks/usePortalRedirect'
 import { RoleMismatchError } from '@/store/authStore'
@@ -20,6 +21,7 @@ export const InstructorLogin = () => {
   const { initialize } = useAuthStore()
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>()
 
@@ -50,28 +52,45 @@ export const InstructorLogin = () => {
   }
 
   return (
-    <div className="min-h-[calc(100vh-16rem)] flex items-center justify-center py-12">
-      <Card className="w-full max-w-md">
-        <h1 className="text-2xl font-heading font-bold mb-6 text-center">Instructor Sign In</h1>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-600 text-sm">{error}</div>
-        )}
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <Input label="Email" type="email" {...register('email', { required: 'Email is required' })} error={errors.email?.message} />
-
-          <Input label="Password" type="password" {...register('password', { required: 'Password is required' })} error={errors.password?.message} />
-
-          <Button type="submit" className="w-full" isLoading={isLoading}>Sign In</Button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-text-light">
-          Use an instructor account to sign in.{' '}
-          <Link to="/login" className="text-primary hover:underline font-medium">Participant login</Link>
+    <AuthShell
+      art={<InstructorArt />}
+      footer={
+        <p className="flex flex-wrap gap-x-1.5">
+          Use an instructor account to sign in.
+          <Link to="/login" className={authLinkClass}>
+            Participant login
+          </Link>
         </p>
-      </Card>
-    </div>
+      }
+    >
+      <span className="rounded-full bg-blue-50 px-3 py-1.5 text-[13px] font-semibold text-blue-600">Staff</span>
+      <AuthHeading lead="Instructor" accent="sign in" />
+      <AuthLead>Use the instructor account the admin team set up for you.</AuthLead>
+
+      {error && <AuthError>{error}</AuthError>}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="flex w-full flex-col items-start gap-[18px]">
+        <AuthField label="Email" type="email" autoComplete="email" {...register('email', { required: 'Email is required' })} error={errors.email?.message} />
+
+        <AuthField
+          label="Password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          labelAside={
+            <Link to="/reset-password" className={authLinkClass}>
+              Forgot password?
+            </Link>
+          }
+          {...register('password', { required: 'Password is required' })}
+          error={errors.password?.message}
+          rightElement={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((current) => !current)} />}
+        />
+
+        <AuthButton type="submit" isLoading={isLoading}>
+          Sign In
+        </AuthButton>
+      </form>
+    </AuthShell>
   )
 }
 
