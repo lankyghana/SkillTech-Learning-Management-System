@@ -210,6 +210,23 @@ Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so
 
 The platform does not record lesson progress or quizzes yet, so the dashboard has no progress or quiz figures; they can be added with #55 and #72/#73.
 
+## Administrator dashboard (#28)
+
+`GET /api/admin/metrics` (administrators only, `admin.manage`) returns everything the dashboard shows in one response. `today` (`YYYY-MM-DD`, the viewer's date, default the server's) sets the month and week periods. A part marked "or `null`" is `null` when the server could not read it; the rest still loads.
+
+| Key | Contents |
+| --- | --- |
+| `counts.users` | `total`, `student`, `instructor`, `admin`. Every account, whatever its status. |
+| `counts.courses` | `total`, `published`, `draft`, `archived`. Published means the flag or the status says so. |
+| `counts.cohorts` | `total`, `draft`, `active`, `archived`, or `null`. |
+| `counts.enrollments` | Every enrolment except failed and withdrawn ones. |
+| `collections` | Successful payments by currency for `this_month`, `last_month` (up to the same day) and seven `weeks` (Monday to Sunday), or `null`. |
+| `outstanding` | As `GET /api/admin/payments/outstanding`, or `null`. |
+| `attention` | `overdue_installments { total, truncated }` and `reconciliation { total }`, each or `null`. |
+| `recent_activity` | The four newest audit entries, or `null`. |
+
+The earlier keys (`metrics`, `trend`, `top_courses`, `recent_enrollments`) are unchanged, except that `metrics.total_courses` now follows the same rule as `counts.courses.published`. `months` (1 to 24) still sets the length of `trend`.
+
 ## Student restrictions (#63)
 
 `GET /api/student/restrictions` (students only, `portal.student` + `financial.read.self`). Lists the student's current (not withdrawn) enrolments whose learning access is paused, by course title.

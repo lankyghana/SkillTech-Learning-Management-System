@@ -210,3 +210,29 @@ export interface AuditEntry {
   source: string
   created_at: string
 }
+
+/** GET /api/admin/metrics: the whole dashboard. A part the server could not read is null. */
+export type CollectedTotals = Pick<PaymentTotals, 'currency' | 'successful_minor'>
+
+export interface CollectionPeriod {
+  from: string
+  to: string
+  totals: CollectedTotals[]
+}
+
+export interface AdminDashboardData {
+  counts: {
+    users: { total: number; student: number; instructor: number; admin: number }
+    courses: { total: number; published: number; draft: number; archived: number }
+    cohorts: { total: number; draft: number; active: number; archived: number } | null
+    /** Every enrolment except failed and withdrawn ones, so part-paid ones are included. */
+    enrollments: number
+  }
+  collections: { this_month: CollectionPeriod; last_month: CollectionPeriod; weeks: CollectionPeriod[] } | null
+  outstanding: OutstandingTotals[] | null
+  attention: {
+    overdue_installments: { total: number; truncated: boolean } | null
+    reconciliation: { total: number } | null
+  }
+  recent_activity: AuditEntry[] | null
+}

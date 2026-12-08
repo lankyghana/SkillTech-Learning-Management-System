@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\DashboardReports;
 use App\Support\Currency;
 use App\Support\EnrollmentStatus;
 use Carbon\Carbon;
@@ -11,23 +12,23 @@ use Illuminate\Support\Facades\DB;
 
 class AdminMetricsController extends Controller
 {
-    public function index(Request $request)
+    /** Everything the dashboard shows, in one response. `today` is the viewer's calendar date. */
+    public function index(Request $request, DashboardReports $dashboard)
     {
         $user = $request->user();
         if (! $user || ! $user->isAdmin()) {
             throw new \Illuminate\Auth\Access\AuthorizationException;
         }
 
+        $request->validate(['today' => ['sometimes', 'date_format:Y-m-d']]);
+        $today = $request->filled('today') ? Carbon::parse((string) $request->query('today'))->startOfDay() : Carbon::today();
+
         $months = (int) $request->query('months', 6);
         $months = max(1, min($months, 24));
 
-        $totalStudents = (int) DB::table('users')->where('role', 'student')->count();
-        $totalCourses = (int) DB::table('courses')->where('status', 'published')->count();
-
-        // "Active" enrollments: anything except failed, and except those an administrator withdrew.
-        $totalEnrollments = (int) EnrollmentStatus::exceptWithdrawn(
-            DB::table('enrollments')->where('payment_status', '!=', 'failed')
-        )->count();
+        $users = $dashboard->users();
+        $courses = $dashboard->courses();
+        $totalEnrollments = $dashboard->enrollments();
 
         // Revenue is the sum of successful payments, one figure per currency: amounts in different
         // currencies are never added together.
@@ -114,8 +115,8 @@ class AdminMetricsController extends Controller
 
         return response()->json([
             'metrics' => [
-                'total_students' => $totalStudents,
-                'total_courses' => $totalCourses,
+                'total_students' => $users['student'],
+                'total_courses' => $courses['published'],
                 'total_enrollments' => $totalEnrollments,
                 'total_revenue' => $totalRevenue,
                 'total_revenue_currency' => count($revenueByCurrency) === 1 ? $revenueByCurrency[0]['currency'] : null,
@@ -124,6 +125,16 @@ class AdminMetricsController extends Controller
             'trend' => array_values($trend),
             'top_courses' => $topCourses,
             'recent_enrollments' => $recentEnrollments,
+            'counts' => [
+                'users' => $users,
+                'courses' => $courses,
+                'cohorts' => $dashboard->cohorts(),
+                'enrollments' => $totalEnrollments,
+            ],
+            'collections' => $dashboard->collections($today),
+            'outstanding' => $dashboard->outstanding(),
+            'attention' => $dashboard->attention(),
+            'recent_activity' => $dashboard->recentActivity(),
         ]);
     }
 

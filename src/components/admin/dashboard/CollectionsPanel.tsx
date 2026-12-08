@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
-import { collectionsSeries, compactMoney, weekPeriods } from '@/components/admin/dashboard/dashboardFigures'
-import { useAdminQuery } from '@/hooks/useAdminQuery'
+import { compactMoney, type CollectionsSeries } from '@/components/admin/dashboard/dashboardFigures'
+import type { PanelState } from '@/components/admin/dashboard/panelState'
 import { formatMinor } from '@/lib/money'
-import { getPaymentTotals } from '@/services/adminApi'
 
 const CHART_HEIGHT = 140
 const WEEKS = 7
@@ -14,17 +13,9 @@ const HATCH = {
 }
 
 /** Confirmed money for each of the last seven weeks, in one currency. Pick a bar to read its amount. */
-export const CollectionsPanel = () => {
-  const [now] = useState(() => new Date())
-  const weeks = weekPeriods(now, WEEKS)
+export const CollectionsPanel = ({ state, onRetry }: { state: PanelState<CollectionsSeries>; onRetry: () => void }) => {
   // Nothing is picked until the reader picks a bar: then it is this week, the one they came to see.
   const [picked, setPicked] = useState<number | null>(null)
-
-  const { state, retry } = useAdminQuery(
-    async (signal) => collectionsSeries(weeks, await Promise.all(weeks.map((week) => getPaymentTotals(week, signal)))),
-    weeks[0].from,
-    "We couldn't load the weekly figures. Check your connection and try again."
-  )
 
   const series = state.status === 'ready' ? state.data : null
   const highest = series ? Math.max(...series.weeks.map((week) => week.minor)) : 0
@@ -39,7 +30,7 @@ export const CollectionsPanel = () => {
 
       {state.status === 'error' && (
         <div className="mt-4">
-          <AdminErrorNotice message={state.message} onRetry={retry} />
+          <AdminErrorNotice message={state.message} onRetry={onRetry} />
         </div>
       )}
 
