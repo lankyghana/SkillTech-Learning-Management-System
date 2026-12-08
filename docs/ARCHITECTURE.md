@@ -130,13 +130,16 @@ Access control is defined by the role and permission matrix in [`RBAC.md`](./RBA
 - **authStore** - Authentication state and user profile
 - Future stores for:
   - Course data caching
-  - Notification state
   - UI state (modals, sidebars)
 
 ### React Context
 
 - Used sparingly for deeply nested component communication
 - Prefer Zustand for global state
+
+## Notifications
+
+One service for all three portals, polled rather than realtime. See [NOTIFICATIONS.md](./NOTIFICATIONS.md).
 
 ## Routing Structure
 

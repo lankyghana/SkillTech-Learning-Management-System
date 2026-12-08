@@ -9,6 +9,7 @@ return [
 
     'permissions' => [
         'account.self' => ['student', 'instructor', 'admin'],
+        'notification.self' => ['student', 'instructor', 'admin'],
         'portal.student' => ['student'],
         'portal.instructor' => ['instructor'],
         'portal.admin' => ['admin'],
@@ -57,6 +58,13 @@ return [
         'POST api/logout' => ['account.self'],
         'GET api/user' => ['account.self'],
         'POST api/user/profile' => ['account.self'],
+
+        'GET api/notifications' => ['notification.self'],
+        'GET api/notifications/unread-count' => ['notification.self'],
+        'POST api/notifications/read-all' => ['notification.self'],
+        'POST api/notifications/{id}/read' => ['notification.self'],
+        'DELETE api/notifications/{id}' => ['notification.self'],
+        'POST api/admin/notifications' => ['admin.manage'],
 
         'GET api/student/dashboard' => ['portal.student'],
         'GET api/enrollment-status/{courseId}' => ['portal.student', 'enrollment.read.self'],

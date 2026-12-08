@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Admin\EnrollmentInstallmentController;
 use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
 use App\Http\Controllers\Api\Admin\InstallmentPlanController;
 use App\Http\Controllers\Api\Admin\NoticeController;
+use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
 use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\AdminActivationController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
 use App\Http\Controllers\Api\InstructorCoursesController;
 use App\Http\Controllers\Api\InstructorDashboardController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
@@ -103,6 +105,15 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     Route::middleware('permission:account.self')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/user/profile', [UserProfileController::class, 'update']);
+    });
+
+    // The signed-in account's own notifications, in every portal (#7).
+    Route::middleware('permission:notification.self')->group(function () {
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+        Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead'])->whereUuid('id');
+        Route::delete('/notifications/{id}', [NotificationController::class, 'destroy'])->whereUuid('id');
     });
 
     // Course resources: enrolled students, the course instructor and administrators.
@@ -268,6 +279,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/admin/announcements/{id}/publish', [AnnouncementController::class, 'publish'])->whereUuid('id');
         Route::post('/admin/announcements/{id}/unpublish', [AnnouncementController::class, 'unpublish'])->whereUuid('id');
         Route::post('/admin/announcements/{id}/archive', [AnnouncementController::class, 'archive'])->whereUuid('id');
+
+        // A notification written to one account (#7).
+        Route::post('/admin/notifications', [AdminNotificationController::class, 'store']);
 
         // Audit trail: read only. There is deliberately no route that writes, changes or removes an entry.
         Route::get('/admin/audit-logs', [AuditLogController::class, 'index']);

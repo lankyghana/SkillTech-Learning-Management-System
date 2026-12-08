@@ -1,0 +1,97 @@
+# Notifications (SYS-05, #7)
+
+One notification service serves the student, instructor and administrator portals. Portal features build on it (#60 students, #76 instructors, #49 payment reminders); they do not add their own tables, endpoints or bells.
+
+## The record
+
+Laravel's standard `notifications` table ([DB_DESIGN §8](./database/DB_DESIGN.md)).
+
+| Need | Stored as |
+| --- | --- |
+| Recipient | `notifiable_type` / `notifiable_id` (a user) |
+| Type | `type`: one of the event names below |
+| Subject entity | `data.subject`: `{ "type": "course", "id": "…" }`, or `null` |
+| Payload | `data.title`, `data.body`, `data.link` (a path inside the application) |
+| Read state | `read_at` |
+| Created time | `created_at` |
+
+Dismissing removes the row. Deleting a user removes their notifications. Nothing expires them otherwise.
+
+## Events
+
+The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message` is raised today.** The other events are defined here for the issue named against each to wire up.
+
+| Type | Raised when | Recipients | Roles allowed | Wired by |
+| --- | --- | --- | --- | --- |
+| `assignment.published` | An assignment becomes available in a course | Students with an active enrolment in that course | Student | #60 |
+| `quiz.published` | A quiz becomes available in a course | Students with an active enrolment in that course | Student | #60 |
+| `grade.released` | A grade becomes visible to the student | The student whose work was graded | Student | #60 |
+| `announcement.published` | An announcement goes live | The announcement's audience (everyone, students, instructors, or one course) | Student, instructor, admin | #60, #76 |
+| `payment.due_soon` | An installment is approaching its due date | The student who owes it | Student | #49 |
+| `payment.overdue` | An installment is past its due date and grace period | The student who owes it | Student | #49 |
+| `submission.received` | A student submits or resubmits work | Instructors currently assigned to the course | Instructor | #76 |
+| `course.assigned` | An administrator assigns an instructor to a course | That instructor | Instructor | #76 |
+| `payment.review_required` | A payment is flagged for a person to check | Administrators | Admin | Not yet assigned to an issue |
+| `admin.message` | An administrator writes to one account | That account | Student, instructor, admin | #7 (done) |
+
+A recipient whose role is not allowed for a type is skipped. Reading is narrowed the same way, so an account that changes role no longer sees what was addressed to its old one.
+
+The administrator bell also shows "Needs attention" counts (overdue installments, payment records that disagree). Those are live figures, not notifications: they are not stored and cannot be marked as read.
+
+## Raising a notification
+
+```php
+use App\Support\Notifications\NotificationType;
+use App\Support\Notifications\Notifier;
+
+Notifier::send(
+    $student,                     // one user or a collection
+    NotificationType::GradeReleased,
+    'Your grade is ready',
+    'CSS Grid exercise',
+    subject: $submission,
+    link: '/dashboard/assignments',
+);
+```
+
+`send()` stores the notification after the surrounding database transaction commits, never for one that rolls back, and a delivery failure is reported rather than thrown. `send()` does not remember what it has already sent: a scheduled job (such as #49's reminders) must record that itself, because the recipient can dismiss a notification.
+
+A link outside the application, or an empty title, is a programming error and throws at once.
+
+`send()` writes one row per recipient within the current request. A large broadcast (an announcement to every student) should call it from a queued job.
+
+## Endpoints
+
+All need a signed-in account and act only on that account's own notifications; another account's id answers `404`. Permission `notification.self` ([RBAC](./RBAC.md)).
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/notifications` | Newest first. Query: `unread=1`, `per_page` (1–50, default 20), `cursor`. Returns `data[]` and `meta.next_cursor` (`null` on the last page). |
+| `GET /api/notifications/unread-count` | `{ "data": { "unread": 3 } }`, without reading the list. |
+| `POST /api/notifications/{id}/read` | Marks one as read and returns it. The first read time is kept. |
+| `POST /api/notifications/read-all` | Marks all as read. Returns `data.updated`. |
+| `DELETE /api/notifications/{id}` | Dismisses it. `204`. |
+| `POST /api/admin/notifications` | Administrators only (`admin.manage`). Body: `user_id`, `title` (150), optional `body` (2000), optional `link` (a path). `201`, audited as `notification.sent`. |
+
+Each item is `id`, `type`, `title`, `body`, `link`, `subject`, `read_at`, `created_at`.
+
+## Frontend
+
+`src/components/notifications/NotificationBell.tsx` is the indicator and list used by all three portal top bars, with `useNotifications` for its data and `src/services/notifications.ts` for the calls. The unread count is read when the portal opens, every minute, and when the window regains focus; the list is read only when it is opened.
+
+## Email
+
+Off by default. With `NOTIFICATIONS_MAIL_ENABLED=true` each new notification is also queued as an email through Laravel Mail. It needs a working mailer and a running queue worker (`php artisan queue:work`). Restricted accounts are not emailed. There are no per-user email preferences.
+
+## Decision: no realtime delivery (8 December 2026)
+
+The PRD mentions Laravel WebSockets or Pusher; #7 makes realtime optional. **Not implemented.** The portals poll the unread count once a minute.
+
+- Production is cPanel shared hosting, where a long-running WebSocket server is not part of the current deployment, and a hosted service such as Pusher adds a paid external dependency and secrets.
+- None of the defined events needs to arrive within seconds.
+
+Revisit if a feature such as live messaging needs it. Broadcasting can be added inside `Notifier::create()` without changing the record or the endpoints.
+
+## Deployment
+
+Run the migration `2026_12_08_000002_create_notifications_table` with the release. Until it has run, the notification endpoints and user deletion fail; events that call `send()` carry on and report the error.

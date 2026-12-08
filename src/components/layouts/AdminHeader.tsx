@@ -10,8 +10,7 @@ interface AdminHeaderProps {
   onSignOut: () => void
 }
 
-// The design also has a messages button. Add it when that service exists. The bell shows live alerts
-// from the payments API, not stored notifications.
+// The design also has a messages button. Add it when that service exists.
 export const AdminHeader = ({ menuOpen, onMenuClick, onSignOut }: AdminHeaderProps) => {
   const { appUser } = useAuth()
 
