@@ -79,7 +79,13 @@ Artisan::command('payments:send-reminders {--dry-run : Report what would be sent
 })->purpose('Tell students about upcoming and overdue payments');
 
 // Needs the server's cron to run "php artisan schedule:run" every minute (docs/NOTIFICATIONS.md).
-Schedule::command('payments:send-reminders')->dailyAt('07:00')->withoutOverlapping();
+//
+// Scheduled with call(), not command(): command() starts a new PHP process with proc_open, which
+// shared hosting may disable. The overlap lock expires so a killed run cannot block the next day.
+Schedule::call(fn () => Artisan::call('payments:send-reminders') === 0)
+    ->name('payments:send-reminders')
+    ->dailyAt('07:00')
+    ->withoutOverlapping(60);
 
 Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--force}', function () {
     $email = (string) ($this->option('email') ?: config('admin.bootstrap.email') ?: '');
@@ -198,4 +204,8 @@ Artisan::command('announcements:deliver', function (AnnouncementDelivery $delive
 
 // For scheduled announcements. Needs the server's cron to run "php artisan schedule:run" every
 // minute (docs/NOTIFICATIONS.md). Publishing without a future start date delivers at once.
-Schedule::command('announcements:deliver')->everyFiveMinutes()->withoutOverlapping();
+// call() for the reason given above.
+Schedule::call(fn () => Artisan::call('announcements:deliver') === 0)
+    ->name('announcements:deliver')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
