@@ -179,6 +179,7 @@ Every migration classed as data-changing or destructive gets a row here **before
 
 | Migration | Class | What it changes | Data at risk / safeguard | Approval |
 |---|---|---|---|---|
+| `2026_11_27_000001_restore_innodb_and_foreign_keys` | Destructive (restores `cascade` delete rules) | On MySQL/MariaDB only: converts MyISAM tables to InnoDB and adds the 26 foreign keys the earlier migrations declare, which MyISAM ignored. No rows. The cascade rules are tightened by `2026_12_04_000001` in the same run | None changed. Stops on orphaned rows before changing anything. `down()` does nothing: the old state is not restored | Member 7 ________, PR #____; Quality & Debt Lead ________ |
 | `2026_12_04_000001_restrict_historical_record_deletes` | Destructive (changes delete rules) | 18 FK delete rules; no rows | None changed. Stops on orphans or unexpected rules. Rehearsed (section 8) | Dadzie15 (Member 7), PR #____, date ________; Quality & Debt Lead ________ |
 | `2026_12_05_000004_backfill_course_instructors_from_courses` (#17) | Data-changing (insert only) | Adds one current `lead` row in `course_instructors` for each course's existing `instructor_id`, starting on the course's creation date. No existing row changes. Idempotent; stops if any course is left without an assignment | Dadzie15 (Member 7), PR #____ |
 | `2026_12_06_000002_backfill_restrictions_from_flags` (#18) | Data-changing (insert only) | Adds an active `restrictions` row for each enrolment with `access_locked = 1` and each user whose status is not ''/pending/active. Flags unchanged. Idempotent; stops if a locked enrolment has no record | Dadzie15 (Member 7), PR #____ |
@@ -214,6 +215,7 @@ Every migration classed as data-changing or destructive gets a row here **before
 | 6 Dec 2026 | Cloud test app on MariaDB 10.11, #18 set (37 migrations from 2026) | `RehearsalSeeder`, plus a schedule / restriction scenario | All three comparisons passed; every backfill checked (see evidence) | `rehearsals/2026-12-06-18-mariadb-cloud.txt` |
 | 6 Dec 2026 | Team machine (XAMPP, MariaDB 10.11.19), #18 set (37 migrations from 2026) | `RehearsalSeeder` | REHEARSAL PASSED: all three comparisons passed, no records lost or changed | `rehearsals/2026-12-06-xampp.txt` |
 | 7 Dec 2026 | Cloud test app on MariaDB 10.11 and SQLite, #19 set (35 migrations from 2026, without #18) | `RehearsalSeeder`, plus a quiz scenario | All three comparisons passed. 17 assignments → `published`; 220 grades → released, none lost; quiz rules, grade revisions and delete protection checked (see evidence) | `rehearsals/2026-12-07-19-mariadb-cloud.txt` |
+| 8 Dec 2026 | Local MySQL 8.4, old tables built as MyISAM as on production | `RehearsalSeeder` | Repair and all pending migrations ran, rolled back (33) and ran again; all three comparisons passed. An orphaned row stopped the repair with nothing changed. Final schema matched a fresh install. Not run on MariaDB | (summarised here) |
 | ________ | Team machine (XAMPP), #17 set | `RehearsalSeeder` | ________ | `rehearsals/<date>-xampp.txt` |
 | ________ | Copy of production (with #108) | Production backup | ________ | ________ |
 
