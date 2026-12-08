@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / FAQ item": a question row with a round toggle. The + turns into an × and the
 // answer slides open (grid-rows 0fr -> 1fr), so the height animates without measuring.
@@ -40,7 +41,7 @@ export const AccordionItem = ({ question, answer, open, onToggle, size = 'large'
               )}
             >
               <img
-                src="/website/info/icon-plus.svg"
+                src={publicAssetUrl('/website/info/icon-plus.svg')}
                 alt=""
                 width={18}
                 height={18}
@@ -49,7 +50,7 @@ export const AccordionItem = ({ question, answer, open, onToggle, size = 'large'
             </span>
           ) : (
             <img
-              src="/website/info/topic-arrow.svg"
+              src={publicAssetUrl('/website/info/topic-arrow.svg')}
               alt=""
               aria-hidden="true"
               width={18}

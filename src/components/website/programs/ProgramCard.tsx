@@ -3,6 +3,7 @@ import { useTapToFlip } from '../useTapToFlip'
 import clsx from 'clsx'
 import { formatCurrency } from '@/utils/format'
 import { formatDuration, isPublished, programImage, resolvePrice, type ProgramCourse } from './programData'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Program card": a white card that flips over on hover to a navy "What you get" side.
 
@@ -28,7 +29,7 @@ export const ProgramCard = ({ course }: { course: ProgramCourse }) => {
             <span className="font-portal text-[13px] text-slate-600">{open ? duration : 'Coming soon'}</span>
           </div>
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-50">
-            <img src="/website/programs/icon-arrow-card.svg" alt="" width={18} height={18} />
+            <img src={publicAssetUrl('/website/programs/icon-arrow-card.svg')} alt="" width={18} height={18} />
           </span>
         </div>
       </div>
@@ -42,7 +43,7 @@ export const ProgramCard = ({ course }: { course: ProgramCourse }) => {
       <ul className="mt-3.5 flex shrink-0 flex-col gap-1.5">
         {perks.map((perk) => (
           <li key={perk} className="flex items-center gap-2 font-portal text-[14px] leading-[1.35] text-white">
-            <img src="/website/programs/dot.svg" alt="" width={6} height={6} className="shrink-0" />
+            <img src={publicAssetUrl('/website/programs/dot.svg')} alt="" width={6} height={6} className="shrink-0" />
             {perk}
           </li>
         ))}
@@ -54,7 +55,7 @@ export const ProgramCard = ({ course }: { course: ProgramCourse }) => {
           <span className="font-portal-mono text-[20px] font-medium text-white">{priceLabel}</span>
           <span className="font-portal text-[13px] font-semibold text-blue-100">{duration}</span>
         </div>
-        <img src="/website/programs/back-arrow.svg" alt="" width={48} height={48} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+        <img src={publicAssetUrl('/website/programs/back-arrow.svg')} alt="" width={48} height={48} className="transition-transform duration-300 group-hover:translate-x-0.5" />
       </div>
     </div>
   )

@@ -8,6 +8,7 @@ import { AuthButton } from '@/components/website/auth/AuthButton'
 import { AuthField } from '@/components/website/auth/AuthField'
 import { api } from '@/lib/api'
 import { apiErrorMessage } from '@/lib/apiError'
+import { publicAssetUrl } from '@/utils/assets'
 
 interface ResetPasswordForm {
   email: string
@@ -15,7 +16,7 @@ interface ResetPasswordForm {
 
 const Shell = ({ title, children }: { title: string; children: ReactNode }) => (
   <AuthShell art={<ResetArt />}>
-    <AuthIconTile src="/website/auth/icon-key.svg" />
+    <AuthIconTile src={publicAssetUrl('/website/auth/icon-key.svg')} />
     <AuthTitle title={title} />
     {children}
   </AuthShell>

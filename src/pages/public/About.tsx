@@ -3,6 +3,7 @@ import { Reveal } from '@/components/website/Reveal'
 import { Accent, Eyebrow, SectionTitle } from '@/components/website/SectionTitle'
 import { Container, PageTitle } from '@/components/website/info/InfoShared'
 import { PillButton } from '@/components/website/PillButton'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / About" (Figma 159:590): hero, photo with stat widgets, four panels, team, CTA.
 
@@ -53,7 +54,7 @@ export const About = () => {
       <Container className="pb-16 lg:pb-24">
         <Reveal className="relative">
           <div className="relative h-[300px] overflow-hidden rounded-[28px] sm:h-[440px] sm:rounded-[36px] lg:h-[520px]">
-            <img src="/website/info/about-photo.jpg" alt="An instructor helping two learners at a laptop" className="absolute inset-0 size-full object-cover" />
+            <img src={publicAssetUrl('/website/info/about-photo.jpg')} alt="An instructor helping two learners at a laptop" className="absolute inset-0 size-full object-cover" />
             {STATS.map((stat) => (
               <div
                 key={stat.label}
@@ -99,13 +100,13 @@ export const About = () => {
                 >
                   {panel.image && (
                     <>
-                      <img src={`/website/info/${panel.image}`} alt="" className="absolute inset-0 size-full object-cover" />
+                      <img src={publicAssetUrl(`/website/info/${panel.image}`)} alt="" className="absolute inset-0 size-full object-cover" />
                       <div className={clsx('absolute inset-0 bg-[#172554]', panel.overlay)} />
                       <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#172554]/50 to-transparent" />
                     </>
                   )}
                   <span className={clsx('relative flex size-[52px] items-center justify-center rounded-full', panel.image ? 'bg-white/20 backdrop-blur-sm' : 'bg-blue-50')}>
-                    <img src={`/website/info/${panel.icon}`} alt="" width={24} height={24} />
+                    <img src={publicAssetUrl(`/website/info/${panel.icon}`)} alt="" width={24} height={24} />
                   </span>
                   <span className="flex-1" />
                   <h3 className={clsx('relative font-portal text-[22px] font-semibold tracking-[-0.01em] xl:text-[24px]', panel.image ? 'text-white' : 'text-slate-900')}>{panel.title}</h3>
@@ -130,7 +131,7 @@ export const About = () => {
               <Reveal key={person.name} delay={index * 80} className="group flex flex-col gap-3">
                 <div className={clsx('flex h-[200px] items-end justify-center overflow-hidden rounded-[150px] sm:h-[300px]', person.bg)}>
                   <div className="relative aspect-square h-[80%] overflow-hidden rounded-full transition-transform duration-500 group-hover:-translate-y-2 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
-                    <img src="/website/info/avatars.jpg" alt="" className={clsx('absolute size-[434.78%] max-w-none', person.crop)} />
+                    <img src={publicAssetUrl('/website/info/avatars.jpg')} alt="" className={clsx('absolute size-[434.78%] max-w-none', person.crop)} />
                   </div>
                 </div>
                 <div>
@@ -147,7 +148,7 @@ export const About = () => {
       <Container className="pb-16 lg:pb-24">
         <Reveal>
           <div className="relative flex flex-col items-start gap-8 overflow-hidden rounded-[28px] p-8 sm:rounded-[36px] sm:p-14 lg:flex-row lg:items-center lg:gap-10">
-            <img src="/website/info/panel-progress.jpg" alt="" className="absolute inset-0 size-full object-cover" />
+            <img src={publicAssetUrl('/website/info/panel-progress.jpg')} alt="" className="absolute inset-0 size-full object-cover" />
             <h2 className="font-portal relative flex-1 text-[34px] font-light leading-[1.15] tracking-[-0.02em] text-white sm:text-[48px]">
               Come learn <em className="font-light italic text-blue-100">out loud</em> with us
             </h2>

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import clsx from 'clsx'
 
 import { useEntered } from '@/components/website/AuthShell'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Art panels for the auth screens. Positions come from the 792 x 928 Figma frames and are kept as
 // percentages so the cards stay in place when the panel is shorter or narrower than the design.
@@ -74,14 +75,14 @@ const Avatar = ({ person, size, className }: { person: keyof typeof AVATAR_OFFSE
   const [left, top] = AVATAR_OFFSETS[person]
   return (
     <span className={clsx('relative block shrink-0 overflow-hidden rounded-full', className)} style={{ width: size, height: size }}>
-      <img src="/website/auth/avatars.jpg" alt="" className="absolute size-[434.78%] max-w-none" style={{ left, top }} />
+      <img src={publicAssetUrl('/website/auth/avatars.jpg')} alt="" className="absolute size-[434.78%] max-w-none" style={{ left, top }} />
     </span>
   )
 }
 
 export const SignInArt = () => (
   <ArtPanel
-    image="/website/auth/art-signin.jpg"
+    image={publicAssetUrl('/website/auth/art-signin.jpg')}
     wash={0.3}
     title={
       <>
@@ -113,11 +114,11 @@ const STEPS = [
 ]
 
 export const RegisterArt = () => (
-  <ArtPanel image="/website/auth/art-register.jpg" wash={0.25} title="Three steps to your first class" titleWidth={560} titleSize={52}>
+  <ArtPanel image={publicAssetUrl('/website/auth/art-register.jpg')} wash={0.25} title="Three steps to your first class" titleWidth={560} titleSize={52}>
     {STEPS.map((step) => (
       <Widget key={step.title} style={at(step.left, step.top)} className="flex w-[360px] items-center gap-3.5">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-blue-50">
-          <img src={`/website/auth/${step.icon}`} alt="" width={22} height={22} />
+          <img src={publicAssetUrl(`/website/auth/${step.icon}`)} alt="" width={22} height={22} />
         </span>
         <span className="flex flex-col gap-px">
           <span className="text-base font-semibold text-slate-900">{step.title}</span>
@@ -129,7 +130,7 @@ export const RegisterArt = () => (
 )
 
 export const InstructorArt = () => (
-  <ArtPanel image="/website/auth/art-instructor.jpg" title="Your classes, marks and messages in one place" titleSize={50}>
+  <ArtPanel image={publicAssetUrl('/website/auth/art-instructor.jpg')} title="Your classes, marks and messages in one place" titleSize={50}>
     <Widget style={at(48, 560)} className="flex w-[300px] items-center gap-2.5">
       <Avatar person="kwabena" size={48} />
       <span className="flex flex-col gap-px">
@@ -146,7 +147,7 @@ export const InstructorArt = () => (
 
 export const AdminArt = () => (
   <ArtPanel
-    image="/website/auth/art-instructor.jpg"
+    image={publicAssetUrl('/website/auth/art-instructor.jpg')}
     wash={0.35}
     title={
       <>
@@ -156,17 +157,17 @@ export const AdminArt = () => (
   >
     <div className="absolute left-1/2 top-1/2 flex size-[200px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/[0.12]">
       <span className="flex size-[130px] items-center justify-center rounded-full bg-white">
-        <img src="/website/auth/icon-lock.svg" alt="" width={56} height={56} />
+        <img src={publicAssetUrl('/website/auth/icon-lock.svg')} alt="" width={56} height={56} />
       </span>
     </div>
   </ArtPanel>
 )
 
 export const ResetArt = () => (
-  <ArtPanel image="/website/auth/art-register.jpg" wash={0.1} title="Happens to everyone" titleWidth={560}>
+  <ArtPanel image={publicAssetUrl('/website/auth/art-register.jpg')} wash={0.1} title="Happens to everyone" titleWidth={560}>
     <Widget style={at(48, 700)} className="flex w-[300px] items-center gap-2.5">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-green-50">
-        <img src="/website/auth/icon-mail-green.svg" alt="" width={20} height={20} />
+        <img src={publicAssetUrl('/website/auth/icon-mail-green.svg')} alt="" width={20} height={20} />
       </span>
       <span className="flex flex-col gap-px">
         <span className="text-[15px] font-semibold text-slate-900">Reset link sent</span>
@@ -177,7 +178,7 @@ export const ResetArt = () => (
 )
 
 export const VerifyArt = () => (
-  <ArtPanel image="/website/auth/art-verify.jpg" wash={0.15} title={null}>
+  <ArtPanel image={publicAssetUrl('/website/auth/art-verify.jpg')} wash={0.15} title={null}>
     <Widget style={at(48, 720)} className="flex w-[260px] flex-col gap-1.5">
       <span className="text-xs font-semibold text-slate-600">Next up</span>
       <span className="text-xl font-bold text-slate-900">Pick your program</span>

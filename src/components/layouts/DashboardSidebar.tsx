@@ -8,6 +8,7 @@ import { payableRestriction, useRestrictionStore } from '@/store/restrictionStor
 import { formatCurrency } from '@/utils/format'
 import type { StudentRestriction } from '@/services/studentRestrictions'
 import { PortalIcon, PortalLogo, type PortalIconName } from '@/components/layouts/portal/PortalAssets'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Student portal sidebar, from the Figma "Student / Dashboard" and "Student / Profile" screens.
 // Items whose pages do not exist yet are shown as "Soon" instead of linking to nothing.
@@ -84,9 +85,9 @@ const NavRow = ({ item, current, count, onNavigate }: { item: NavItem; current: 
 
 const AppPromo = () => (
   <div className="relative overflow-hidden rounded-[20px] bg-blue-950 px-4 pb-4 pt-[18px] text-white">
-    <img src="/portal/texture-contour.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
+    <img src={publicAssetUrl('/portal/texture-contour.svg')} alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
     <div className="relative">
-      <img src="/portal/app-icon.svg" alt="" aria-hidden="true" className="h-9 w-9" />
+      <img src={publicAssetUrl('/portal/app-icon.svg')} alt="" aria-hidden="true" className="h-9 w-9" />
       <p className="mt-3 text-xl font-semibold leading-[1.12] tracking-[-0.02em]">
         Download our
         <br />
@@ -103,7 +104,7 @@ const PayPromo = ({ restriction }: { restriction: StudentRestriction }) => {
   const amount = formatCurrency(restriction.balance_due, restriction.currency ?? undefined)
   return (
     <div className="relative overflow-hidden rounded-[20px] bg-blue-950 px-4 pb-4 pt-[18px] text-white">
-      <img src="/portal/texture-contour.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
+      <img src={publicAssetUrl('/portal/texture-contour.svg')} alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
       <div className="relative">
         <p className="text-xl font-semibold leading-[1.12] tracking-[-0.02em]">Pay {amount} to restore access</p>
         <p className="mt-1.5 text-xs text-white/60">{restriction.course_title} opens again once the payment is confirmed.</p>

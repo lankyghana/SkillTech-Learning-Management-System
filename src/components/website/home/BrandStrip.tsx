@@ -1,5 +1,6 @@
 import { PortalLogo } from '@/components/layouts/portal/PortalAssets'
 import { Reveal } from '../Reveal'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Brand strip (Figma 156:336): the logo card on the left, and two tilted student ID cards on
 // the blue waves on the right. The cards fan out a little further under the pointer.
@@ -12,7 +13,7 @@ const StudentCard = ({ name, id, tone }: { name: string; id: string; tone: 'phot
         : 'relative flex h-[200px] w-[300px] flex-col overflow-hidden rounded-[22px] bg-white px-6 py-[22px] shadow-[0_30px_60px_-30px_rgba(2,6,23,0.7)] sm:h-[220px] sm:w-[360px]'
     }
   >
-    {tone === 'photo' && <img src="/website/student-card.jpg" alt="" className="absolute inset-0 size-full object-cover" />}
+    {tone === 'photo' && <img src={publicAssetUrl('/website/student-card.jpg')} alt="" className="absolute inset-0 size-full object-cover" />}
     <span className="relative flex items-center justify-between">
       <span className={tone === 'photo' ? 'font-portal text-[15px] font-bold' : 'font-portal text-[15px] font-bold text-[#172554]'}>SkillTech Cohort</span>
       <span aria-hidden="true" className={tone === 'photo' ? 'h-7 w-[38px] rounded-md bg-white/60' : 'h-7 w-[38px] rounded-md bg-blue-100'} />
@@ -30,7 +31,7 @@ export const BrandStrip = () => (
         <p className="text-center font-portal text-[18px] font-light text-slate-600 sm:text-[20px]">One cohort. One community. Live from Accra.</p>
       </Reveal>
       <Reveal delay={120} className="group relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-[32px] lg:w-[560px] lg:shrink-0">
-        <img src="/website/blue-waves.jpg" alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1500ms] ease-out group-hover:scale-105 motion-reduce:transition-none" />
+        <img src={publicAssetUrl('/website/blue-waves.jpg')} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1500ms] ease-out group-hover:scale-105 motion-reduce:transition-none" />
         <div className="relative -mb-14 -rotate-[5deg] transition-transform duration-500 group-hover:-translate-x-4 group-hover:-translate-y-2 group-hover:-rotate-[9deg] motion-reduce:transition-none">
           <StudentCard name="Akosua Mensah" id="SKT-C07-0142" tone="photo" />
         </div>

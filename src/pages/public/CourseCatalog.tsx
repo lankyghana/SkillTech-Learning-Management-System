@@ -16,6 +16,7 @@ import {
   type ProgramCategory,
   type ProgramCourse,
 } from '@/components/website/programs/programData'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Programs" (Figma 159:213): hero with search and category chips, the most popular
 // course, every program as a flip card, and the admissions call to action.
@@ -48,7 +49,7 @@ const useDebouncedValue = <T,>(value: T, delayMs: number) => {
 
 const SearchBar = ({ value, onChange }: { value: string; onChange: (next: string) => void }) => (
   <div className="flex w-full items-center gap-3 rounded-full border border-slate-300 bg-white px-5 py-4 transition-[border-color,box-shadow] duration-300 focus-within:border-blue-600 focus-within:shadow-[0_0_0_4px_rgba(37,99,235,0.12)]">
-    <img src="/website/programs/icon-search.svg" alt="" width={20} height={20} className="shrink-0" />
+    <img src={publicAssetUrl('/website/programs/icon-search.svg')} alt="" width={20} height={20} className="shrink-0" />
     <label className="sr-only" htmlFor="course-search">
       Search courses
     </label>
