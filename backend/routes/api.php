@@ -71,7 +71,8 @@ Route::get('/platform-settings', [PlatformSettingsController::class, 'show']);
 Route::post('/enrollment/quote', [EnrollmentPricingController::class, 'quote']);
 Route::post('/payments/initiate', [PaymentController::class, 'initiate'])->middleware('throttle:payments');
 Route::post('/payments/verify', [PaymentController::class, 'verify'])->middleware('throttle:payments');
-Route::post('/webhooks/paystack', [WebhookController::class, 'paystack'])->middleware('throttle:webhooks');
+// One route per provider that sends notifications; the address is the one registered with it.
+Route::post('/webhooks/paystack', [WebhookController::class, 'handle'])->defaults('gateway', 'paystack')->middleware('throttle:webhooks');
 
 // Private files. Not public: each controller requires a bearer token or a signed link and checks
 // the user's entitlement on every request. They have their own rate limit.

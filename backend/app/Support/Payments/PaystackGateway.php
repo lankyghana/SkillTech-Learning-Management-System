@@ -5,8 +5,9 @@ namespace App\Support\Payments;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\HeaderBag;
 
-class PaystackGateway implements PaymentGatewayContract
+class PaystackGateway implements HandlesPaymentWebhooks, PaymentGatewayContract
 {
     public function __construct(private readonly string $secretKey) {}
 
@@ -65,5 +66,39 @@ class PaystackGateway implements PaymentGatewayContract
             'currency' => is_string($currency) ? $currency : null,
             'raw' => $data,
         ];
+    }
+
+    public function readWebhook(string $payload, HeaderBag $headers): WebhookEvent
+    {
+        if (! $this->secretKey) {
+            throw WebhookRejected::notConfigured('Paystack is not configured');
+        }
+
+        $signature = (string) $headers->get('x-paystack-signature');
+
+        // Constant-time comparison, so response timing reveals nothing about the expected value.
+        if (! hash_equals(hash_hmac('sha512', $payload, $this->secretKey), $signature)) {
+            throw WebhookRejected::badSignature();
+        }
+
+        $body = json_decode($payload, true);
+        $event = is_array($body) ? ($body['event'] ?? null) : null;
+
+        if (! is_string($event) || $event === '') {
+            throw WebhookRejected::badPayload();
+        }
+
+        if ($event !== 'charge.success') {
+            return WebhookEvent::ignored();
+        }
+
+        $data = $body['data'] ?? null;
+        $reference = is_array($data) ? ($data['reference'] ?? null) : null;
+
+        if (! is_string($reference) || $reference === '') {
+            throw WebhookRejected::badPayload('No reference found in payload');
+        }
+
+        return WebhookEvent::paymentSucceeded($reference);
     }
 }

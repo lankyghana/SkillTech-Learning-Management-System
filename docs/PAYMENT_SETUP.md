@@ -29,6 +29,27 @@ This document explains how to set up Paystack with the Laravel backend and how t
 
 A short payment or another currency is not confirmed and nothing is credited. An overpayment is confirmed for the expected amount only: the difference is not credited, allocated or refunded automatically. Every case is flagged for an administrator and listed in payment reconciliation. Any refund is made by hand in the Paystack dashboard.
 
+## Payment gateways
+
+Providers sit behind two interfaces in `backend/app/Support/Payments`:
+
+| Interface | What it covers |
+|---|---|
+| `PaymentGatewayContract` | `initialize()` opens a checkout; `verify()` asks the provider about a reference and answers in the platform's status terms, with the amount in minor units. |
+| `HandlesPaymentWebhooks` | `readWebhook()` authenticates a notification from its raw body and headers, then returns a `WebhookEvent` (a reference to verify, or nothing to do), or throws `WebhookRejected`. |
+
+A notification never supplies an amount, a currency or a status. `PaymentSettlement` verifies the reference with the provider and `PaymentFulfillment` applies a confirmed payment, for the browser callback, the webhook and an administrator's re-verification alike.
+
+Only a gateway that implements both interfaces can be made active. Paystack does. Bulkclix does not, so `PUT /api/payment-gateway` refuses it.
+
+To complete another provider:
+
+1. Implement both interfaces, and add the gateway to `GatewayManager::resolve()`. Implementing `HandlesPaymentWebhooks` is what makes it activatable, so add it only once `initialize()` and `verify()` work.
+2. Add its webhook route in `routes/api.php` with `->defaults('gateway', '<name>')` and the `webhooks` rate limit, and list the route in `config/rbac.php`.
+3. Add it to the configuration checks in `PaymentController::planPayment()`, which still names Paystack and Bulkclix.
+
+After any change to a webhook route or its controller, rebuild the route cache on the server (`php artisan route:cache`), or notifications can fail. See [the release steps](./DEPLOYMENT.md#32-update-the-server).
+
 ## Security Notes
 
 - Never expose your `PAYSTACK_SECRET_KEY` in frontend code. It must only be used on the server.
