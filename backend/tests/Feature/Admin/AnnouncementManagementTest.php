@@ -108,17 +108,19 @@ class AnnouncementManagementTest extends AdminTestCase
         $this->assertSame('Corrected before anyone saw it.', DB::table('announcements')->where('id', $id)->value('content'));
 
         DB::table('announcements')->where('id', $id)->update(['publish_at' => now()->subHour()]);
-        $this->asAdmin()->putJson("/api/admin/announcements/{$id}", ['content' => 'Rewritten'])->assertStatus(409)->assertJsonPath('code', 'PUBLICATION_PUBLISHED_IMMUTABLE');
+        $this->asAdmin()->putJson("/api/admin/announcements/{$id}", ['publish_at' => now()->addWeek()->toIso8601String()])->assertStatus(409)->assertJsonPath('code', 'PUBLICATION_PUBLISHED_IMMUTABLE');
     }
 
-    public function test_editing_rules_mirror_notices(): void
+    public function test_what_can_be_edited_before_and_after_publication(): void
     {
         $id = $this->make();
         $this->asAdmin()->putJson("/api/admin/announcements/{$id}", ['title' => 'Holiday notice', 'content' => 'Closed on Friday and Monday.'])->assertOk()
             ->assertJsonPath('data.title', 'Holiday notice');
 
         $this->asAdmin()->postJson("/api/admin/announcements/{$id}/publish")->assertOk();
-        $this->asAdmin()->putJson("/api/admin/announcements/{$id}", ['content' => 'Rewritten'])->assertStatus(409)->assertJsonPath('code', 'PUBLICATION_PUBLISHED_IMMUTABLE');
+        // The wording can be corrected (#40); the audience cannot.
+        $this->asAdmin()->putJson("/api/admin/announcements/{$id}", ['content' => 'Corrected.'])->assertOk()->assertJsonPath('data.content', 'Corrected.');
+        $this->asAdmin()->putJson("/api/admin/announcements/{$id}", ['audience' => 'students'])->assertStatus(409)->assertJsonPath('code', 'PUBLICATION_PUBLISHED_IMMUTABLE');
         $this->asAdmin()->putJson("/api/admin/announcements/{$id}", ['expires_at' => now()->addWeek()->toIso8601String()])->assertOk();
 
         $this->asAdmin()->postJson("/api/admin/announcements/{$id}/archive")->assertOk();

@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { format } from 'date-fns'
 import { PortalIcon } from '@/components/layouts/portal/PortalAssets'
 import { shortDate } from '@/pages/student/dashboard/dates'
+import { getStudentAnnouncements, type StudentAnnouncement } from '@/services/studentAnnouncements'
 
 // Cards for the student dashboard, laid out after the Figma "Student / Dashboard" screen.
 
@@ -65,16 +66,82 @@ export const StatCard = ({ label, value, note, to, highlight }: StatCardProps) =
 
 /* ----------------------------------------------------------- Announcements */
 
-export const AnnouncementsCard = () => (
-  <section aria-label="Announcements" className={clsx(card, 'flex flex-col gap-3.5')}>
-    <p className={cardTitle}>Announcements</p>
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-2xl bg-slate-50 px-6 py-10 text-center">
-      <PortalIcon name="note" size={28} className="text-slate-400" />
-      <p className="text-sm font-semibold text-slate-900">No announcements yet</p>
-      <p className="max-w-xs text-xs text-slate-600">Updates from your instructors and the SkillTech team will appear here.</p>
-    </div>
-  </section>
-)
+const PREVIEW_LENGTH = 180
+
+const AnnouncementItem = ({ item }: { item: StudentAnnouncement }) => {
+  const [expanded, setExpanded] = useState(false)
+  const long = item.content.length > PREVIEW_LENGTH
+  const published = item.published_at ? new Date(item.published_at) : null
+
+  return (
+    <li className="rounded-2xl bg-slate-50 px-4 py-3">
+      <p className="break-words text-sm font-semibold text-slate-900">{item.title}</p>
+      <p className="mt-0.5 text-[11px] text-slate-600">
+        {item.audience_name ?? 'SkillTech'}
+        {published && !Number.isNaN(published.getTime()) ? ` · ${shortDate(published)}` : ''}
+      </p>
+      <p className="mt-1.5 whitespace-pre-line break-words text-[13px] text-slate-700">
+        {long && !expanded ? `${item.content.slice(0, PREVIEW_LENGTH).trimEnd()}…` : item.content}
+      </p>
+      {long ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+          className="mt-1 text-xs font-semibold text-blue-950 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {expanded ? 'Show less' : 'Read more'}
+        </button>
+      ) : null}
+    </li>
+  )
+}
+
+/** Loads on its own, so a failure here never hides the rest of the dashboard (#40). */
+export const AnnouncementsCard = () => {
+  const [items, setItems] = useState<StudentAnnouncement[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let current = true
+    setFailed(false)
+    getStudentAnnouncements()
+      .then((result) => current && setItems(result))
+      .catch(() => current && setFailed(true))
+    return () => {
+      current = false
+    }
+  }, [attempt])
+
+  return (
+    <section aria-label="Announcements" aria-busy={!failed && items === null} className={clsx(card, 'flex flex-col gap-3.5')}>
+      <p className={cardTitle}>Announcements</p>
+      {failed ? (
+        <div role="alert" className="text-sm text-red-700">
+          We couldn’t load your announcements.{' '}
+          <button type="button" onClick={() => setAttempt((value) => value + 1)} className="font-semibold underline">
+            Reload
+          </button>
+        </div>
+      ) : items === null ? (
+        <p className="text-sm text-slate-600">Loading…</p>
+      ) : items.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-2xl bg-slate-50 px-6 py-10 text-center">
+          <PortalIcon name="note" size={28} className="text-slate-400" />
+          <p className="text-sm font-semibold text-slate-900">No announcements yet</p>
+          <p className="max-w-xs text-xs text-slate-600">Updates from your instructors and the SkillTech team will appear here.</p>
+        </div>
+      ) : (
+        <ul className="flex max-h-[340px] flex-col gap-2.5 overflow-y-auto">
+          {items.map((item) => (
+            <AnnouncementItem key={item.id} item={item} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 /* ----------------------------------------------------------------- Next up */
 

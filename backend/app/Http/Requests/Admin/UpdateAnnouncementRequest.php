@@ -20,12 +20,14 @@ class UpdateAnnouncementRequest extends FormRequest
             'content' => ['sometimes', 'string', 'min:1', 'max:5000'],
             'audience' => ['sometimes', Rule::in(Announcement::AUDIENCES)],
             'course_id' => ['sometimes', 'nullable', 'uuid'],
+            'cohort_id' => ['sometimes', 'nullable', 'uuid'],
             'publish_at' => ['sometimes', 'nullable', 'date'],
             'expires_at' => ['sometimes', 'nullable', 'date'],
             'status' => ['prohibited'],
             'published_at' => ['prohibited'],
             'unpublished_at' => ['prohibited'],
             'author_id' => ['prohibited'],
+            'notified_at' => ['prohibited'],
         ];
     }
 }

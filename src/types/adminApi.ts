@@ -63,6 +63,61 @@ export interface Enrollment {
   access: { withdrawn: boolean; overdue: boolean; manually_restricted: boolean }
 }
 
+export type UserRole = 'admin' | 'instructor' | 'student'
+
+/** An account as the admin screens read it (#29). */
+export interface AdminUser {
+  id: number
+  name: string
+  email: string
+  role: UserRole
+  full_name?: string | null
+  phone?: string | null
+  bio?: string | null
+  avatar_url?: string | null
+  /** `active`, `suspended` (set by deactivation) or `pending` (a student with no active enrolment yet). */
+  status?: string
+  has_active_enrollment?: boolean
+  /** A protected administrator address; sent for a single account only. */
+  is_protected?: boolean
+  created_at: string
+}
+
+/** GET /api/admin/users. `counts` ignores the filters. */
+export interface AdminUsersPage extends Paginated<AdminUser> {
+  counts: Record<'all' | UserRole, number>
+}
+
+export interface AccountNotice {
+  id: string
+  title: string
+  body: string
+  category: string
+  published_at: string | null
+  expires_at: string | null
+  created_by: { id: number; name: string } | null
+}
+
+/** A restriction record that has not been released. */
+export interface AccountRestriction {
+  id: string
+  scope: 'account' | 'enrollment'
+  reason: string
+  note: string | null
+  release_condition: string
+  restricted_at: string | null
+  /** Empty when the system placed it. */
+  restricted_by: { id: number; name: string } | null
+  course: { id: string; title: string } | null
+}
+
+/** GET /api/admin/users/{id}. */
+export interface AdminUserDetail extends AdminUser {
+  enrollments: Enrollment[]
+  notices: AccountNotice[]
+  restrictions: AccountRestriction[]
+}
+
 export type PaymentStatus = 'pending' | 'successful' | 'failed'
 export type ReviewDecision = 'reviewed' | 'flagged'
 
@@ -259,4 +314,26 @@ export interface AdminDashboardData {
     reconciliation: { total: number } | null
   }
   recent_activity: AuditEntry[] | null
+}
+
+// ---- Announcements (#40) -------------------------------------------------------------------
+
+export type AnnouncementAudience = 'platform' | 'students' | 'instructors' | 'course' | 'cohort'
+
+/** What recipients would experience now; `status` is what an administrator decided. */
+export type AnnouncementPhase = 'draft' | 'scheduled' | 'live' | 'expired' | 'unpublished' | 'archived'
+
+export interface AdminAnnouncement {
+  id: string
+  title: string
+  content: string
+  audience: AnnouncementAudience
+  course: { id: string; title: string } | null
+  cohort: { id: string; code: string; name: string } | null
+  status: 'draft' | 'published' | 'unpublished' | 'archived'
+  /** Once true, only the title, message and expiry can be changed. */
+  was_live: boolean
+  phase: AnnouncementPhase
+  publish_at: string | null
+  expires_at: string | null
 }

@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/Button'
 import { instructorService } from '@/services/instructor'
 import CourseThumbnail from '@/components/ui/CourseThumbnail'
 import { useAuth } from '@/hooks/useAuth'
-import { usePlatformStore } from '@/store/platformStore'
 
 export type CourseFormValues = {
   id?: string
@@ -32,14 +31,8 @@ type Props = {
 }
 
 export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
-  const platformCurrency = usePlatformStore((s) => s.currency)
-  const supportedCurrencies = usePlatformStore((s) => s.supportedCurrencies)
-  const currencyOptions = supportedCurrencies.length ? supportedCurrencies : (platformCurrency ? [platformCurrency] : [])
-
   const { register, handleSubmit, watch, setValue } = useForm<CourseFormValues>({
     defaultValues: {
-      status: 'published',
-      price: 0,
       max_students: null,
       ...initial,
     },
@@ -52,14 +45,6 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
   const [saveError, setSaveError] = useState<string | null>(null)
   const { appUser } = useAuth()
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    if (!initial?.currency) {
-      if (platformCurrency) {
-        setValue('currency', platformCurrency, { shouldDirty: false })
-      }
-    }
-  }, [initial?.currency, platformCurrency, setValue])
 
   /* ---------------------- IMAGE UPLOAD ---------------------- */
 
@@ -100,9 +85,7 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
 
       const payload = {
         ...values,
-        price: sanitizeNumber(values.price) ?? 0,
         max_students: sanitizeNumber(values.max_students),
-        currency: values.currency ?? platformCurrency ?? undefined,
         start_date: startDateIso,
       }
 
@@ -131,11 +114,8 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
           title: values.title?.trim(),
           short_description: values.short_description ?? undefined,
           description: values.description ?? undefined,
-          price: sanitizeNumber(values.price) ?? 0,
-          currency: values.currency ?? platformCurrency ?? undefined,
           max_students: sanitizeNumber(values.max_students),
           start_date: values.start_date ? new Date(String(values.start_date)).toISOString() : undefined,
-          status: values.status,
           thumbnail_url: thumbnailPreview ?? values.thumbnail_url ?? undefined,
         } as const
 
@@ -144,11 +124,6 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
             title: payload.title,
             short_description: payload.short_description,
             description: payload.description ?? undefined,
-            price: payload.price,
-            currency: payload.currency,
-            max_students: payload.max_students,
-            start_date: payload.start_date,
-            status: payload.status,
             thumbnail_url: payload.thumbnail_url,
           })
 
@@ -168,11 +143,8 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
           title: payload.title,
           description: payload.description,
           short_description: payload.short_description,
-          price: payload.price,
-          currency: payload.currency,
           max_students: payload.max_students,
           start_date: payload.start_date,
-          status: payload.status,
           thumbnail_url: payload.thumbnail_url,
         })
 
@@ -187,7 +159,7 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
         setSaving(false)
       }
     },
-    [platformCurrency, setValue, thumbnailPreview]
+    [setValue, thumbnailPreview]
   )
 
   const scheduleAutosave = useCallback(
@@ -245,13 +217,6 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
 
           <div className="grid gap-4 md:grid-cols-3">
             <Input
-              label="Price"
-              type="number"
-              placeholder="0"
-              {...register('price')}
-            />
-
-            <Input
               label="Start date"
               type="datetime-local"
               helperText="Required. Saved as UTC; students will be blocked until start."
@@ -264,23 +229,6 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
               placeholder="Unlimited"
               {...register('max_students')}
             />
-
-            <div>
-              <label htmlFor="instructor-course-currency" className="text-xs font-semibold uppercase tracking-[0.3em] text-text-soft">
-                Currency
-              </label>
-              <select
-                id="instructor-course-currency"
-                className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
-                {...register('currency')}
-              >
-                {currencyOptions.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
           <div>
@@ -322,6 +270,10 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
           )}
         </div>
       </div>
+
+      <p className="text-sm text-text-soft">
+        The course is saved as a draft. An administrator sets its price and publishes it.
+      </p>
 
       <div className="flex gap-3">
         <Button type="submit" disabled={isLoading}>

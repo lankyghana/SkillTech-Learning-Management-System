@@ -1,5 +1,5 @@
 import type { ChipTone } from '@/components/admin/StatusChip'
-import type { ManagedUser } from '@/hooks/useAdminUsers'
+import type { AdminUser } from '@/types/adminApi'
 
 const ACCOUNT_STATUSES: Record<string, { label: string; tone: ChipTone }> = {
   active: { label: 'Active', tone: 'green' },
@@ -8,7 +8,7 @@ const ACCOUNT_STATUSES: Record<string, { label: string; tone: ChipTone }> = {
 }
 
 /** The label and colour for an account's stored status. */
-export const accountStatus = (user: ManagedUser) => {
+export const accountStatus = (user: Pick<AdminUser, 'status'>) => {
   // The server treats an account with no status as active.
   const key = user.status || 'active'
   return ACCOUNT_STATUSES[key] ?? { label: key.charAt(0).toUpperCase() + key.slice(1), tone: 'grey' as ChipTone }

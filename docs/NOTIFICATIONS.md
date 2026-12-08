@@ -19,14 +19,14 @@ Dismissing removes the row. Deleting a user removes their notifications. Nothing
 
 ## Events
 
-The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message` and the two payment events are raised today.** The other events are defined here for the issue named against each to wire up.
+The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message`, `announcement.published` and the two payment events are raised today.** The other events are defined here for the issue named against each to wire up.
 
 | Type | Raised when | Recipients | Roles allowed | Wired by |
 | --- | --- | --- | --- | --- |
 | `assignment.published` | An assignment becomes available in a course | Students with an active enrolment in that course | Student | #60 |
 | `quiz.published` | A quiz becomes available in a course | Students with an active enrolment in that course | Student | #60 |
 | `grade.released` | A grade becomes visible to the student | The student whose work was graded | Student | #60 |
-| `announcement.published` | An announcement goes live | The announcement's audience (everyone, students, instructors, or one course) | Student, instructor, admin | #60, #76 |
+| `announcement.published` | An announcement goes live | The announcement's audience (everyone, students, instructors, one course or one cohort) | Student, instructor, admin | #40 (done) |
 | `payment.due_soon` | An installment is approaching its due date, or course access is about to pause | The student who owes it | Student | #49 (done) |
 | `payment.overdue` | An installment is past its due date and grace period | The student who owes it | Student | #49 (done) |
 | `submission.received` | A student submits or resubmits work | Instructors currently assigned to the course | Instructor | #76 |
@@ -121,6 +121,33 @@ Each item is `id`, `type`, `title`, `body`, `link`, `subject`, `read_at`, `creat
 ## Frontend
 
 `src/components/notifications/NotificationBell.tsx` is the indicator and list used by all three portal top bars, with `useNotifications` for its data and `src/services/notifications.ts` for the calls. The unread count is read when the portal opens, every minute, and when the window regains focus; the list is read only when it is opened.
+
+## Announcements (#40)
+
+`App\Services\AnnouncementDelivery` holds both the recipient rule and the student dashboard rule.
+
+| Audience | Notified | On a student's dashboard |
+| --- | --- | --- |
+| `platform` | Every active account | Every student |
+| `students`, `instructors` | Active accounts with that role | Students only for `students` |
+| `cohort` | Students with an active or completed enrolment in the cohort | The same students |
+| `course` | Such students of the course, and its current instructors | The same students |
+
+An active account is one that can use the platform now: not suspended or otherwise restricted, and for a student also `active` with an active enrolment.
+
+- Publishing delivers at once, within the request. A future `publish_at` is delivered by `php artisan announcements:deliver`, scheduled every five minutes, which also retries a delivery that failed.
+- Each announcement is delivered once (`announcements.notified_at`). Someone who joins the audience later sees it on the dashboard but gets no notification. Someone who leaves it keeps the notification already sent.
+- **Editing** rewrites the delivered notifications. Read state is kept and dismissed ones do not return.
+- **Unpublishing or archiving** removes them. Publishing again delivers afresh, as unread.
+- **Expiry** takes it off the dashboard only.
+
+### Deploying
+
+Run the migrations `2026_12_08_000002_create_notifications_table` and `2026_12_08_000004_add_notified_at_to_announcements_table` with the release: without the second, announcements cannot be unpublished or archived. For scheduled announcements the server's cron must run `php artisan schedule:run` every minute (on cPanel, under Cron Jobs):
+
+```
+* * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1
+```
 
 ## Email
 

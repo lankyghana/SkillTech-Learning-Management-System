@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
 use App\Http\Controllers\Api\Admin\SettingsController;
+use App\Http\Controllers\Api\Admin\UserDirectoryController;
 use App\Http\Controllers\Api\AdminActivationController;
 use App\Http\Controllers\Api\AdminMetricsController;
 use App\Http\Controllers\Api\AssignmentController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\PlatformSettingsController;
 use App\Http\Controllers\Api\SessionsController;
+use App\Http\Controllers\Api\StudentAnnouncementsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
 use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\StudentInstallmentController;
@@ -124,6 +126,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     Route::middleware(['permission:portal.student'])->group(function () {
         // Dashboards
         Route::get('/student/dashboard', StudentDashboardController::class);
+        // Live announcements addressed to this student (#40).
+        Route::get('/student/announcements', StudentAnnouncementsController::class);
         Route::get('/enrollment-status/{courseId}', [EnrollmentController::class, 'status'])
             ->middleware('permission:enrollment.read.self');
         Route::get('/student/enrollments', [EnrollmentController::class, 'studentIndex'])
@@ -213,6 +217,10 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/certificates', [CertificateController::class, 'adminIndex']);
         Route::post('/admin/certificates/issue', [CertificateController::class, 'issue']);
         Route::get('/admin/certificates/{id}/pdf', [CertificateController::class, 'downloadAdmin']);
+
+        // Finding accounts and reading one in full (#29): paginated and read only.
+        Route::get('/admin/users', [UserDirectoryController::class, 'index']);
+        Route::get('/admin/users/{id}', [UserDirectoryController::class, 'show']);
 
         // User management
         Route::get('/users', [UserController::class, 'index']);

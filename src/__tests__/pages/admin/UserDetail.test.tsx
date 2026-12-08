@@ -25,23 +25,33 @@ const student = {
   created_at: '2026-03-04T10:00:00Z',
 }
 
+const enrollment = (id: string, title: string | null, overrides: Record<string, unknown> = {}) => ({
+  id,
+  course: title ? { id: `c-${id}`, title } : null,
+  cohort: null,
+  status: 'active',
+  payment_status: 'paid',
+  enrolled_at: '2026-04-01T10:00:00Z',
+  currency: 'GHS',
+  balance_minor: 0,
+  access: { withdrawn: false, overdue: false, manually_restricted: false },
+  ...overrides,
+})
+
 const enrollments = [
-  { id: 'e1', course_id: 'c1', payment_status: 'paid', enrolled_at: '2026-04-01T10:00:00Z' },
-  { id: 'e2', course_id: 'c2', payment_status: 'pending', enrolled_at: '2026-05-02T10:00:00Z' },
-  { id: 'e3', course_id: 'gone', payment_status: 'failed', enrolled_at: '2026-05-03T10:00:00Z' },
+  enrollment('e1', 'Web Development', { cohort: { id: 'k1', code: 'JAN-27', name: 'January intake', status: 'active' } }),
+  enrollment('e2', 'UX Research', { payment_status: 'pending', balance_minor: 25000 }),
+  enrollment('e3', null, { payment_status: 'failed' }),
 ]
 
-const serve = (overrides: Record<string, unknown> = {}) =>
+const detail = (overrides: Record<string, unknown> = {}) => ({ ...student, enrollments, notices: [], restrictions: [], ...overrides })
+
+/** Answers the one request the page makes with this account, or fails it. */
+const serve = (account: Record<string, unknown> | Error = {}) =>
   get.mockImplementation(async (url: string) => {
-    if (url in overrides) {
-      const value = overrides[url]
-      if (value instanceof Error) throw value
-      return { data: value } as never
-    }
-    if (url === '/api/users/7') return { data: student } as never
-    if (url === '/api/users/7/enrollments') return { data: enrollments } as never
-    if (url === '/api/admin/courses') return { data: [{ id: 'c1', title: 'Web Development' }, { id: 'c2', title: 'UX Research' }] } as never
-    throw new Error('unexpected request ' + url)
+    if (url !== '/api/admin/users/7') throw new Error('unexpected request ' + url)
+    if (account instanceof Error) throw account
+    return { data: { data: detail(account) } } as never
   })
 
 const renderAt = (path = '/admin/users/7') =>
@@ -67,7 +77,7 @@ describe('User detail page', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows the account, its profile and its enrolments with course names', async () => {
+  it('shows the profile and each enrolment with its cohort and payment status', async () => {
     serve()
     renderAt()
 
@@ -79,12 +89,66 @@ describe('User detail page', () => {
     const items = within(screen.getByRole('region', { name: 'Enrolments' })).getAllByRole('listitem')
     expect(items).toHaveLength(3)
     expect(items[0]).toHaveTextContent('Web Development')
+    expect(items[0]).toHaveTextContent('January intake (JAN-27)')
     expect(items[0]).toHaveTextContent('Paid in full')
-    expect(items[1]).toHaveTextContent('UX Research')
+    expect(within(items[0]).getByRole('link', { name: 'Web Development' })).toHaveAttribute('href', '/admin/enrollments/e1')
+    expect(items[1]).toHaveTextContent('No cohort')
     expect(items[1]).toHaveTextContent('Balance due')
+    expect(items[1]).toHaveTextContent(/GHS 250 outstanding/)
     expect(items[2]).toHaveTextContent('Course unavailable')
     expect(items[2]).toHaveTextContent('Failed')
     expect(screen.getByRole('link', { name: 'Users' })).toHaveAttribute('href', '/admin/users')
+  })
+
+  it('says when there are no restrictions or notices', async () => {
+    serve()
+    renderAt()
+
+    expect(await screen.findByText('No restrictions on this account.')).toBeInTheDocument()
+    expect(screen.getByText('No active notices on this account.')).toBeInTheDocument()
+  })
+
+  it('shows a deactivated account, its paused courses and its open restriction records', async () => {
+    serve({
+      status: 'suspended',
+      enrollments: [
+        enrollment('e1', 'Web Development', { access: { withdrawn: false, overdue: true, manually_restricted: true } }),
+        // A withdrawn enrolment is not "paused": it is gone.
+        enrollment('e2', 'UX Research', { status: 'withdrawn', access: { withdrawn: true, overdue: false, manually_restricted: true } }),
+      ],
+      restrictions: [
+        { id: 'r1', scope: 'account', reason: 'policy', note: 'Shared a password', release_condition: 'admin_only', restricted_at: '2026-06-01T10:00:00Z', restricted_by: { id: 1, name: 'Admin One' }, course: null },
+        { id: 'r2', scope: 'enrollment', reason: 'overdue_installment', note: null, release_condition: 'overdue_settled', restricted_at: '2026-06-02T10:00:00Z', restricted_by: null, course: { id: 'c-e1', title: 'Web Development' } },
+      ],
+    })
+    renderAt()
+
+    const card = await screen.findByRole('region', { name: 'Restrictions' })
+    expect(card).toHaveTextContent('Deactivated: this account cannot sign in.')
+    expect(card).toHaveTextContent('Administrator hold')
+    expect(card).toHaveTextContent('Overdue balance')
+    expect(card).not.toHaveTextContent('UX Research')
+    expect(card).toHaveTextContent('Whole account · Conduct or policy')
+    expect(card).toHaveTextContent('Shared a password')
+    expect(card).toHaveTextContent('by Admin One')
+    expect(card).toHaveTextContent('Web Development · Overdue instalment')
+    expect(card).toHaveTextContent('by the system')
+    expect(card).not.toHaveTextContent('No restrictions')
+  })
+
+  it('shows the active notices on the account', async () => {
+    serve({
+      notices: [
+        { id: 'n1', title: 'Bring your ID', body: 'Visit the office this week.', category: 'account', published_at: '2026-06-01T10:00:00Z', expires_at: '2026-07-01T10:00:00Z', created_by: { id: 1, name: 'Admin One' } },
+      ],
+    })
+    renderAt()
+
+    const card = await screen.findByRole('region', { name: 'Active notices' })
+    expect(card).toHaveTextContent('Bring your ID')
+    expect(card).toHaveTextContent('Visit the office this week.')
+    expect(card).toHaveTextContent('by Admin One')
+    expect(card).toHaveTextContent('expires 1 Jul 2026')
   })
 
   it('shows a loading state first', () => {
@@ -95,16 +159,15 @@ describe('User detail page', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument()
   })
 
-  it('does not ask for enrolments of an instructor', async () => {
-    serve({ '/api/users/7': { ...student, role: 'instructor' } })
+  it('says that enrolments are for students when an instructor has none', async () => {
+    serve({ role: 'instructor', enrollments: [] })
     renderAt()
 
     expect(await screen.findByText('Enrolments apply to students only.')).toBeInTheDocument()
-    expect(get).not.toHaveBeenCalledWith('/api/users/7/enrollments')
   })
 
   it('says when a student has no enrolments', async () => {
-    serve({ '/api/users/7/enrollments': [] })
+    serve({ enrollments: [] })
     renderAt()
 
     expect(await screen.findByText('No enrolments yet.')).toBeInTheDocument()
@@ -118,7 +181,7 @@ describe('User detail page', () => {
   })
 
   it('reports a failed request, and can try again', async () => {
-    serve({ '/api/users/7': new Error('offline') })
+    serve(new Error('offline'))
     renderAt()
 
     expect(await screen.findByRole('alert')).toHaveTextContent("couldn't load this account")
@@ -127,15 +190,6 @@ describe('User detail page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('heading', { name: 'Kofi Adjei' })).toBeInTheDocument()
-  })
-
-  it('keeps the account visible when only the enrolments fail', async () => {
-    serve({ '/api/users/7/enrollments': new Error('offline') })
-    renderAt()
-
-    expect(await screen.findByRole('heading', { name: 'Kofi Adjei' })).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent("couldn't load this student's enrolments")
-    expect(screen.queryByText('No enrolments yet.')).not.toBeInTheDocument()
   })
 
   it('edits with the saved bio in the form, so saving does not wipe it', async () => {
@@ -189,7 +243,7 @@ describe('User detail page', () => {
   it('deactivates only after a reason is given, then shows the new status', async () => {
     serve()
     post.mockImplementation(async () => {
-      serve({ '/api/users/7': { ...student, status: 'suspended' } })
+      serve({ status: 'suspended' })
       return { data: {} } as never
     })
     renderAt()
@@ -212,7 +266,7 @@ describe('User detail page', () => {
   })
 
   it('reactivates only after a reason is given, then shows the new status', async () => {
-    serve({ '/api/users/7': { ...student, status: 'suspended' } })
+    serve({ status: 'suspended' })
     post.mockImplementation(async () => {
       serve()
       return { data: {} } as never
@@ -275,7 +329,7 @@ describe('User detail page', () => {
   })
 
   it('offers no deactivation for a protected administrator', async () => {
-    serve({ '/api/users/7': { ...student, role: 'admin', is_protected: true } })
+    serve({ role: 'admin', is_protected: true })
     renderAt()
     await screen.findByRole('heading', { name: 'Kofi Adjei' })
 
@@ -284,7 +338,7 @@ describe('User detail page', () => {
   })
 
   it("offers no delete button on the administrator's own account", async () => {
-    serve({ '/api/users/7': { ...student, id: 1, role: 'admin' } })
+    serve({ id: 1, role: 'admin' })
     renderAt('/admin/users/7')
 
     expect(await screen.findByRole('heading', { name: 'Kofi Adjei' })).toBeInTheDocument()

@@ -55,6 +55,51 @@ return [
         'GET api/submission-files/{fileId}/download',
     ],
 
+    // Every route an instructor account can pass, with the check that keeps it in scope (#78).
+    // InstructorBoundaryTest fails when a route is missing here or has no refusal test.
+    'instructor_boundary' => [
+        // A request about a course the instructor is not currently assigned to is refused,
+        // or (listings) leaves that course out.
+        'course_scoped' => [
+            'GET api/instructor/dashboard' => 'InstructorCourses::for (InstructorScope::courseIds)',
+            'GET api/instructor/courses' => 'InstructorCourses::for (InstructorScope::courseIds)',
+            'GET api/instructor/courses/{id}' => 'InstructorScope::teaches',
+            'PUT api/courses/{id}' => 'CoursePolicy::update; CourseFields for administrator-only fields',
+            'POST api/uploads' => 'CoursePolicy::teach for course files; without a course, public images only',
+            'GET api/courses/{courseId}/materials' => 'CoursePolicy::teach',
+            'POST api/courses/{courseId}/materials' => 'CoursePolicy::teach; links to stored files must stay in the course',
+            'PUT api/courses/{courseId}/materials/order' => 'CoursePolicy::teach',
+            'PUT api/courses/{courseId}/materials/{materialId}' => 'CoursePolicy::teach; material must belong to the course',
+            'POST api/courses/{courseId}/materials/{materialId}/file' => 'CoursePolicy::teach; material must belong to the course',
+            'DELETE api/courses/{courseId}/materials/{materialId}' => 'CoursePolicy::teach; material must belong to the course',
+            'GET api/courses/{courseId}/resources' => 'CoursePolicy::teach',
+            'GET api/assignments' => 'InstructorScope::courseIds, plus own assignments without a course',
+            'POST api/assignments' => 'CoursePolicy::teach on the chosen course',
+            'GET api/assignments/{id}' => 'AssignmentPolicy::view',
+            'PUT api/assignments/{id}' => 'AssignmentPolicy::update; CoursePolicy::teach on a new course',
+            'DELETE api/assignments/{id}' => 'AssignmentPolicy::delete',
+            'GET api/assignments/{id}/submissions' => 'AssignmentPolicy::grade',
+            'POST api/submissions/{id}/grade' => 'SubmissionPolicy::grade (AssignmentPolicy::grade)',
+            'GET api/resources/{resourceId}/download' => 'CourseAccess::contentAccess (CoursePolicy::teach)',
+            'GET api/course-files/{courseId}/legacy/{path}' => 'CourseAccess::contentAccess (CoursePolicy::teach)',
+            'GET api/course-files/{courseId}/{name}' => 'CourseAccess::contentAccess (CoursePolicy::teach)',
+            'GET api/submission-files/{fileId}/download' => 'AssignmentPolicy::grade',
+        ],
+
+        // The caller's own records, or a new record of their own. No existing course is involved.
+        'own_account' => [
+            'POST api/logout' => 'The token that sent the request',
+            'GET api/user' => 'The signed-in account',
+            'POST api/user/profile' => 'The signed-in account',
+            'GET api/notifications' => 'NotificationController::own',
+            'GET api/notifications/unread-count' => 'NotificationController::own',
+            'POST api/notifications/read-all' => 'NotificationController::own',
+            'POST api/notifications/{id}/read' => 'NotificationController::own',
+            'DELETE api/notifications/{id}' => 'NotificationController::own',
+            'POST api/courses' => 'CoursePolicy::create; an instructor gets an unpriced draft',
+        ],
+    ],
+
     'route_permissions' => [
         'POST api/logout' => ['account.self'],
         'GET api/user' => ['account.self'],
@@ -68,6 +113,7 @@ return [
         'POST api/admin/notifications' => ['admin.manage'],
 
         'GET api/student/dashboard' => ['portal.student'],
+        'GET api/student/announcements' => ['portal.student'],
         'GET api/enrollment-status/{courseId}' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/enrollments' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/enrollments/{enrollment}/installments' => ['portal.student', 'financial.read.self'],
@@ -111,6 +157,8 @@ return [
         'GET api/admin/certificates' => ['admin.manage'],
         'POST api/admin/certificates/issue' => ['admin.manage'],
         'GET api/admin/certificates/{id}/pdf' => ['admin.manage'],
+        'GET api/admin/users' => ['admin.manage'],
+        'GET api/admin/users/{id}' => ['admin.manage'],
         'GET api/users' => ['admin.manage'],
         'POST api/users' => ['admin.manage'],
         'GET api/users/{id}' => ['admin.manage'],
