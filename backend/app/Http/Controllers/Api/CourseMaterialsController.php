@@ -59,6 +59,10 @@ class CourseMaterialsController extends Controller
             'url.prohibits' => 'Add a file or a link, not both.',
         ]);
 
+        if (isset($validated['url']) && ! $request->user()->isAdmin()) {
+            $this->assertLinkStaysInCourse($course, $validated['url']);
+        }
+
         $id = (string) Str::uuid();
         $row = [
             'id' => $id,
@@ -185,6 +189,30 @@ class CourseMaterialsController extends Controller
         }
 
         return $course;
+    }
+
+    /**
+     * A link to one of this application's own files is served by the download endpoint, which
+     * only checks the course the material is in. So an instructor may link this course's uploads
+     * and older uploads no other course uses, and nothing else that is stored here (#78).
+     */
+    private function assertLinkStaysInCourse(Course $course, string $url): void
+    {
+        $path = ResourceFiles::storedPath((object) ['url' => $url]);
+
+        if ($path === null) {
+            return;
+        }
+
+        $courseId = (string) $course->id;
+        $olderUpload = str_starts_with($path, 'uploads/')
+            && (LessonFiles::isUsedBy($course, $path) || ! LessonFiles::isUsedByAnotherCourse($path, $courseId));
+
+        if (! str_starts_with($path, LessonFiles::FOLDER . "/{$courseId}/") && ! $olderUpload) {
+            throw ValidationException::withMessages([
+                'url' => ['This link points to a file that does not belong to this course. Upload the file instead.'],
+            ]);
+        }
     }
 
     private function material(Course $course, string $materialId): object

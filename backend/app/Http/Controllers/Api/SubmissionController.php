@@ -130,7 +130,7 @@ class SubmissionController extends Controller
     }
 
     /**
-     * Download a submitted file: its author, or whoever may view the assignment's submissions.
+     * Download a submitted file: its author, or whoever may grade the assignment's work.
      */
     public function download(Request $request, string $fileId)
     {
@@ -148,7 +148,7 @@ class SubmissionController extends Controller
         }
 
         $isAuthor = (string) $submission->user_id === (string) $viewer->id;
-        $isGrader = $submission->assignment && $viewer->can('view', $submission->assignment);
+        $isGrader = $submission->assignment && $viewer->can('grade', $submission->assignment);
 
         if ($viewer->isAccountRestricted() || ! ($isAuthor || $isGrader)) {
             return response()->json(['message' => 'You do not have access to this file.'], 403);

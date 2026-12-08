@@ -299,12 +299,16 @@ All of these need `teaching.manage` and are limited to administrators and the in
 
 **Course fields.** `PUT /api/courses/{id}` accepts `title`, `short_description`, `description` and the thumbnail from an instructor. `price`, `price_minor`, `currency`, `start_date`, `end_date`, `duration_weeks`, `status` and `published` are administrator-only: if an instructor sends any of them the request is refused with `403`, `code: ADMIN_ONLY_FIELDS` and the `fields` it named, and nothing is saved. Assigned instructors can edit draft courses too.
 
+**Creating a course.** A course an instructor creates with `POST /api/courses` is an unpublished draft with no price, in the platform currency: `price`, `price_minor`, `currency`, `status` and `published` are ignored, and an administrator sets them afterwards. `start_date` is still required.
+
+**Changing an assignment's course.** `PUT /api/assignments/{id}` refuses an instructor who sends `course_id: null` for an assignment that has a course (`403`), and one who changes the course of an assignment with submissions (`409`, `code: ASSIGNMENT_HAS_SUBMISSIONS`). Submissions on an assignment without a course can be read only by an administrator.
+
 **Materials.** Stored in `resources`, now with `published` (new materials start as drafts), `position`, `original_name` and `size_bytes`.
 
 | Method and path | Does |
 | --- | --- |
 | `GET /api/courses/{courseId}/materials` | Every material, drafts included, in order. |
-| `POST /api/courses/{courseId}/materials` | Multipart: `title`, optional `description` and `published`, and either `file` or `url` (http/https). Added at the end. `201`. |
+| `POST /api/courses/{courseId}/materials` | Multipart: `title`, optional `description` and `published`, and either `file` or `url` (http/https). Added at the end. `201`. An instructor's `url` may not point at a file stored by this application unless it is this course's upload or an older upload no other course uses (`422`). |
 | `PUT /api/courses/{courseId}/materials/{id}` | `title`, `description`, `published`. |
 | `POST /api/courses/{courseId}/materials/{id}/file` | Replace the file, keeping title, place and publication. |
 | `DELETE /api/courses/{courseId}/materials/{id}` | Remove it. The stored file stays on the private disk, since lesson text may link to it. `204`. |

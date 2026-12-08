@@ -43,8 +43,8 @@ export const CourseCreate = () => {
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="space-y-2 max-w-xl">
             <p className="text-xs uppercase tracking-[0.5em] text-white/70">Operations suite</p>
-            <h1 className="text-3xl font-semibold tracking-tight">Launch new course</h1>
-            <p className="text-white/80">Share cohort details, pricing, and visuals in one pass. Keep students aligned with a polished launch experience.</p>
+            <h1 className="text-3xl font-semibold tracking-tight">Create a course</h1>
+            <p className="text-white/80">Share the cohort details and visuals. Pricing and publishing are handled by an administrator.</p>
           </div>
           <Button variant="ghost" onClick={() => navigate(-1)} className="border border-white/30 text-white hover:bg-white/10">
             Back

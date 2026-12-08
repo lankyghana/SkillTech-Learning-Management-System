@@ -39,6 +39,9 @@ Within a course they teach, instructors change the teaching content only (#67): 
 - **Instructor course listing (#66) and dashboard (#65).** `GET /api/instructor/courses`, `GET /api/instructor/courses/{id}` and `GET /api/instructor/dashboard` (`portal.instructor`) return only the courses `InstructorScope` resolves (the dashboard's counts, sessions, deadlines and grading queue too); any other course is refused with 403. Every instructor endpoint checks the same resolver: course updates and uploads (`CoursePolicy::teach`), assignments, submissions and grading (`AssignmentPolicy`, `SubmissionPolicy`), course resources and files (`CourseAccess`), and the assignment listing (`InstructorScope::courseIds`).
 - An assignment can be edited or deleted by an admin or by an instructor currently assigned to its course, whoever created it. An assignment without a course belongs to the instructor who created it.
 - Only admins delete courses. An instructor archives their own course instead.
+- A course an instructor creates is an unpriced draft; an administrator prices and publishes it.
+- Students' work is read and graded by an instructor only through a course they are currently assigned to.
+- The instructor boundary is inventoried and reviewed in [`INSTRUCTOR_BOUNDARY.md`](./INSTRUCTOR_BOUNDARY.md) (#78).
 
 ## Enforcement
 
@@ -83,5 +86,6 @@ Nothing prunes or archives these entries: the audit log is append-only. Producti
 
 - `RbacMatrixTest` checks that every API route is explicitly public, a signed download route, or has authentication and the exact permissions declared in `config/rbac.php`, that all permissions are documented above, and that instructors hold no financial or administrative permission.
 - `RoleAccessTest` exercises allowed and denied calls for the main protected resource families: student portal/enrollments, financial records, submissions and grades, teaching resources, certificates, and administrative operations. Negative cases assert the consistent 403/404 response bodies.
+- `InstructorBoundaryTest` checks every route an instructor can pass against `instructor_boundary`: unassigned courses are refused and no response carries student financial data.
 - `RoleRefusalTest` calls every route in `route_permissions` signed out, and as each role that lacks its permission, and expects 401 or 403. It also checks that a student cannot read an assignment from another course.
-- When adding an API route, add it to `route_permissions` (or `public_routes` / `signed_routes`) and add its permission code to the matrix above and to `config('rbac.permissions')` if it is new.
+- When adding an API route, add it to `route_permissions` (or `public_routes` / `signed_routes`) and add its permission code to the matrix above and to `config('rbac.permissions')` if it is new. If instructors can pass it, also add it to `instructor_boundary` and to `INSTRUCTOR_BOUNDARY.md`.

@@ -123,9 +123,29 @@ class AssignmentController extends Controller
             throw new AuthorizationException;
         }
 
-        $assignment->update(AssignmentFiles::prepare($validated, $assignment, $request->user()));
+        return DB::transaction(function () use ($request, $assignment, $validated) {
+            // Holds the row so no submission can arrive between the check and the change.
+            $locked = Assignment::query()->lockForUpdate()->findOrFail($assignment->id);
 
-        return $this->respond($assignment->fresh(['creator', 'course']), $request);
+            if (! $request->user()->isAdmin() && $this->changesCourse($locked, $validated)) {
+                // Outside a course there is no assignment period to end the access (#78).
+                if ($validated['course_id'] === null) {
+                    throw new AuthorizationException;
+                }
+
+                // Submitted work stays with the course it was submitted to.
+                if ($locked->submissions()->exists()) {
+                    return response()->json([
+                        'message' => 'This assignment cannot be moved to another course because students have submitted work for it.',
+                        'code' => 'ASSIGNMENT_HAS_SUBMISSIONS',
+                    ], 409);
+                }
+            }
+
+            $locked->update(AssignmentFiles::prepare($validated, $locked, $request->user()));
+
+            return $this->respond($locked->fresh(['creator', 'course']), $request);
+        });
     }
 
     /**
@@ -174,7 +194,7 @@ class AssignmentController extends Controller
         $assignment = Assignment::findOrFail($id);
 
         // Admins, or the instructor of the assignment's course.
-        if ($request->user()->cannot('view', $assignment)) {
+        if ($request->user()->cannot('grade', $assignment)) {
             throw new AuthorizationException;
         }
 
@@ -201,6 +221,13 @@ class AssignmentController extends Controller
         AssignmentFiles::present([$assignment], $request->user());
 
         return response()->json($assignment, $status);
+    }
+
+    /** @param  array<string, mixed>  $validated */
+    private function changesCourse(Assignment $assignment, array $validated): bool
+    {
+        return array_key_exists('course_id', $validated)
+            && (string) $validated['course_id'] !== (string) $assignment->course_id;
     }
 
     private function mayUseCourse(Request $request, ?string $courseId): bool
