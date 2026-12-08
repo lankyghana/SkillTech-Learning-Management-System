@@ -12,7 +12,8 @@ describe('NotFound page', () => {
     )
 
     expect(screen.getByText('404')).toBeInTheDocument()
-    expect(screen.getByText('Page Not Found')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /go home/i })).toHaveAttribute('href', '/')
+    expect(screen.getByText(/page not found/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: /browse programs/i })).toHaveAttribute('href', '/courses')
   })
 })

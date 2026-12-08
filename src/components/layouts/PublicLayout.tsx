@@ -1,20 +1,37 @@
-import { Outlet } from 'react-router-dom'
-import { PublicHeader } from '@/components/layouts/PublicHeader'
-import { Footer } from '@/components/layouts/Footer'
+import { useEffect } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import { WebsiteNav } from '@/components/website/WebsiteNav'
+import { WebsiteFooter } from '@/components/website/WebsiteFooter'
+import { SiteIntro } from '@/components/website/SiteIntro'
+
+// The public website frame from the Figma "10 Website" page: Nav v3, the page, Footer v3, and
+// the welcome screen that plays once per visit.
 
 export const PublicLayout = () => {
+  const { pathname, hash } = useLocation()
+
+  // A new page starts at the top; a link with a #section scrolls to it.
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+    }
+    // The page can scroll on <body> (index.css sets overflow-x there) rather than the window.
+    window.scrollTo({ top: 0 })
+    document.body.scrollTo?.({ top: 0 })
+  }, [pathname, hash])
+
   return (
-    <div className="app-shell flex min-h-screen flex-col bg-hero-soft">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-white/60 via-white/40 to-transparent" />
-      <PublicHeader />
-      {/* Offset for fixed header (h-16 = 64px) */}
-      <div style={{height: '64px', minHeight: '64px'}} aria-hidden="true" />
-      <main className="relative z-10 flex-1 pb-16">
+    <div className="flex min-h-screen flex-col bg-white font-portal text-slate-900">
+      <SiteIntro />
+      <WebsiteNav />
+      <main className="flex-1">
         <Outlet />
       </main>
-      <Footer />
+      <WebsiteFooter />
     </div>
   )
 }
-
-

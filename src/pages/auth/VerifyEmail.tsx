@@ -1,8 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
-import { Input } from '@/components/ui/Input'
+import { AuthError, AuthIconTile, AuthLead, AuthShell, AuthSwitch, AuthTitle, authLinkClass } from '@/components/website/AuthShell'
+import { VerifyArt } from '@/components/website/auth/AuthArt'
+import { AuthButton } from '@/components/website/auth/AuthButton'
+import { AuthField } from '@/components/website/auth/AuthField'
 import { api } from '@/lib/api'
 import { apiErrorMessage } from '@/lib/apiError'
 import { portalHomeFor } from '@/lib/portalRouting'
@@ -17,20 +18,16 @@ const Shell = ({ title, children }: { title: string; children: ReactNode }) => {
   const home = user ? portalHomeFor(user.role) : null
 
   return (
-    <div className="app-shell min-h-screen flex items-center justify-center py-16">
-      <Card className="glass-panel !border-white/40 !bg-white/95 w-full max-w-md p-8">
-        <div className="mb-6 text-center">
-          <p className="text-sm uppercase tracking-[0.3em] text-primary">Email verification</p>
-          <h1 className="mt-3 text-3xl font-heading font-semibold text-text">{title}</h1>
-        </div>
-        {children}
-        <p className="mt-6 text-center text-sm text-text-soft">
-          <Link to={home ?? '/login'} className="font-semibold text-primary hover:underline">
-            {home ? 'Back to your portal' : 'Back to login'}
-          </Link>
-        </p>
-      </Card>
-    </div>
+    <AuthShell art={<VerifyArt />}>
+      <AuthIconTile src="/website/auth/icon-mail.svg" />
+      <AuthTitle title={title} />
+      {children}
+      <AuthSwitch>
+        <Link to={home ?? '/login'} className={authLinkClass}>
+          {home ? 'Back to your portal' : 'Back to login'}
+        </Link>
+      </AuthSwitch>
+    </AuthShell>
   )
 }
 
@@ -86,16 +83,12 @@ const VerifyEmailScreen = ({ hash }: { hash: string }) => {
     })
   }
 
-  const alert = error && (
-    <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50/70 p-3 text-sm text-red-600">
-      {error}
-    </div>
-  )
+  const alert = error && <AuthError role="alert">{error}</AuthError>
 
   if (result) {
     return (
       <Shell title={result.title}>
-        <p role="status" className="text-center text-text-soft">
+        <p role="status" className="text-base leading-[1.55] text-slate-600">
           {result.message}
         </p>
       </Shell>
@@ -106,16 +99,16 @@ const VerifyEmailScreen = ({ hash }: { hash: string }) => {
     return (
       <Shell title="Confirm your address">
         {alert}
-        <p className="mb-4 text-center text-sm text-text-soft">For {linkEmail}</p>
-        <Button type="button" className="w-full" onClick={verify} isLoading={busy}>
+        <AuthLead>For {linkEmail}</AuthLead>
+        <AuthButton type="button" onClick={verify} isLoading={busy}>
           Verify email
-        </Button>
-        <p className="mt-4 text-center text-sm text-text-soft">
-          Link not working?{' '}
-          <Link to="/verify-email" className="font-semibold text-primary hover:underline">
+        </AuthButton>
+        <AuthSwitch>
+          Link not working?
+          <Link to="/verify-email" className={authLinkClass}>
             Request a new one
           </Link>
-        </p>
+        </AuthSwitch>
       </Shell>
     )
   }
@@ -123,7 +116,7 @@ const VerifyEmailScreen = ({ hash }: { hash: string }) => {
   if (user?.email_verified_at) {
     return (
       <Shell title="Already verified">
-        <p className="text-center text-text-soft">Your email address is verified. There is nothing to do.</p>
+        <AuthLead>Your email address is verified. There is nothing to do.</AuthLead>
       </Shell>
     )
   }
@@ -133,17 +126,18 @@ const VerifyEmailScreen = ({ hash }: { hash: string }) => {
       {alert}
       {user ? (
         <>
-          <p className="mb-4 text-center text-sm text-text-soft">We will send a link to {user.email}.</p>
-          <Button type="button" className="w-full" onClick={() => requestLink()} isLoading={busy}>
+          <AuthLead>We will send a link to {user.email}.</AuthLead>
+          <AuthButton type="button" onClick={() => requestLink()} isLoading={busy}>
             Send verification link
-          </Button>
+          </AuthButton>
         </>
       ) : (
-        <form onSubmit={requestLink} className="space-y-4">
-          <Input label="Email" type="email" required value={typedEmail} onChange={(event) => setTypedEmail(event.target.value)} />
-          <Button type="submit" className="w-full" isLoading={busy}>
+        <form onSubmit={requestLink} className="flex w-full flex-col items-start gap-[18px]">
+          <AuthLead>Enter the email you signed up with and we will send a fresh verification link.</AuthLead>
+          <AuthField label="Email" type="email" autoComplete="email" required value={typedEmail} onChange={(event) => setTypedEmail(event.target.value)} />
+          <AuthButton type="submit" isLoading={busy}>
             Send verification link
-          </Button>
+          </AuthButton>
         </form>
       )}
     </Shell>

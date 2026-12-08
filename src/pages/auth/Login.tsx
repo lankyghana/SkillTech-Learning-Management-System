@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { Eye, EyeOff } from 'lucide-react'
 
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Card } from '@/components/ui/Card'
+import { AuthError, AuthHeading, AuthLead, AuthShell, AuthSwitch, authLinkClass } from '@/components/website/AuthShell'
+import { SignInArt } from '@/components/website/auth/AuthArt'
+import { AuthButton } from '@/components/website/auth/AuthButton'
+import { AuthField, PasswordToggle } from '@/components/website/auth/AuthField'
 import { useAuthStore } from '@/store/authStore'
 import { usePortalRedirect } from '@/hooks/usePortalRedirect'
 import { NextStepError } from '@/store/authStore'
@@ -64,76 +64,64 @@ export const Login = () => {
   }
 
   return (
-    <div className="app-shell min-h-screen py-16">
-      <div className="container-custom grid items-center gap-12 lg:justify-items-center">
-        <Card className="glass-panel w-full max-w-lg !border-white/40 !bg-white/95 p-8">
-          <div className="mb-6 text-center">
-            <p className="text-sm uppercase tracking-[0.3em] text-primary">Welcome back</p>
-            <h2 className="mt-3 text-3xl font-heading font-semibold text-text">Sign in to your account</h2>
-            <p className="text-sm text-text-soft">Use the same email you registered with</p>
-          </div>
+    <AuthShell
+      art={<SignInArt />}
+      footer={
+        <p className="flex flex-wrap gap-x-1.5">
+          Instructor or admin?
+          <Link to="/instructor-login" className={authLinkClass}>
+            Staff sign-in
+          </Link>
+        </p>
+      }
+    >
+      <AuthHeading lead="Welcome" accent="back" size="lg" />
+      <AuthLead>Sign in with the email you registered with.</AuthLead>
 
-          {error && (
-            <div className="mb-4 rounded-2xl border border-red-200 bg-red-50/70 p-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
+      {error && <AuthError>{error}</AuthError>}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <Input
-              label="Email"
-              type="email"
-              aria-label="Email Address"
-              {...register('email', {
-                required: 'Email is required',
-                pattern: {
-                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                  message: 'Invalid email address',
-                },
-              })}
-              error={errors.email?.message}
-            />
-            <Input
-              label="Password"
-              id="login-password"
-              type={showPassword ? 'text' : 'password'}
-              aria-label="Password"
-              {...register('password', { required: 'Password is required' })}
-              error={errors.password?.message}
-              rightElement={
-                <button
-                  type="button"
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-text-soft hover:text-text focus:outline-none focus:ring-4 focus:ring-primary/10"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((current) => !current)}
-                >
-                  {showPassword ? <Eye className="h-5 w-5" /> : <EyeOff className="h-5 w-5" />}
-                </button>
-              }
-            />
-
-            <div className="flex items-center justify-between text-sm">
-              <Link to="/reset-password" className="font-semibold text-primary hover:underline">
-                Forgot password?
-              </Link>
-            </div>
-
-            <Button type="submit" className="w-full" isLoading={isLoading}>
-              Login
-            </Button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-text-soft">
-            Don't have an account?{' '}
-            <Link to="/register" className="font-semibold text-primary hover:underline">
-              Sign up
+      <form onSubmit={handleSubmit(onSubmit)} className="flex w-full flex-col items-start gap-[18px]">
+        <AuthField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          aria-label="Email Address"
+          {...register('email', {
+            required: 'Email is required',
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+              message: 'Invalid email address',
+            },
+          })}
+          error={errors.email?.message}
+        />
+        <AuthField
+          label="Password"
+          id="login-password"
+          type={showPassword ? 'text' : 'password'}
+          autoComplete="current-password"
+          aria-label="Password"
+          labelAside={
+            <Link to="/reset-password" className={authLinkClass}>
+              Forgot password?
             </Link>
-          </p>
-        </Card>
-      </div>
-    </div>
+          }
+          {...register('password', { required: 'Password is required' })}
+          error={errors.password?.message}
+          rightElement={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((current) => !current)} />}
+        />
+
+        <AuthButton type="submit" isLoading={isLoading}>
+          Login
+        </AuthButton>
+      </form>
+
+      <AuthSwitch>
+        New here?
+        <Link to="/register" className={authLinkClass}>
+          Sign up
+        </Link>
+      </AuthSwitch>
+    </AuthShell>
   )
 }
-
-

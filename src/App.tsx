@@ -110,16 +110,19 @@ function App() {
               <Route path="/about" element={<About />} />
               <Route path="/help-center" element={<HelpCenter />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/admin-login" element={<AdminLogin />} />
-              <Route path="/instructor-login" element={<InstructorLogin />} />
-              <Route path="/register" element={<Register />} />
               <Route path="/select-course" element={<SelectCourse />} />
               <Route path="/enrollment-success" element={<EnrollmentSuccess />} />
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/activate-admin" element={<ActivateAdmin />} />
+              <Route path="/404" element={<NotFound />} />
             </Route>
+
+            {/* Sign-in screens: full-page form and art panel, without the site navigation. */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/admin-login" element={<AdminLogin />} />
+            <Route path="/instructor-login" element={<InstructorLogin />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Student Dashboard Routes */}
             <Route
@@ -192,7 +195,6 @@ function App() {
             </Route>
 
             {/* Error Routes */}
-            <Route path="/404" element={<NotFound />} />
             <Route path="*" element={<Navigate to="/404" replace />} />
           </Routes>
         </Suspense>

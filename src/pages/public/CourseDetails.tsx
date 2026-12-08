@@ -1,35 +1,83 @@
-import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import clsx from 'clsx'
 import { formatCurrency } from '@/utils/format'
 import { useAuthStore } from '@/store/authStore'
 import apiClient from '@/services/apiClient'
-import type { Course } from '@/types'
+import { ArrowIcon } from '@/components/website/PillButton'
+import { Reveal } from '@/components/website/Reveal'
+import { Accent } from '@/components/website/SectionTitle'
+import { CurriculumAccordion, type CurriculumRow } from '@/components/website/programs/CurriculumAccordion'
+import { SheetAvatar } from '@/components/website/programs/SheetAvatar'
+import {
+  formatDayMonth,
+  formatDuration,
+  formatShortDate,
+  numberWord,
+  programImage,
+  resolvePrice,
+  type ProgramCourse,
+} from '@/components/website/programs/programData'
 
-interface Module {
-  id: string;
-  title: string;
-  description: string;
+// "Website / Course detail" (Figma 159:382): hero with the enrol card, a preview panel, the
+// curriculum as an accordion and the four-part payment plan.
+
+interface Lesson {
+  id: string
+  title: string
 }
 
-interface Session {
-  id: string;
-  title: string;
-  scheduled_at: string;
-  duration_minutes: number;
+interface Module {
+  id: string
+  title: string
+  description: string | null
+  order_index?: number
+  lessons?: Lesson[]
+}
+
+const shell = 'mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-16'
+
+const perks = ['Live classes with your cohort', 'Recordings within 24 hours', 'Weekly mentor check-in', 'Certificate when you finish']
+
+const Fact = ({ icon, label, value }: { icon: string; label: string; value: string }) => (
+  <div className="flex items-center gap-2.5">
+    <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-50">
+      <img src={`/website/programs/${icon}.svg`} alt="" width={20} height={20} />
+    </span>
+    <span className="flex flex-col gap-px">
+      <span className="font-portal text-[12px] text-slate-600">{label}</span>
+      <span className="font-portal text-[15px] font-semibold text-slate-900">{value}</span>
+    </span>
+  </div>
+)
+
+const Widget = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div className={clsx('absolute rounded-[22px] bg-white/95 px-[18px] py-4 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.5)] backdrop-blur transition-transform duration-300 hover:-translate-y-1', className)}>
+    {children}
+  </div>
+)
+
+const StatusPage = ({ children }: { children: ReactNode }) => (
+  <div className={clsx(shell, 'flex min-h-[50vh] flex-col items-start justify-center gap-4 py-16 font-portal')}>{children}</div>
+)
+
+/** Splits the title so its last word can take the blue italic accent from the design. */
+const splitTitle = (title: string): [string, string] => {
+  const trimmed = title.trim()
+  const at = trimmed.lastIndexOf(' ')
+  return at === -1 ? ['', trimmed] : [trimmed.slice(0, at + 1), trimmed.slice(at + 1)]
 }
 
 export const CourseDetails = () => {
   const { slug } = useParams<{ slug: string }>()
   const navigate = useNavigate()
   const { user } = useAuthStore()
-  const [course, setCourse] = useState<Course | null>(null)
+  const [course, setCourse] = useState<ProgramCourse | null>(null)
   const [modules, setModules] = useState<Module[]>([])
-  const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [enrolling, setEnrolling] = useState(false)
+  const [enrolError, setEnrolError] = useState<string | null>(null)
 
   useEffect(() => {
     let isMounted = true
@@ -43,15 +91,12 @@ export const CourseDetails = () => {
         if (!isMounted) return
 
         // Backend returns the course object directly.
-        setCourse(data as Course)
-
-        // These are optional in the current API; keep safe defaults.
+        setCourse(data as ProgramCourse)
         setModules([])
-        setSessions([])
       } catch (e: unknown) {
         if (!isMounted) return
-        const error = e as Error;
-        setError(error.message);
+        const error = e as Error
+        setError(error.message)
       } finally {
         if (isMounted) setLoading(false)
       }
@@ -63,12 +108,32 @@ export const CourseDetails = () => {
     }
   }, [slug])
 
+  // The outline is public; it is optional, so a failure just leaves the section without rows.
+  const courseId = course?.id
+  useEffect(() => {
+    if (!courseId) return
+    let isMounted = true
+    apiClient
+      .get(`/api/courses/${courseId}/curriculum`)
+      .then(({ data }) => {
+        const list = (data as { modules?: Module[] } | null)?.modules
+        if (isMounted && Array.isArray(list)) {
+          setModules([...list].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)))
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      isMounted = false
+    }
+  }, [courseId])
+
   const handleEnroll = async () => {
     if (!course) return
 
     // Enrollment/payments must be server-authoritative.
     // This page routes users into the standard onboarding flow.
-    setLoading(true)
+    setEnrolling(true)
+    setEnrolError(null)
     try {
       if (!user) {
         navigate('/register')
@@ -84,88 +149,241 @@ export const CourseDetails = () => {
       navigate('/select-course')
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'An unexpected error occurred during enrollment.'
-      setError(msg)
+      setEnrolError(msg)
     } finally {
-      setLoading(false)
+      setEnrolling(false)
     }
   }
 
   if (loading) {
-    return <div className="container-custom py-12">Loading course...</div>
+    return (
+      <StatusPage>
+        <div className="h-4 w-40 animate-pulse rounded bg-slate-200/70" />
+        <div className="h-14 w-3/4 max-w-[640px] animate-pulse rounded-2xl bg-slate-200/70" />
+        <p className="text-[15px] text-slate-600">Loading course...</p>
+      </StatusPage>
+    )
   }
 
   if (error) {
-    return <div className="container-custom py-12 text-red-600">{error}</div>
+    return (
+      <StatusPage>
+        <p className="text-[32px] font-light tracking-[-0.02em] text-slate-900">Something went wrong</p>
+        <p className="text-[15px] text-red-600">{error}</p>
+        <Link to="/courses" className="font-semibold text-blue-600 hover:underline">
+          Back to programs
+        </Link>
+      </StatusPage>
+    )
   }
 
   if (!course) {
     return (
-      <div className="container-custom py-12">
-        <p>Course not found</p>
-      </div>
+      <StatusPage>
+        <p className="text-[32px] font-light tracking-[-0.02em] text-slate-900">Course not found</p>
+        <Link to="/courses" className="font-semibold text-blue-600 hover:underline">
+          Back to programs
+        </Link>
+      </StatusPage>
     )
   }
 
+  const price = resolvePrice(course)
+  const priceLabel = price ? formatCurrency(price.amount, price.currency) : '—'
+  const part = price && price.amount > 0 ? Math.round((price.amount / 4) * 100) / 100 : null
+  const partLabel = part !== null ? formatCurrency(part, price?.currency) : null
+  const start = formatShortDate(course.start_date)
+  const startDate = course.start_date ? new Date(course.start_date) : null
+  const hasStart = startDate !== null && !Number.isNaN(startDate.getTime())
+  const learners = course.enrollment_count ?? 0
+  const [titleHead, titleTail] = splitTitle(course.title)
+  const instructorName = course.instructor?.name?.trim()
+  const preview = course.banner_url || programImage(course)
+  const thisWeek = (modules.find((m) => (m.lessons?.length ?? 0) > 0)?.lessons ?? []).slice(0, 2)
+
+  const rows: CurriculumRow[] = modules.map((m) => ({
+    id: m.id,
+    title: m.title,
+    body: m.description?.trim() || (m.lessons?.length ? m.lessons.map((l) => l.title).join(', ') + '.' : null),
+  }))
+
+  const instalments = part !== null
+    ? Array.from({ length: 4 }, (_, i) => ({
+        amount: partLabel as string,
+        when: hasStart ? formatDayMonth(new Date((startDate as Date).getTime() + i * 28 * 86_400_000)) : `Part ${i + 1}`,
+      }))
+    : []
+
   return (
-    <div className="container-custom space-y-10 py-12">
-      <div className="grid gap-8 lg:grid-cols-[2fr,_1fr]">
-        <Card className="space-y-6 p-8">
-          <div>
-            <p className="pill bg-primary/10 text-primary">Course overview</p>
-            <h1 className="mt-4 text-4xl font-heading font-semibold text-text">{course.title}</h1>
-            <p className="mt-4 text-lg text-text-soft">{course.description}</p>
+    <div className="bg-white font-portal">
+      {/* Hero */}
+      <section className={clsx(shell, 'flex flex-col gap-10 pb-12 pt-8 lg:flex-row lg:items-start lg:gap-14')}>
+        <Reveal className="flex min-w-0 flex-1 flex-col gap-5">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[14px]">
+            <Link to="/courses" className="font-semibold text-blue-600 hover:underline">
+              Programs
+            </Link>
+            <span className="text-slate-300">/</span>
+            <span className="font-semibold text-slate-600">{course.title}</span>
+          </nav>
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full bg-[#172554] px-3.5 py-[7px] text-[13px] font-semibold text-white">Live cohort</span>
+            {learners > 0 && (
+              <span className="rounded-full bg-blue-50 px-3.5 py-[7px] text-[13px] font-semibold text-blue-600">
+                {learners} {learners === 1 ? 'learner' : 'learners'} enrolled
+              </span>
+            )}
           </div>
-
-          {modules.length > 0 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-semibold">Curriculum</h2>
-              <div className="space-y-3">
-                {modules.map((m) => (
-                  <div key={m.id} className="rounded-2xl border border-white/60 bg-white/70 px-4 py-3">
-                    <p className="font-semibold text-text">{m.title}</p>
-                    {m.description && <p className="text-sm text-text-soft">{m.description}</p>}
-                  </div>
-                ))}
-              </div>
-            </div>
+          <h1 className="font-portal text-[44px] font-light leading-none tracking-[-0.03em] text-slate-900 sm:text-[60px] lg:text-[76px]">
+            {titleHead}
+            <Accent>{titleTail}</Accent>
+          </h1>
+          {(course.description || course.short_description) && (
+            <p className="max-w-[600px] text-[17px] leading-[1.55] text-slate-600 sm:text-[18px]">{course.description || course.short_description}</p>
           )}
+          <div className="flex flex-wrap gap-x-7 gap-y-4 pt-2">
+            <Fact icon="icon-calendar" label="Starts" value={start ?? 'To be announced'} />
+            <Fact icon="icon-clock" label="Length" value={formatDuration(course)} />
+            <Fact icon="icon-video" label="Classes" value="Live online" />
+            <Fact icon="icon-award" label="Finish with" value="A certificate" />
+          </div>
+        </Reveal>
 
-          {sessions.length > 0 && (
-            <div>
-              <h2 className="text-xl font-semibold">Upcoming sessions</h2>
-              <div className="mt-4 space-y-3">
-                {sessions.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between rounded-2xl border border-white/60 bg-white/70 px-4 py-3">
-                    <div>
-                      <p className="font-semibold text-text">{s.title}</p>
-                      <p className="text-sm text-text-soft">{new Date(s.scheduled_at).toLocaleString()}</p>
-                    </div>
-                    <span className="text-sm text-text-soft">{s.duration_minutes} mins</span>
-                  </div>
-                ))}
+        <Reveal delay={120} className="w-full lg:w-[400px] lg:shrink-0">
+          <div className="flex flex-col gap-4 rounded-[32px] border border-slate-200 bg-white p-6 transition-shadow duration-300 hover:shadow-[0_24px_60px_-30px_rgba(15,23,42,0.35)] sm:p-[30px]">
+            <p className="text-[13px] font-semibold text-slate-600">Course price</p>
+            <p className="text-[48px] font-light leading-none tracking-[-0.03em] text-slate-900 sm:text-[56px]">{priceLabel}</p>
+            {partLabel && (
+              <div className="flex items-center gap-2.5 rounded-2xl bg-blue-50 px-3.5 py-3">
+                <img src="/website/programs/icon-wallet.svg" alt="" width={20} height={20} />
+                <span className="text-[15px] font-semibold text-blue-600">Or 4 payments of {partLabel}</span>
               </div>
-            </div>
-          )}
-        </Card>
+            )}
+            <button
+              type="button"
+              onClick={handleEnroll}
+              disabled={enrolling}
+              className="group inline-flex items-center gap-4 self-start rounded-full bg-[#172554] py-1.5 pl-6 pr-1.5 text-[15px] font-semibold text-white transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(23,37,84,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
+            >
+              {enrolling ? 'Checking...' : 'Enroll now'}
+              <span className="flex size-[42px] items-center justify-center rounded-full bg-white text-[#172554] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-rotate-45">
+                <ArrowIcon />
+              </span>
+            </button>
+            {enrolError && <p className="text-[14px] text-red-600">{enrolError}</p>}
+            <ul className="flex flex-col gap-2.5 border-t border-slate-200 pt-3.5">
+              {perks.map((perk) => (
+                <li key={perk} className="flex items-center gap-2.5 text-[15px] text-slate-900">
+                  <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-green-50">
+                    <img src="/website/programs/icon-check-green.svg" alt="" width={13} height={13} />
+                  </span>
+                  {perk}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Reveal>
+      </section>
 
-        <Card className="space-y-4 p-8">
-          <div>
-            <span className="text-sm font-semibold uppercase tracking-[0.3em] text-text-soft">Course Price</span>
-            <div className="mt-2 text-4xl font-bold text-primary">
-              {formatCurrency(Number(course.price), course.currency)}
+      {/* Preview */}
+      <section className={clsx(shell, 'pb-24')}>
+        <Reveal className="group relative h-[300px] overflow-hidden rounded-[36px] bg-[#172554] sm:h-[380px] lg:h-[460px]">
+          <img src={preview} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105" />
+          <span className="absolute inset-0 bg-[#172554] opacity-35" aria-hidden="true" />
+          <span className="absolute left-1/2 top-1/2 flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.6)] transition-transform duration-300 group-hover:scale-110 sm:size-[84px]" aria-hidden="true">
+            <img src="/website/programs/icon-play.svg" alt="" width={32} height={32} />
+          </span>
+          {thisWeek.length > 0 && (
+            <Widget className="bottom-6 left-6 hidden w-[280px] md:block lg:bottom-auto lg:left-10 lg:top-[200px]">
+              <p className="text-[12px] font-semibold text-slate-600">This week</p>
+              <ul className="mt-2 flex flex-col gap-2">
+                {thisWeek.map((lesson, i) => (
+                  <li key={lesson.id} className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
+                    {i === 0 ? (
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-600">
+                        <img src="/website/programs/icon-check-white.svg" alt="" width={12} height={12} />
+                      </span>
+                    ) : (
+                      <span className="size-5 shrink-0 rounded-full bg-slate-50" />
+                    )}
+                    <span className="truncate">{lesson.title}</span>
+                  </li>
+                ))}
+              </ul>
+            </Widget>
+          )}
+          {instructorName && (
+            <Widget className="right-4 top-4 w-auto max-w-[calc(100%-2rem)] sm:right-6 sm:top-6 lg:right-[42px] lg:top-10 lg:w-[260px]">
+              <div className="flex items-center gap-2.5">
+                {course.instructor?.avatar_url ? (
+                  <img src={course.instructor.avatar_url} alt="" className="size-11 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <SheetAvatar person="kwabena" className="size-11" />
+                )}
+                <span className="flex min-w-0 flex-col gap-px">
+                  <span className="truncate text-[14px] font-semibold text-slate-900">{instructorName}</span>
+                  <span className="text-[12px] text-slate-600">Your instructor</span>
+                </span>
+              </div>
+            </Widget>
+          )}
+        </Reveal>
+      </section>
+
+      {/* Curriculum */}
+      <section className="bg-slate-50">
+        <div className={clsx(shell, 'flex flex-col gap-10 py-20 lg:flex-row lg:gap-20 lg:py-24')}>
+          <Reveal className="flex flex-col gap-3 lg:w-[420px] lg:shrink-0">
+            <p className="text-[12px] font-semibold tracking-[0.14em] text-slate-600">CURRICULUM</p>
+            <h2 className="text-[38px] font-light leading-[1.1] tracking-[-0.02em] text-slate-900 sm:text-[48px]">
+              What you will <Accent>build</Accent>
+            </h2>
+            <p className="max-w-[380px] text-[16px] leading-[1.55] text-slate-600">
+              {rows.length > 0
+                ? `${numberWord(rows.length).replace(/^./, (c) => c.toUpperCase())} ${rows.length === 1 ? 'module' : 'modules'}. Each ends with a project for your portfolio.`
+                : 'The full module outline is shared with your cohort before the first class.'}
+            </p>
+          </Reveal>
+          <Reveal delay={120} className="min-w-0 flex-1">
+            {rows.length > 0 ? (
+              <CurriculumAccordion key={rows.length} rows={rows} />
+            ) : (
+              <div className="border-t border-slate-200 pt-6 text-[16px] leading-[25px] text-slate-600">
+                {course.short_description || course.description || 'Live classes, real projects and a mentor who checks in every week.'}
+              </div>
+            )}
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Payment plan */}
+      {instalments.length > 0 && (
+        <section className={clsx(shell, 'py-24')}>
+          <Reveal className="relative flex flex-col gap-8 overflow-hidden rounded-[36px] px-6 py-10 sm:px-10 lg:flex-row lg:items-center lg:gap-10 lg:px-14 lg:py-12">
+            <img src="/website/programs/advisor-bg.jpg" alt="" loading="lazy" className="pointer-events-none absolute inset-0 size-full object-cover" />
+            <div className="relative flex flex-col gap-2.5 lg:w-[420px] lg:shrink-0">
+              <h2 className="text-[36px] font-light tracking-[-0.02em] text-white sm:text-[44px]">Pay in four parts</h2>
+              <p className="max-w-[400px] text-[16px] leading-[1.55] text-white/80">
+                Miss a date and you get 7 days of grace before course access pauses. Your work is never deleted.
+              </p>
             </div>
-            <p className="text-sm text-text-soft">Duration: {course.duration_weeks} weeks</p>
-          </div>
-          <Button className="w-full" onClick={handleEnroll}>
-              Enroll now
-            </Button>
-          <div className="space-y-2 text-sm text-text-soft">
-            <p>Currency: {course.currency}</p>
-          </div>
-        </Card>
-      </div>
+            <div className="relative grid flex-1 grid-cols-2 gap-3 md:grid-cols-4">
+              {instalments.map((item, i) => (
+                <div
+                  key={i}
+                  className={clsx(
+                    'flex min-w-0 flex-col gap-1 rounded-[22px] p-[18px] transition-transform duration-300 hover:-translate-y-1',
+                    i === 0 ? 'bg-white/95' : 'bg-white/[0.12] backdrop-blur-sm'
+                  )}
+                >
+                  <span className={clsx('truncate text-[20px] font-bold sm:text-[22px]', i === 0 ? 'text-slate-900' : 'text-white')}>{item.amount}</span>
+                  <span className={clsx('font-portal-mono text-[12px] font-medium', i === 0 ? 'text-slate-600' : 'text-blue-100')}>{item.when}</span>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+        </section>
+      )}
     </div>
   )
 }
-
-
