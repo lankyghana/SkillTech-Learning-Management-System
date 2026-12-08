@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\AuditTrail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use LogicException;
 
 /**
  * A restriction placed on a student's account or on one enrolment, kept as history after it is
@@ -14,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * The flags users.status and enrollments.access_locked remain what the app checks for access;
  * whoever sets or clears a flag records it here as well.
+ *
+ * Applying, overriding and releasing are audited here (#9), so no caller can forget. Write
+ * restrictions through this model: a query-builder insert or update would skip the audit.
  */
 class Restriction extends Model
 {
@@ -76,6 +83,64 @@ class Restriction extends Model
         'restricted_by',
     ];
 
+    /** The change and its audit entry are kept together or not at all. */
+    public function save(array $options = [])
+    {
+        return DB::transaction(fn () => parent::save($options));
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (self $restriction): void {
+            $restriction->audit('restriction.applied', $restriction->restricted_by, $restriction->note, [], [
+                'release_condition' => $restriction->release_condition,
+                'restricted_at' => $restriction->restricted_at?->toIso8601String(),
+            ]);
+        });
+
+        static::updated(function (self $restriction): void {
+            if (! $restriction->wasChanged('released_at') || $restriction->released_at === null) {
+                return;
+            }
+
+            $restriction->audit(
+                $restriction->release_type === self::RELEASED_ADMIN_OVERRIDE ? 'restriction.overridden' : 'restriction.released',
+                $restriction->released_by,
+                $restriction->release_note,
+                ['released_at' => null],
+                ['released_at' => $restriction->released_at->toIso8601String(), 'release_type' => $restriction->release_type],
+            );
+        });
+
+        static::deleting(function (): void {
+            throw new LogicException('A restriction is released, never deleted.');
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $before
+     * @param  array<string, mixed>  $after
+     */
+    private function audit(string $event, ?int $actorId, ?string $why, array $before, array $after): void
+    {
+        AuditTrail::log(
+            $event,
+            $actorId ? User::query()->find($actorId) : null,
+            'restriction',
+            $this->getKey(),
+            before: $before,
+            after: $after,
+            reason: $why,
+            context: [
+                'scope' => $this->scope,
+                'enrollment_id' => $this->enrollment_id,
+                'restriction_reason' => $this->reason,
+            ],
+            subject: User::query()->find($this->user_id),
+            source: request()->route() ? 'api' : 'console',
+        );
+    }
+
     protected function casts(): array
     {
         return [
@@ -121,11 +186,19 @@ class Restriction extends Model
 
     /**
      * Ends the restriction and keeps the row. With an administrator it is recorded as an
-     * override; without one, as the release condition being met. Does not clear the access
-     * flag itself.
+     * override, which needs their reason; without one, as the release condition being met.
+     * One already released is left as it is. Does not clear the access flag itself.
      */
     public function release(?User $by = null, ?string $note = null): void
     {
+        if ($by && trim((string) $note) === '') {
+            throw new InvalidArgumentException('Overriding a restriction needs a reason.');
+        }
+
+        if (! $this->isActive()) {
+            return;
+        }
+
         $this->forceFill([
             'released_at' => now(),
             'released_by' => $by?->getKey(),

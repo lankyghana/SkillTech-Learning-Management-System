@@ -220,6 +220,11 @@ class UserController extends Controller
                 );
             }
 
+            // Recorded under the same name as the role endpoints, so every role change is found together.
+            if ($previousRole !== $user->role) {
+                AuditTrail::log('user.role_changed', $actor, 'user', $user->id, before: ['role' => $previousRole], after: ['role' => $user->role], subject: $user);
+            }
+
             if ($wasAdmin && ! $user->isAdmin()) {
                 $user->tokens()->delete();
                 AuditTrail::record('admin.demoted', $actor, $user, ['from' => 'admin', 'to' => $user->role]);

@@ -45,7 +45,7 @@ export const adminNavigation: AdminNavGroup[] = [
       { label: 'Installment plans', icon: Calendar, path: '/admin/installment-plans' },
       { label: 'Notices', icon: FileText },
       { label: 'Announcements', icon: Megaphone },
-      { label: 'Audit log', icon: Shield },
+      { label: 'Audit log', icon: Shield, path: '/admin/audit-logs' },
     ],
   },
   {

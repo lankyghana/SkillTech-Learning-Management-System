@@ -147,3 +147,6 @@ export const setPlanState = async (id: string, to: Extract<PlanStatus, 'active' 
 
 export const listAuditLogs = async (params: Query, signal?: AbortSignal) =>
   (await apiClient.get<Paginated<AuditEntry>>('/api/admin/audit-logs', { params: clean(params), signal })).data
+
+export const listAuditEvents = async (signal?: AbortSignal) =>
+  (await apiClient.get<{ data: string[] }>('/api/admin/audit-logs/events', { signal })).data.data

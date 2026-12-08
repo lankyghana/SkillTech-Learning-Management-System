@@ -65,6 +65,7 @@ describe('Admin shell', () => {
     ['Users', '/admin/users'],
     ['Cohorts & courses', '/admin/courses'],
     ['Payments', '/admin/payments'],
+    ['Audit log', '/admin/audit-logs'],
     ['Enrolments', '/admin/enrollments'],
     ['Installment plans', '/admin/installment-plans'],
     ['Students', '/admin/students'],
@@ -83,7 +84,7 @@ describe('Admin shell', () => {
     expect(within(sidebar()).queryByText('Help')).not.toBeInTheDocument()
   })
 
-  it.each(['Notices', 'Announcements', 'Audit log', 'Settings'])(
+  it.each(['Notices', 'Announcements', 'Settings'])(
     'shows %s as unavailable rather than linking it',
     (name) => {
       renderAt('/admin')
