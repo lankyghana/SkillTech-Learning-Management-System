@@ -113,6 +113,7 @@ return [
         'POST api/admin/notifications' => ['admin.manage'],
 
         'GET api/student/dashboard' => ['portal.student'],
+        'GET api/student/announcements' => ['portal.student'],
         'GET api/enrollment-status/{courseId}' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/enrollments' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/enrollments/{enrollment}/installments' => ['portal.student', 'financial.read.self'],

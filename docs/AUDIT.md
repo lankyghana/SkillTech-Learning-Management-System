@@ -54,6 +54,8 @@ What produces them today: reactivating an account that has an open restriction r
 
 `notice.created`, `notice.updated`, `notice.published`, `notice.unpublished`, `notice.archived`, `notice.deleted`, `announcement.created`, `announcement.updated`, `announcement.published`, `announcement.unpublished`, `announcement.archived`.
 
+Changing the wording of an announcement that was already live records `before.content` and `after.content`, cut at 500 characters (#40).
+
 `notification.sent`: an administrator writes to one account (#7).
 
 ### Courses and teaching

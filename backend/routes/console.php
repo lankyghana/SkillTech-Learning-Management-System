@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\AnnouncementDelivery;
 use App\Support\AdminInvitations;
 use App\Support\AdminPassword;
 use App\Support\AuditTrail;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -171,3 +173,15 @@ Artisan::command('app:bootstrap-admin {--email=} {--name=} {--password=} {--forc
 
     return 0;
 })->purpose('Create/update an admin user (for first-time production setup)');
+
+Artisan::command('announcements:deliver', function (AnnouncementDelivery $delivery) {
+    $result = $delivery->deliverDue();
+
+    $this->info("Delivered {$result['announcements']} announcement(s) as {$result['notifications']} notification(s). Failed: {$result['failed']}.");
+
+    return $result['failed'] > 0 ? 1 : 0;
+})->purpose('Notify the audience of announcements that have gone live');
+
+// For scheduled announcements. Needs the server's cron to run "php artisan schedule:run" every
+// minute (docs/NOTIFICATIONS.md). Publishing without a future start date delivers at once.
+Schedule::command('announcements:deliver')->everyFiveMinutes()->withoutOverlapping();

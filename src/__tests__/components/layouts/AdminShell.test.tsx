@@ -84,7 +84,7 @@ describe('Admin shell', () => {
     expect(within(sidebar()).queryByText('Help')).not.toBeInTheDocument()
   })
 
-  it.each(['Notices', 'Announcements', 'Settings'])(
+  it.each(['Notices', 'Settings'])(
     'shows %s as unavailable rather than linking it',
     (name) => {
       renderAt('/admin')
