@@ -355,10 +355,9 @@ class NoticeManagementTest extends AdminTestCase
         $this->asAdmin()->deleteJson("/api/courses/{$course->id}")->assertStatus(409)->assertJsonPath('records.installment_plans', 1);
     }
 
-    public function test_notices_are_not_shown_through_any_student_endpoint_yet(): void
+    public function test_the_student_dashboard_does_not_carry_notices(): void
     {
-        // Delivery to students is not part of this phase. This pins that a published notice does not leak
-        // through the existing student dashboard by accident.
+        // Students read notices through GET /api/student/notices (#62) only.
         $student = $this->makeUser('student');
         $this->live(['audience' => 'student', 'user_id' => $student->id, 'title' => 'Private to this student']);
 

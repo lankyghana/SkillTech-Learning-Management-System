@@ -68,7 +68,7 @@ describe('Student portal frame', () => {
     openAt('/dashboard')
 
     const nav = sidebar()
-    for (const label of ['Quizzes', 'Grades', 'Payments', 'Notices', 'Settings']) {
+    for (const label of ['Quizzes', 'Grades', 'Payments', 'Settings']) {
       expect(within(nav).queryByRole('link', { name: new RegExp(label, 'i') })).not.toBeInTheDocument()
       expect(within(nav).getByTitle(`${label} is coming soon`)).toHaveAttribute('aria-disabled', 'true')
     }
