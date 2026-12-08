@@ -65,6 +65,14 @@ The server does not build the frontend. It serves the build committed in `backen
 
 The repository does not record how the code is copied to the server (step 2). Add it here.
 
+**The release that includes #119 must not skip the route cache.** It renames the method behind `POST /api/webhooks/paystack`. A route cache built before the release still names the old method, so Paystack notifications fail until `php artisan route:cache` has run. Do step 5 straight after copying the code. Then send an unsigned request, which changes nothing:
+
+```bash
+curl -i -X POST https://<api-domain>/api/webhooks/paystack
+```
+
+`401 Invalid signature` means the new route is in use. A `500` means the old cache is still there.
+
 ## Step 4: Configure the Domain
 
 1. Add the domain in cPanel.

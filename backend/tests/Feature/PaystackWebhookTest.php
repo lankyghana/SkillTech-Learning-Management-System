@@ -188,8 +188,8 @@ class PaystackWebhookTest extends TestCase
 
     public function test_the_signature_is_compared_in_constant_time(): void
     {
-        $source = file_get_contents(app_path('Http/Controllers/Api/WebhookController.php'));
+        $source = file_get_contents(app_path('Support/Payments/PaystackGateway.php'));
 
-        $this->assertStringContainsString("hash_equals(hash_hmac('sha512', \$payload, \$secretKey), \$signature)", $source);
+        $this->assertStringContainsString("hash_equals(hash_hmac('sha512', \$payload, \$this->secretKey), \$signature)", $source);
     }
 }

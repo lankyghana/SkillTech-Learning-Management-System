@@ -21,4 +21,13 @@ class GatewayManager
             default => throw new RuntimeException('Unsupported payment gateway.'),
         };
     }
+
+    /**
+     * Whether a gateway implements everything needed to take payments, notifications included.
+     * Only such a gateway may be made the active one.
+     */
+    public static function isComplete(string $gateway): bool
+    {
+        return self::resolve($gateway) instanceof HandlesPaymentWebhooks;
+    }
 }

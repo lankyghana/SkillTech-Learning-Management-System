@@ -2,7 +2,6 @@
 
 namespace App\Support\Payments;
 
-use App\Http\Controllers\Api\PaymentController;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -11,7 +10,8 @@ use RuntimeException;
 
 /**
  * Confirms a payment with its provider and applies the outcome. Shared by the browser
- * verification endpoint and the webhook so both follow the same rules.
+ * verification endpoint, the webhook and an administrator's re-verification, so all follow the
+ * same rules.
  */
 class PaymentSettlement
 {
@@ -27,6 +27,15 @@ class PaymentSettlement
 
     /** Provider statuses that mean the transaction will not succeed. */
     private const FINAL_FAILURES = ['failed', 'reversed'];
+
+    /** The payment a provider reference belongs to, whether it came from a browser or a webhook. */
+    public static function findByReference(string $reference): ?Payment
+    {
+        return Payment::query()
+            ->where('reference', $reference)
+            ->orWhere('paystack_reference', $reference)
+            ->first();
+    }
 
     /**
      * @return string one of the constants above
@@ -88,7 +97,7 @@ class PaymentSettlement
             // Same transaction as the status change: if fulfilment fails, the payment stays retryable.
             $user = User::query()->find($locked->student_id);
             if ($user && $course) {
-                PaymentController::fulfillPayment($locked, $reference, $user, $course);
+                PaymentFulfillment::fulfill($locked, $reference, $user, $course);
             }
 
             return self::SUCCESSFUL;

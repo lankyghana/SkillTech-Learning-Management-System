@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\AuditTrail;
+use App\Support\Payments\GatewayManager;
 use App\Support\Payments\GatewaySettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,9 +67,9 @@ class PaymentGatewayController extends Controller
             'bulkclix_api_key.regex' => 'The Bulkclix API key cannot contain spaces or special control characters.',
         ]);
 
-        if ($validated['active_gateway'] === 'bulkclix') {
+        if (! GatewayManager::isComplete($validated['active_gateway'])) {
             throw ValidationException::withMessages([
-                'active_gateway' => 'Bulkclix is not supported yet. Please use Paystack.',
+                'active_gateway' => ucfirst($validated['active_gateway']) . ' is not supported yet. Please use Paystack.',
             ]);
         }
 
