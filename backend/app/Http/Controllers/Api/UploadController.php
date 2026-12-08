@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Support\DownloadLinks;
 use App\Support\LessonFiles;
 use App\Support\UploadRules;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -64,7 +65,7 @@ class UploadController extends Controller
     private function storeCourseFile(Request $request, UploadedFile $file, string $filename, Course $course)
     {
         if ($request->user()->cannot('teach', $course)) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+            throw new AuthorizationException;
         }
 
         $courseId = (string) $course->id;

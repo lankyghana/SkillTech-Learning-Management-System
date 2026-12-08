@@ -17,15 +17,23 @@ use Illuminate\Validation\ValidationException;
  * The rules notices and announcements share: how they move between draft, published, unpublished
  * and archived, what may be edited once something was published, and how schedule dates are checked.
  *
- * Nothing here delivers anything. Publishing changes what the record says; showing it to students
- * or instructors is a separate, later piece of work (see the implementation report).
+ * Nothing here delivers anything. Publishing changes what the record says. Announcements are
+ * delivered by App\Services\AnnouncementDelivery (#40). A student reads the live notices placed
+ * on their own account (#62); course-wide and all-student notices are not shown to anyone yet.
  *
  * @phpstan-type Item Notice|Announcement
  */
 final class PublicationLifecycle
 {
-    /** @param  class-string<Notice|Announcement>  $class */
-    public function __construct(private readonly string $class, private readonly string $kind) {}
+    /**
+     * @param  class-string<Notice|Announcement>  $class
+     * @param  list<string>  $editableOnceLive  fields that may still change after people have seen it
+     */
+    public function __construct(
+        private readonly string $class,
+        private readonly string $kind,
+        private readonly array $editableOnceLive = ['expires_at'],
+    ) {}
 
     public static function forNotices(): self
     {
@@ -34,7 +42,8 @@ final class PublicationLifecycle
 
     public static function forAnnouncements(): self
     {
-        return new self(Announcement::class, 'announcement');
+        // The wording can be corrected after publication (#40); who it went to and when it began cannot.
+        return new self(Announcement::class, 'announcement', ['title', 'content', 'expires_at']);
     }
 
     /**
@@ -75,8 +84,8 @@ final class PublicationLifecycle
 
     /**
      * Refuses an edit that the item's state does not allow: nothing once archived, and once it has
-     * been live only the expiry date (the wording was seen by people, so it is corrected by
-     * archiving and writing a new one, not by rewriting history). An item that is only scheduled
+     * been live only the fields in $editableOnceLive. A notice keeps its wording (it is corrected
+     * by archiving and writing a new one, not by rewriting history). An item that is only scheduled
      * has not been seen yet and stays fully editable.
      *
      * @param  list<string>  $fields  the fields the request is trying to change
@@ -87,13 +96,15 @@ final class PublicationLifecycle
             throw new Refused(409, 'PUBLICATION_ARCHIVED', "An archived {$this->kind} cannot be edited.", ['status' => $item->status]);
         }
 
-        $rejected = array_values(array_diff($fields, ['expires_at']));
+        $rejected = array_values(array_diff($fields, $this->editableOnceLive));
         if ($item->wasEverLive() && $rejected !== []) {
+            $editable = implode(', ', array_map(fn (string $field) => $field === 'expires_at' ? 'expiry date' : ($field === 'content' ? 'message' : $field), $this->editableOnceLive));
+
             throw new Refused(
                 409,
                 'PUBLICATION_PUBLISHED_IMMUTABLE',
-                "This {$this->kind} was published, so only its expiry date can be changed. Archive it and create a new one to correct it.",
-                ['editable' => ['expires_at'], 'rejected' => $rejected],
+                "This {$this->kind} was published, so only these can be changed: {$editable}. Archive it and create a new one for anything else.",
+                ['editable' => $this->editableOnceLive, 'rejected' => $rejected],
             );
         }
     }
@@ -167,7 +178,7 @@ final class PublicationLifecycle
                 before: ['status' => $from],
                 after: ['status' => $item->status, 'phase' => $item->phase(), 'publish_at' => $item->publish_at?->toIso8601String(), 'expires_at' => $item->expires_at?->toIso8601String()],
                 reason: $reason,
-                context: ['audience' => $item->audience, 'course_id' => $item->course_id, 'title' => $item->title],
+                context: ['audience' => $item->audience, 'course_id' => $item->course_id, 'cohort_id' => $item->getAttribute('cohort_id'), 'title' => $item->title],
                 subject: $item->getAttribute('user_id') ? User::query()->find($item->getAttribute('user_id')) : null,
             );
 

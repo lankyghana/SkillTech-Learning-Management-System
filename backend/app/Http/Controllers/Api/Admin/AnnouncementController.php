@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 class AnnouncementController extends Controller
 {
-    private const WITH = ['course:id,title', 'author:id,name'];
+    private const WITH = ['course:id,title', 'cohort:id,code,name', 'author:id,name'];
 
     public function __construct(private readonly AnnouncementAdministration $announcements) {}
 

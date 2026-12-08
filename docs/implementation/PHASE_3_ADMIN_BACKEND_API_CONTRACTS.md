@@ -434,21 +434,23 @@ Notices block deleting their student or course: `DELETE /api/users/{id}` and `DE
 
 ## 5. Announcements
 
-A broadcast to **everyone (`platform`), all students, all instructors, or one course**. Same lifecycle, listing, scheduling and edit rules as notices, with these differences: the text field is `content`, the audiences are `platform`, `students`, `instructors`, `course` (`course_id` required for `course` only), there is no category, and **there is no delete at all**: an announcement is unpublished or archived.
+A broadcast to **everyone (`platform`), all students, all instructors, one course, or one cohort**. Same lifecycle, listing and scheduling rules as notices, with these differences: the text field is `content`, the audiences are `platform`, `students`, `instructors`, `course` (`course_id` required for `course` only) and `cohort` (`cohort_id` required for `cohort` only, and not an archived one), there is no category, and **there is no delete at all**: an announcement is unpublished or archived.
+
+**Editing (#40):** unlike a notice, an announcement that was ever live can still have its `title`, `content` and `expires_at` changed. Its audience and `publish_at` cannot. Delivery: [NOTIFICATIONS.md](../NOTIFICATIONS.md), "Announcements".
 
 | Method and path | Purpose |
 |---|---|
 | `GET /api/admin/announcements` | list (filters `search` over title and content, `status`, `phase`, `audience`, `course_id`; same sorts and paging) |
-| `POST /api/admin/announcements` | create a draft: `title`, `content`, `audience`, `course_id`, `publish_at`, `expires_at` |
+| `POST /api/admin/announcements` | create a draft: `title`, `content`, `audience`, `course_id`, `cohort_id`, `publish_at`, `expires_at` |
 | `GET /api/admin/announcements/{id}` | detail |
-| `PUT /api/admin/announcements/{id}` | edit, same rules as notices |
+| `PUT /api/admin/announcements/{id}` | edit (rules above) |
 | `POST /api/admin/announcements/{id}/publish`, `/unpublish`, `/archive` | lifecycle, optional `reason` |
 
-Announcement object: `id`, `title`, `content`, `audience`, `course` (or `null`), `status`, `phase`, `publish_at`, `expires_at`, `published_at`, `unpublished_at`, `author` (`{id, name}`), `created_at`, `updated_at`. Error codes are the same as for notices.
+Announcement object: `id`, `title`, `content`, `audience`, `course` (or `null`), `cohort` (`{id, code, name}` or `null`), `status`, `was_live`, `phase`, `publish_at`, `expires_at`, `published_at`, `unpublished_at`, `author` (`{id, name}`), `created_at`, `updated_at`. Error codes are the same as for notices.
 
 Announcements that already existed carry the migration's backfill (`audience: course`, `status: published`). A row written with only the original columns gets the column defaults (`course`, `draft`).
 
-**Audit events for modules 4 and 5:** `notice.created|updated|published|unpublished|archived|deleted` and `announcement.created|updated|published|unpublished|archived`, each with the actor, the target id, before and after values, and the reason where one was given. For an edit, the audit record names the fields changed and says whether the body changed, but does not store the body text.
+**Audit events for modules 4 and 5:** `notice.created|updated|published|unpublished|archived|deleted` and `announcement.created|updated|published|unpublished|archived`, each with the actor, the target id, before and after values, and the reason where one was given. For an edit, the audit record names the fields changed and says whether the body changed, but does not store the body text. The one exception: when the wording of an announcement people had already seen is changed, `before.content` and `after.content` are recorded, cut at 500 characters (#40).
 
 ---
 

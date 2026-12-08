@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
-import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import { Card } from '@/components/ui/Card'
-import { NewPasswordForm } from '@/components/auth/NewPasswordForm'
 import { Link, useLocation } from 'react-router-dom'
+import { NewPasswordForm } from '@/components/auth/NewPasswordForm'
+import { AuthError, AuthIconTile, AuthLead, AuthShell, AuthSwitch, AuthTitle, authLinkClass } from '@/components/website/AuthShell'
+import { ResetArt } from '@/components/website/auth/AuthArt'
+import { AuthButton } from '@/components/website/auth/AuthButton'
+import { AuthField } from '@/components/website/auth/AuthField'
 import { api } from '@/lib/api'
 import { apiErrorMessage } from '@/lib/apiError'
 
@@ -12,24 +13,21 @@ interface ResetPasswordForm {
   email: string
 }
 
-const Shell = ({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) => (
-  <div className="app-shell min-h-screen flex items-center justify-center py-16">
-    <Card className="glass-panel !border-white/40 !bg-white/95 w-full max-w-md p-8">
-      <div className="mb-6 text-center">
-        <p className="text-sm uppercase tracking-[0.3em] text-primary">{eyebrow}</p>
-        <h1 className="mt-3 text-3xl font-heading font-semibold text-text">{title}</h1>
-      </div>
-      {children}
-    </Card>
-  </div>
+const Shell = ({ title, children }: { title: string; children: ReactNode }) => (
+  <AuthShell art={<ResetArt />}>
+    <AuthIconTile src="/website/auth/icon-key.svg" />
+    <AuthTitle title={title} />
+    {children}
+  </AuthShell>
 )
 
-const BackToLogin = () => (
-  <p className="mt-6 text-center text-sm text-text-soft">
-    <Link to="/login" className="font-semibold text-primary hover:underline">
+const BackToLogin = ({ lead }: { lead?: string }) => (
+  <AuthSwitch>
+    {lead}
+    <Link to="/login" className={authLinkClass}>
       Back to login
     </Link>
-  </p>
+  </AuthSwitch>
 )
 
 export const ResetPassword = () => {
@@ -64,8 +62,10 @@ export const ResetPassword = () => {
 
   if (message) {
     return (
-      <Shell eyebrow="Reset password" title={token ? 'Password changed' : 'Check your email'}>
-        <p role="status" className="text-center text-text-soft">{message}</p>
+      <Shell title={token ? 'Password changed' : 'Check your email'}>
+        <p role="status" className="text-base leading-[1.55] text-slate-600">
+          {message}
+        </p>
         <BackToLogin />
       </Shell>
     )
@@ -73,39 +73,40 @@ export const ResetPassword = () => {
 
   if (token && email) {
     return (
-      <Shell eyebrow="Reset password" title="Choose a new password">
-        <p className="mb-4 text-center text-sm text-text-soft">For {email}</p>
-        <NewPasswordForm
-          minLength={8}
-          submitLabel="Change password"
-          onSubmit={async (values) => {
-            const response = await api.post('/password/reset', { email, token, ...values })
-            setMessage(response.data.message)
-          }}
-        />
-        <p className="mt-4 text-center text-sm text-text-soft">
-          Link not working?{' '}
-          <Link to="/reset-password" className="font-semibold text-primary hover:underline">
+      <Shell title="Choose a new password">
+        <AuthLead>For {email}</AuthLead>
+        <div className="w-full">
+          <NewPasswordForm
+            minLength={8}
+            submitLabel="Change password"
+            onSubmit={async (values) => {
+              const response = await api.post('/password/reset', { email, token, ...values })
+              setMessage(response.data.message)
+            }}
+          />
+        </div>
+        <AuthSwitch>
+          Link not working?
+          <Link to="/reset-password" className={authLinkClass}>
             Request a new one
           </Link>
-        </p>
+        </AuthSwitch>
         <BackToLogin />
       </Shell>
     )
   }
 
   return (
-    <Shell eyebrow="Reset password" title="Get a fresh link">
-      {error && (
-        <div role="alert" className="mb-4 rounded-2xl border border-red-200 bg-red-50/70 p-3 text-sm text-red-600">
-          {error}
-        </div>
-      )}
+    <Shell title="Reset your password">
+      <AuthLead>Enter your email and we will send a fresh link. It works for 60 minutes.</AuthLead>
 
-      <form onSubmit={handleSubmit(requestLink)} className="space-y-4">
-        <Input
+      {error && <AuthError role="alert">{error}</AuthError>}
+
+      <form onSubmit={handleSubmit(requestLink)} className="flex w-full flex-col items-start gap-[18px]">
+        <AuthField
           label="Email"
           type="email"
+          autoComplete="email"
           {...register('email', {
             required: 'Email is required',
             pattern: {
@@ -116,12 +117,12 @@ export const ResetPassword = () => {
           error={errors.email?.message}
         />
 
-        <Button type="submit" className="w-full" isLoading={isLoading}>
+        <AuthButton type="submit" isLoading={isLoading}>
           Send reset link
-        </Button>
+        </AuthButton>
       </form>
 
-      <BackToLogin />
+      <BackToLogin lead="Remember it?" />
     </Shell>
   )
 }

@@ -211,6 +211,17 @@ The administrator enrolment endpoints now return `cohort` (`{ id, code, name, st
 
 `GET /api/admin/audit-logs`, `/{id}` and `/events` (administrators only, read only). The audited actions, the record and the filters are in [AUDIT.md](./AUDIT.md).
 
+## Finding users (#29)
+
+Administrators only (`admin.manage`). Both are read only; accounts are changed through `/api/users`.
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/admin/users` | Newest first. `search` matches part of the name, full name or email; `role` (`student`, `instructor`, `admin`) and `status` (`active`, `pending`, `suspended`) can be combined. Paged with `page`, `per_page` (default 25, at most 100). `counts` holds the number of accounts of each role, ignoring the filters |
+| `GET /api/admin/users/{id}` | The profile with `enrollments` (course, cohort, payment and access state), `notices` (placed on this account and live now) and `restrictions` (records not yet released) |
+
+`GET /api/users` is unchanged and still returns an unpaginated array.
+
 ## Instructor courses (#66)
 
 Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so the list is exactly the courses the instructor holds a current assignment for (drafts included), and it changes as soon as an assignment starts, is re-dated or ends.
@@ -289,6 +300,20 @@ The earlier keys (`metrics`, `trend`, `top_courses`, `recent_enrollments`) are u
 
 The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:courseId`) or `ACCESS_RESTRICTED` (sent to `/dashboard/access`) from course content. Account-wide restriction (`ACCOUNT_RESTRICTED`) is not listed here yet; separating it from course restrictions is #33.
 
+## Student notices (#62)
+
+`GET /api/student/notices` (students only, `portal.student` + `notice.read.self`). The notices an administrator placed on the signed-in account that are visible now, newest first. Readable while a course is paused.
+
+```json
+{ "data": [ { "id": "…", "title": "Bring your ID", "body": "…", "category": "account", "published_at": "…", "expires_at": null } ] }
+```
+
+- Listed: `audience: student` notices for this account in the `live` phase. Draft, scheduled, expired, unpublished and archived notices are not.
+- There is no separate "resolved" state yet (#32): unpublishing or archiving a notice takes it off the list.
+- Course-wide and all-student notices are not returned.
+- `body` is plain text and must be shown as text, never as markup.
+- A deactivated account, or a student with no current enrolment, cannot use the portal, so cannot read notices.
+
 ## Student installment schedule (#43)
 
 `GET /api/student/enrollments/{enrollment}/installments` (students only, `portal.student` + `financial.read.self`). The student's own schedule for one enrolment, with the enrolment's total, paid amount and balance in minor units; `installments` is `[]` when none was issued. Another student's enrolment, an unknown id or a withdrawn enrolment is `404`. Shape, statuses and how schedules are generated: [implementation/PHASE_3_INSTALLMENT_SCHEDULES.md](implementation/PHASE_3_INSTALLMENT_SCHEDULES.md).
@@ -299,12 +324,16 @@ All of these need `teaching.manage` and are limited to administrators and the in
 
 **Course fields.** `PUT /api/courses/{id}` accepts `title`, `short_description`, `description` and the thumbnail from an instructor. `price`, `price_minor`, `currency`, `start_date`, `end_date`, `duration_weeks`, `status` and `published` are administrator-only: if an instructor sends any of them the request is refused with `403`, `code: ADMIN_ONLY_FIELDS` and the `fields` it named, and nothing is saved. Assigned instructors can edit draft courses too.
 
+**Creating a course.** A course an instructor creates with `POST /api/courses` is an unpublished draft with no price, in the platform currency: `price`, `price_minor`, `currency`, `status` and `published` are ignored, and an administrator sets them afterwards. `start_date` is still required.
+
+**Changing an assignment's course.** `PUT /api/assignments/{id}` refuses an instructor who sends `course_id: null` for an assignment that has a course (`403`), and one who changes the course of an assignment with submissions (`409`, `code: ASSIGNMENT_HAS_SUBMISSIONS`). Submissions on an assignment without a course can be read only by an administrator.
+
 **Materials.** Stored in `resources`, now with `published` (new materials start as drafts), `position`, `original_name` and `size_bytes`.
 
 | Method and path | Does |
 | --- | --- |
 | `GET /api/courses/{courseId}/materials` | Every material, drafts included, in order. |
-| `POST /api/courses/{courseId}/materials` | Multipart: `title`, optional `description` and `published`, and either `file` or `url` (http/https). Added at the end. `201`. |
+| `POST /api/courses/{courseId}/materials` | Multipart: `title`, optional `description` and `published`, and either `file` or `url` (http/https). Added at the end. `201`. An instructor's `url` may not point at a file stored by this application unless it is this course's upload or an older upload no other course uses (`422`). |
 | `PUT /api/courses/{courseId}/materials/{id}` | `title`, `description`, `published`. |
 | `POST /api/courses/{courseId}/materials/{id}/file` | Replace the file, keeping title, place and publication. |
 | `DELETE /api/courses/{courseId}/materials/{id}` | Remove it. The stored file stays on the private disk, since lesson text may link to it. `204`. |
@@ -313,6 +342,12 @@ All of these need `teaching.manage` and are limited to administrators and the in
 Each material is returned as `id`, `course_id`, `title`, `description`, `type` (`file` or `link`), `published`, `position`, `file_name`, `file_extension`, `size_bytes`, `url` (a short-lived signed download link for files) and `updated_at`.
 
 Files use the shared course-material rules (`UploadRules::COURSE_MATERIAL`: pdf, doc, docx, ppt, pptx, xls, xlsx, zip, png, jpg, jpeg, webp, mp4; content checked; at most 10 MB) and are stored privately under `course-files/{courseId}/` with a random name. Students get only published materials from `GET /api/courses/{courseId}/resources`, in the instructor's order, and `GET /api/resources/{id}/download` returns `404` for a draft unless the caller teaches the course. Every change is recorded in the audit log (`course.material.added`, `.updated`, `.replaced`, `.removed`, `.reordered`).
+
+## Announcements (#40)
+
+`GET /api/student/announcements` (permission `portal.student`) returns up to 20 live announcements addressed to the signed-in student, newest first: `data[]` of `id`, `title`, `content` (plain text), `audience`, `audience_name` (the course or cohort name, or `null`) and `published_at`.
+
+Administrators manage them under `/api/admin/announcements`: see the [admin API contracts](./implementation/PHASE_3_ADMIN_BACKEND_API_CONTRACTS.md), section 5.
 
 ## Notifications (#7)
 

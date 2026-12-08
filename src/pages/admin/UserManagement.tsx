@@ -1,115 +1,69 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
 import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import { adminButton } from '@/components/admin/adminButtonStyles'
 import { Avatar } from '@/components/admin/Avatar'
+import { DebouncedSearch } from '@/components/admin/DebouncedSearch'
 import { FilterTabs } from '@/components/admin/FilterTabs'
 import { Pagination } from '@/components/admin/Pagination'
 import { StatusChip } from '@/components/admin/StatusChip'
+import { TableSkeleton } from '@/components/admin/TableSkeleton'
 import { UserFormModal } from '@/components/admin/UserFormModal'
 import { accountStatus, formatDate } from '@/components/admin/userDisplay'
-import { useAdminUsers, type ManagedUser } from '@/hooks/useAdminUsers'
+import { useAdminQuery } from '@/hooks/useAdminQuery'
+import { useListParams } from '@/hooks/useListParams'
+import { listUsers } from '@/services/adminApi'
 
-const PAGE_SIZE = 10
-
-const matches = (user: ManagedUser, term: string) => {
-  const needle = term.trim().toLowerCase()
-  if (!needle) return true
-  return [user.name, user.full_name, user.email].some((value) => value?.toLowerCase().includes(needle))
-}
+const PER_PAGE = 10
+const ROLES = ['student', 'instructor', 'admin']
+const STATUSES = ['active', 'pending', 'suspended']
 
 const NotApplicable = () => <span className="text-slate-300">Not applicable</span>
 
-const SkeletonRows = () => (
-  <div aria-busy="true" className="space-y-4 py-2">
-    <span className="sr-only">Loading users</span>
-    {[0, 1, 2, 3, 4].map((row) => (
-      <div key={row} className="flex items-center gap-4" aria-hidden="true">
-        <div className="h-11 w-11 animate-pulse rounded-full bg-slate-100" />
-        <div className="h-4 flex-1 animate-pulse rounded bg-slate-100" />
-      </div>
-    ))}
-  </div>
-)
-
 export default function UserManagement() {
-  const { state, retry, reload } = useAdminUsers()
-  const [searchTerm, setSearchTerm] = useState('')
-  const [roleFilter, setRoleFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [page, setPage] = useState(1)
+  // Filters live in the address, so a filtered list can be linked to: the admin top bar uses
+  // ?search= and the dashboard's "Add user" button uses ?add=user.
+  const { get, set: setFilter, reset, page } = useListParams()
   const [showForm, setShowForm] = useState(false)
   const [notice, setNotice] = useState('')
 
-  // Links from the admin top bar (?search=) and the dashboard's "Add user" button (?add=user).
-  const { key: locationKey } = useLocation()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const requestedSearch = searchParams.get('search')
-  const addRequested = searchParams.get('add') === 'user'
+  const search = get('search')
+  // A value typed into the address that the server would refuse is ignored.
+  const role = ROLES.includes(get('role')) ? get('role') : ''
+  const status = STATUSES.includes(get('status')) ? get('status') : ''
+  const addRequested = get('add') === 'user'
 
-  useEffect(() => {
-    if (requestedSearch === null) return
-    setSearchTerm(requestedSearch)
-    setRoleFilter('all')
-    setStatusFilter('all')
-    setPage(1)
-  }, [requestedSearch, locationKey])
+  const setSearch = useCallback((value: string) => setFilter('search', value), [setFilter])
 
   useEffect(() => {
     if (!addRequested) return
     setShowForm(true)
     // Removed once used, so reloading the page does not reopen the form.
-    setSearchParams({}, { replace: true })
-  }, [addRequested, setSearchParams])
+    setFilter('add', '')
+  }, [addRequested, setFilter])
 
-  const users = useMemo(() => (state.status === 'ready' ? state.users : []), [state])
-
-  const counts = useMemo(
-    () => ({
-      all: users.length,
-      student: users.filter((user) => user.role === 'student').length,
-      instructor: users.filter((user) => user.role === 'instructor').length,
-      admin: users.filter((user) => user.role === 'admin').length,
-    }),
-    [users]
+  const { state, retry, reload } = useAdminQuery(
+    (signal) => listUsers({ search, role, status, page, per_page: PER_PAGE }, signal),
+    JSON.stringify([search, role, status, page]),
+    "We couldn't load the users. Check your connection and try again."
   )
 
-  const filtered = useMemo(
-    () =>
-      users.filter(
-        (user) =>
-          (roleFilter === 'all' || user.role === roleFilter) &&
-          (statusFilter === 'all' || (user.status || 'active') === statusFilter) &&
-          matches(user, searchTerm)
-      ),
-    [users, roleFilter, statusFilter, searchTerm]
-  )
+  const result = state.status === 'ready' ? state.data : null
+  const filtering = Boolean(search || role || status)
 
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const currentPage = Math.min(page, pages)
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
-  const ready = state.status === 'ready'
-  const filtering = roleFilter !== 'all' || statusFilter !== 'all' || searchTerm.trim() !== ''
-
-  const changeFilter = (apply: () => void) => {
-    apply()
-    setPage(1)
-  }
-
-  const clearFilters = () => {
-    setSearchTerm('')
-    setRoleFilter('all')
-    setStatusFilter('all')
-    setPage(1)
-  }
+  // The page asked for can be past the end, after a deletion or from an old link.
+  const pastTheEnd = result !== null && result.data.length === 0 && result.total > 0 && page > result.last_page
+  const lastPage = result?.last_page
+  useEffect(() => {
+    if (pastTheEnd) setFilter('page', String(lastPage))
+  }, [pastTheEnd, lastPage, setFilter])
 
   return (
     <div className="font-admin">
       <AdminPageHeader
         title="Users"
-        subtitle={ready ? `${counts.all.toLocaleString('en-GB')} accounts across every role.` : 'Accounts across every role.'}
+        subtitle={result ? `${result.counts.all.toLocaleString('en-GB')} accounts across every role.` : 'Accounts across every role.'}
         actions={
           <button type="button" onClick={() => setShowForm(true)} className={adminButton('primary')}>
             Add user
@@ -126,35 +80,25 @@ export default function UserManagement() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <FilterTabs
           label="Filter by role"
-          value={roleFilter}
-          onChange={(value) => changeFilter(() => setRoleFilter(value))}
+          value={role}
+          onChange={(value) => setFilter('role', value)}
           options={[
-            { value: 'all', label: 'All', count: ready ? counts.all : undefined },
-            { value: 'student', label: 'Students', count: ready ? counts.student : undefined },
-            { value: 'instructor', label: 'Instructors', count: ready ? counts.instructor : undefined },
-            { value: 'admin', label: 'Admins', count: ready ? counts.admin : undefined },
+            { value: '', label: 'All', count: result?.counts.all },
+            { value: 'student', label: 'Students', count: result?.counts.student },
+            { value: 'instructor', label: 'Instructors', count: result?.counts.instructor },
+            { value: 'admin', label: 'Admins', count: result?.counts.admin },
           ]}
         />
 
         <div className="flex w-full min-w-0 flex-1 flex-wrap items-center gap-3 sm:w-auto sm:justify-end">
-          <div className="relative min-w-[200px] flex-1 sm:max-w-[320px]">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-soft" aria-hidden="true" />
-            <input
-              type="text"
-              aria-label="Filter users by name or email"
-              placeholder="Search by name or email..."
-              value={searchTerm}
-              onChange={(event) => changeFilter(() => setSearchTerm(event.target.value))}
-              className="h-10 w-full rounded-full border border-slate-200 bg-white pl-10 pr-4 text-sm text-text placeholder:text-text-soft focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
+          <DebouncedSearch label="Filter users by name or email" placeholder="Search by name or email..." value={search} onChange={setSearch} />
           <select
             aria-label="Account status"
-            value={statusFilter}
-            onChange={(event) => changeFilter(() => setStatusFilter(event.target.value))}
+            value={status}
+            onChange={(event) => setFilter('status', event.target.value)}
             className="h-10 rounded-full border border-slate-200 bg-white px-4 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            <option value="all">Status: any</option>
+            <option value="">Status: any</option>
             <option value="active">Status: active</option>
             <option value="pending">Status: pending</option>
             <option value="suspended">Status: suspended</option>
@@ -165,22 +109,20 @@ export default function UserManagement() {
       {state.status === 'error' ? (
         <AdminErrorNotice message={state.message} onRetry={retry} />
       ) : (
-        <section aria-label="Users" className="rounded-[28px] bg-white p-4 sm:p-6">
-          {state.status === 'loading' ? (
-            <SkeletonRows />
-          ) : filtered.length === 0 ? (
+        <section aria-label="Users" aria-busy={state.status !== 'ready' || state.refreshing} className="rounded-[28px] bg-white p-4 sm:p-6">
+          {!result || pastTheEnd ? (
+            <TableSkeleton label="Loading users" />
+          ) : result.data.length === 0 ? (
             <div className="py-10 text-center text-sm text-text-soft">
-              {users.length === 0 ? (
-                <p>There are no accounts yet.</p>
-              ) : (
+              {filtering ? (
                 <>
                   <p>No users match these filters.</p>
-                  {filtering && (
-                    <button type="button" onClick={clearFilters} className="mt-3 font-semibold text-primary hover:underline">
-                      Clear filters
-                    </button>
-                  )}
+                  <button type="button" onClick={() => reset({})} className="mt-3 font-semibold text-primary hover:underline">
+                    Clear filters
+                  </button>
                 </>
+              ) : (
+                <p>There are no accounts yet.</p>
               )}
             </div>
           ) : (
@@ -198,9 +140,9 @@ export default function UserManagement() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visible.map((user) => {
+                    {result.data.map((user) => {
                       const name = user.full_name || user.name
-                      const status = accountStatus(user)
+                      const account = accountStatus(user)
                       return (
                         <tr key={user.id} className="border-b border-slate-100 last:border-0">
                           <td className="py-3 pr-4">
@@ -226,7 +168,7 @@ export default function UserManagement() {
                           </td>
                           <td className="whitespace-nowrap py-3 pr-4 text-text-soft">{formatDate(user.created_at)}</td>
                           <td className="py-3 pr-4">
-                            <StatusChip tone={status.tone}>{status.label}</StatusChip>
+                            <StatusChip tone={account.tone}>{account.label}</StatusChip>
                           </td>
                           <td className="py-3 text-right">
                             <Link
@@ -243,7 +185,7 @@ export default function UserManagement() {
                   </tbody>
                 </table>
               </div>
-              <Pagination page={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
+              <Pagination page={result.current_page} pageSize={result.per_page} total={result.total} onPageChange={(next) => setFilter('page', String(next))} />
             </>
           )}
         </section>

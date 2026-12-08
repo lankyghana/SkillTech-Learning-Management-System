@@ -11,7 +11,7 @@ describe('CourseCatalog', () => {
     )
 
     // Look specifically for the page heading to avoid matching the loading text
-    expect(screen.getByRole('heading', { name: /browse courses/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /pick a track/i })).toBeInTheDocument()
   })
 })
 

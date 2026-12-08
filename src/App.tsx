@@ -45,6 +45,7 @@ const Resources = lazy(() => import('@/pages/student/Resources').then((m) => ({ 
 const Certificates = lazy(() => import('@/pages/student/Certificates').then((m) => ({ default: m.Certificates })))
 const ProfileSettings = lazy(() => import('@/pages/student/ProfileSettings').then((m) => ({ default: m.ProfileSettings })))
 const StudentAssignments = lazy(() => import('@/pages/student/Assignments'))
+const StudentNotices = lazy(() => import('@/pages/student/Notices'))
 const AssignmentView = lazy(() => import('@/pages/student/AssignmentView'))
 const CourseStartsSoon = lazy(() => import('@/pages/student/CourseStartsSoon').then((m) => ({ default: m.CourseStartsSoon })))
 const AccessPaused = lazy(() => import('@/pages/student/AccessPaused'))
@@ -67,6 +68,7 @@ const EnrollmentManagement = lazy(() => import('@/pages/admin/EnrollmentManageme
 const EnrollmentDetail = lazy(() => import('@/pages/admin/EnrollmentDetail').then((m) => ({ default: m.EnrollmentDetail })))
 const PaymentDetail = lazy(() => import('@/pages/admin/PaymentDetail').then((m) => ({ default: m.PaymentDetail })))
 const Cohorts = lazy(() => import('@/pages/admin/Cohorts').then((m) => ({ default: m.Cohorts })))
+const Announcements = lazy(() => import('@/pages/admin/Announcements').then((m) => ({ default: m.Announcements })))
 const AuditLog = lazy(() => import('@/pages/admin/AuditLog').then((m) => ({ default: m.AuditLog })))
 const CohortDetail = lazy(() => import('@/pages/admin/CohortDetail').then((m) => ({ default: m.CohortDetail })))
 const InstallmentPlans = lazy(() => import('@/pages/admin/InstallmentPlans').then((m) => ({ default: m.InstallmentPlans })))
@@ -110,16 +112,19 @@ function App() {
               <Route path="/about" element={<About />} />
               <Route path="/help-center" element={<HelpCenter />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/admin-login" element={<AdminLogin />} />
-              <Route path="/instructor-login" element={<InstructorLogin />} />
-              <Route path="/register" element={<Register />} />
               <Route path="/select-course" element={<SelectCourse />} />
               <Route path="/enrollment-success" element={<EnrollmentSuccess />} />
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/activate-admin" element={<ActivateAdmin />} />
+              <Route path="/404" element={<NotFound />} />
             </Route>
+
+            {/* Sign-in screens: full-page form and art panel, without the site navigation. */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/admin-login" element={<AdminLogin />} />
+            <Route path="/instructor-login" element={<InstructorLogin />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Student Dashboard Routes */}
             <Route
@@ -133,6 +138,7 @@ function App() {
               <Route path="/course-starts-soon/:courseId" element={<CourseStartsSoon />} />
               <Route path="/pay-balance/:courseId" element={<PayBalance />} />
               <Route path="/dashboard/access" element={<AccessPaused />} />
+              <Route path="/dashboard/notices" element={<StudentNotices />} />
               <Route path="/dashboard/courses" element={<MyCourses />} />
               <Route path="/dashboard/courses/:id" element={<CourseDashboard />} />
               <Route path="/dashboard/courses/:id/session/:sessionId" element={<LiveSession />} />
@@ -168,6 +174,7 @@ function App() {
               <Route path="/admin/installment-plans" element={<InstallmentPlans />} />
               <Route path="/admin/installment-plans/:id" element={<InstallmentPlanEditor />} />
               <Route path="/admin/payment-gateway" element={<PaymentGatewaySettings />} />
+              <Route path="/admin/announcements" element={<Announcements />} />
               <Route path="/admin/audit-logs" element={<AuditLog />} />
               <Route path="/admin/schedule" element={<ScheduleManagement />} />
               <Route path="/admin/certificates" element={<CertificateManagement />} />
@@ -192,7 +199,6 @@ function App() {
             </Route>
 
             {/* Error Routes */}
-            <Route path="/404" element={<NotFound />} />
             <Route path="*" element={<Navigate to="/404" replace />} />
           </Routes>
         </Suspense>

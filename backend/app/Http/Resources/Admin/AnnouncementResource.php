@@ -15,6 +15,7 @@ class AnnouncementResource extends JsonResource
         $announcement = $this->resource;
         $course = $announcement->relationLoaded('course') ? $announcement->course : null;
         $author = $announcement->relationLoaded('author') ? $announcement->author : null;
+        $cohort = $announcement->relationLoaded('cohort') ? $announcement->cohort : null;
 
         return [
             'id' => (string) $announcement->id,
@@ -22,7 +23,10 @@ class AnnouncementResource extends JsonResource
             'content' => $announcement->content,
             'audience' => $announcement->audience,
             'course' => $course ? ['id' => (string) $course->id, 'title' => $course->title] : null,
+            'cohort' => $cohort ? ['id' => (string) $cohort->id, 'code' => $cohort->code, 'name' => $cohort->name] : null,
             'status' => $announcement->status,
+            // Whether the wording, audience and start can still all be changed.
+            'was_live' => $announcement->wasEverLive(),
             // What recipients would experience now: draft, scheduled, live, expired, unpublished, archived.
             'phase' => $announcement->phase(),
             'publish_at' => $announcement->publish_at?->toIso8601String(),

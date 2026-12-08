@@ -15,10 +15,10 @@ export const AdminSearch = () => {
   const [term, setTerm] = useState('')
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const search = useUserSearch(term)
+  const search = useUserSearch(term, { limit: MAX_RESULTS })
 
-  const results = search.status === 'ready' ? search.users.slice(0, MAX_RESULTS) : []
-  const hidden = search.status === 'ready' ? search.users.length - results.length : 0
+  const results = search.status === 'ready' ? search.users : []
+  const hidden = search.status === 'ready' ? search.total - results.length : 0
   const showPanel = open && term.trim().length >= MIN_SEARCH_LENGTH
 
   useEffect(() => {
