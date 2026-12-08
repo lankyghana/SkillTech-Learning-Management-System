@@ -207,6 +207,10 @@ Audit events: `cohort.created`, `cohort.updated`, `cohort.activated`, `cohort.ar
 The administrator enrolment endpoints now return `cohort` (`{ id, code, name, status }` or `null`), and `GET /api/enrollments` accepts `cohort_id` (a cohort id, or `none` for enrolments without a cohort).
 
 
+## Audit log (#9)
+
+`GET /api/admin/audit-logs`, `/{id}` and `/events` (administrators only, read only). The audited actions, the record and the filters are in [AUDIT.md](./AUDIT.md).
+
 ## Instructor courses (#66)
 
 Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so the list is exactly the courses the instructor holds a current assignment for (drafts included), and it changes as soon as an assignment starts, is re-dated or ends.

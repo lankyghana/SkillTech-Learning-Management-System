@@ -329,6 +329,7 @@ class AdminActivationTest extends TestCase
 
         $this->assertSame('student', $target->fresh()->role);
         $this->assertNotNull(AdminInvitation::sole()->revoked_at);
+        $this->assertDatabaseHas('security_audit_logs', ['event' => 'admin.invitation_not_delivered', 'subject_id' => $target->id]);
         $this->assertRefused($this->capturedLinkValues()['token'], $target);
     }
 

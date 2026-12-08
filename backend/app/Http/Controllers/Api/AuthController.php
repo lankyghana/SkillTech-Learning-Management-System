@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\EnrollmentIntent;
 use App\Models\User;
+use App\Support\AuditTrail;
 use App\Support\EmailKey;
 use App\Support\EmailVerification;
 use App\Support\LoginThrottle;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 
 use function Illuminate\Support\defer;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -41,16 +43,23 @@ class AuthController extends Controller
         $role = 'student';
         $isStudent = true;
 
-        $user = User::create([
-            'name' => $fullName,
-            'full_name' => $fullName,
-            'email' => $validated['email'],
-            'phone' => $validated['phone'],
-            'password' => Hash::make($validated['password']),
-            'role' => $role,
-            'status' => $isStudent ? 'pending' : 'active',
-            'has_active_enrollment' => $isStudent ? false : true,
-        ]);
+        $user = DB::transaction(function () use ($validated, $fullName, $role, $isStudent) {
+            $user = User::create([
+                'name' => $fullName,
+                'full_name' => $fullName,
+                'email' => $validated['email'],
+                'phone' => $validated['phone'],
+                'password' => Hash::make($validated['password']),
+                'role' => $role,
+                'status' => $isStudent ? 'pending' : 'active',
+                'has_active_enrollment' => $isStudent ? false : true,
+            ]);
+
+            // The person registering is both the actor and the subject.
+            AuditTrail::log('user.registered', $user, 'user', $user->id, after: $user->only(['name', 'email', 'role', 'status']), subject: $user);
+
+            return $user;
+        });
 
         $nextStep = $user->isStudent() ? 'select-course' : 'login';
 

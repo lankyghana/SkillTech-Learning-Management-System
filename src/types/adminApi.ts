@@ -229,6 +229,9 @@ export interface AuditEntry {
   target: { type: string; id: string } | null
   reason: string | null
   source: string
+  ip_address?: string | null
+  /** `before` and `after` hold the changed values; the other keys describe the change. */
+  context?: Record<string, unknown> | null
   created_at: string
 }
 

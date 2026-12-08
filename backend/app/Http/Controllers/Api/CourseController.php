@@ -170,6 +170,9 @@ class CourseController extends Controller
             ]);
 
             AuditTrail::log('course.created', $request->user(), 'course', $course->id, after: $this->courseSnapshot($course));
+            if ($course->published) {
+                $this->recordPublication($request, $course, null);
+            }
 
             return $course;
         });
@@ -334,6 +337,10 @@ class CourseController extends Controller
                     context: ['fields' => array_merge($changed, $textChanged)],
                 );
             }
+
+            if ((bool) $before['published'] !== (bool) $after['published']) {
+                $this->recordPublication($request, $course, $before);
+            }
         });
 
         return response()->json($course->fresh('instructor'));
@@ -433,6 +440,24 @@ class CourseController extends Controller
         $fields = $course->only(['title', 'price', 'price_minor', 'currency', 'status', 'published', 'duration_weeks', 'start_date', 'end_date', 'instructor_id']);
 
         return array_map(fn ($value) => $value instanceof \DateTimeInterface ? $value->format(DATE_ATOM) : $value, $fields);
+    }
+
+    /**
+     * Publication has its own entries, beside the general course change, so it can be searched for.
+     *
+     * @param  array<string, mixed>|null  $before  null for a course published as it was created
+     */
+    private function recordPublication(Request $request, Course $course, ?array $before): void
+    {
+        AuditTrail::log(
+            $course->published ? 'course.published' : 'course.unpublished',
+            $request->user(),
+            'course',
+            $course->id,
+            before: $before ? ['status' => $before['status'], 'published' => (bool) $before['published']] : [],
+            after: ['status' => $course->status, 'published' => (bool) $course->published],
+            context: ['title' => $course->title],
+        );
     }
 
     /**

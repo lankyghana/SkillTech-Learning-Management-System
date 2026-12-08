@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
 use App\Models\Enrollment;
+use App\Models\User;
+use App\Support\AuditTrail;
 use App\Support\EnrollmentStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CertificateController extends Controller
@@ -96,17 +99,33 @@ class CertificateController extends Controller
             return response()->json(['message' => 'Student is not enrolled (paid) for this course.'], 422);
         }
 
-        $certificate = Certificate::query()->firstOrCreate(
-            [
-                'student_id' => $validated['student_id'],
-                'course_id' => $validated['course_id'],
-            ],
-            [
-                'id' => (string) Str::uuid(),
-                'certificate_url' => null,
-                'issued_at' => now(),
-            ]
-        );
+        $certificate = DB::transaction(function () use ($request, $validated) {
+            $certificate = Certificate::query()->firstOrCreate(
+                [
+                    'student_id' => $validated['student_id'],
+                    'course_id' => $validated['course_id'],
+                ],
+                [
+                    'id' => (string) Str::uuid(),
+                    'certificate_url' => null,
+                    'issued_at' => now(),
+                ]
+            );
+
+            // Asking again for one already issued changes nothing, so records nothing.
+            if ($certificate->wasRecentlyCreated) {
+                AuditTrail::log(
+                    'certificate.issued',
+                    $request->user(),
+                    'certificate',
+                    (string) $certificate->id,
+                    after: ['course_id' => (string) $validated['course_id']],
+                    subject: User::query()->find($validated['student_id']),
+                );
+            }
+
+            return $certificate;
+        });
 
         return response()->json([
             'id' => (string) $certificate->id,

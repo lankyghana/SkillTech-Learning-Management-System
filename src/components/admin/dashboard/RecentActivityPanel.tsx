@@ -1,22 +1,9 @@
+import { Link } from 'react-router-dom'
 import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
-import { StatusChip, type ChipTone } from '@/components/admin/StatusChip'
+import { actorName, describeEvent, EVENT_TONES } from '@/components/admin/auditDisplay'
+import { StatusChip } from '@/components/admin/StatusChip'
 import type { PanelState } from '@/components/admin/dashboard/panelState'
 import type { AuditEntry } from '@/types/adminApi'
-
-const TONES: Record<string, ChipTone> = {
-  payment: 'green',
-  notice: 'blue',
-  announcement: 'blue',
-  user: 'amber',
-  admin: 'amber',
-  auth: 'amber',
-}
-
-/** "payment.reviewed" becomes "Payment reviewed". */
-export const describeEvent = (event: string) => {
-  const text = event.replace(/[._]+/g, ' ').trim()
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
 
 const initials = (email: string | undefined) => (email ? email.slice(0, 2).toUpperCase() : 'SY')
 
@@ -34,8 +21,7 @@ const Row = ({ entry }: { entry: AuditEntry }) => (
     </span>
     <div className="min-w-0 flex-1">
       <p className="truncate text-[15px] font-semibold text-text">
-        {/* A refused attempt with no actor came from someone who was not signed in, not from the system. */}
-        {entry.actor?.email ?? (entry.event === 'admin.access_refused' ? 'Not signed in' : 'System')}
+        {actorName(entry)}
       </p>
       <p className="truncate text-xs text-text-soft">
         {describeEvent(entry.event)}
@@ -43,7 +29,7 @@ const Row = ({ entry }: { entry: AuditEntry }) => (
       </p>
     </div>
     <div className="flex shrink-0 flex-col items-end gap-1">
-      <StatusChip tone={TONES[entry.category] ?? 'grey'}>{describeEvent(entry.category)}</StatusChip>
+      <StatusChip tone={EVENT_TONES[entry.category] ?? 'grey'}>{describeEvent(entry.category)}</StatusChip>
       <time dateTime={entry.created_at} className="font-admin-mono text-[11px] text-text-soft">
         {when(entry.created_at)}
       </time>
@@ -55,7 +41,12 @@ const Row = ({ entry }: { entry: AuditEntry }) => (
 export const RecentActivityPanel = ({ state, onRetry }: { state: PanelState<AuditEntry[]>; onRetry: () => void }) => {
   return (
     <section aria-label="Recent activity" aria-busy={state.status === 'loading'} className="h-full rounded-[24px] bg-white p-5 sm:p-[22px]">
-      <h2 className="text-lg font-semibold text-text">Recent activity</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-text">Recent activity</h2>
+        <Link to="/admin/audit-logs" className="text-sm font-semibold text-text underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          View audit log
+        </Link>
+      </div>
 
       {state.status === 'loading' && (
         <div className="mt-4 space-y-3">
