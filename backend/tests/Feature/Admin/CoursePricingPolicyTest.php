@@ -38,8 +38,8 @@ class CoursePricingPolicyTest extends AdminTestCase
     {
         parent::setUp();
 
-        // One fake each, registered once: the first matching stub wins. The provider reports more
-        // than any payment here asks for, so no confirmation fails for being short.
+        // One fake each, registered once: the first matching stub wins. The provider reports exactly
+        // what each payment asked for, so that no confirmation is short or over.
         Http::fake([
             'https://api.paystack.co/transaction/initialize' => function () {
                 if ($this->duringCheckout) {
@@ -50,7 +50,12 @@ class CoursePricingPolicyTest extends AdminTestCase
 
                 return Http::response(['status' => true, 'data' => ['authorization_url' => 'https://checkout.example.test/pay']]);
             },
-            'https://api.paystack.co/transaction/verify/*' => Http::response(['status' => true, 'data' => ['status' => 'success', 'amount' => 100000000, 'currency' => 'GHS']]),
+            'https://api.paystack.co/transaction/verify/*' => function ($request) {
+                $reference = urldecode(Str::afterLast($request->url(), '/'));
+                $amount = Payment::query()->where('reference', $reference)->sole()->amountMinor();
+
+                return Http::response(['status' => true, 'data' => ['status' => 'success', 'amount' => $amount, 'currency' => 'GHS']]);
+            },
         ]);
     }
 

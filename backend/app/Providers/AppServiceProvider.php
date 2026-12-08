@@ -15,8 +15,10 @@ use App\Support\AccountLinks;
 use App\Support\EmailKey;
 use App\Support\EnrollmentAccess\InstallmentEligibilityContract;
 use App\Support\EnrollmentAccess\NoInstallmentRestrictions;
+use App\Support\RetryingRateLimiter;
 use App\Support\SessionPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiter as CacheRateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -35,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(InstallmentEligibilityContract::class, NoInstallmentRestrictions::class);
+
+        // "extend", because the framework binds its own limiter only when it is first asked for.
+        $this->app->extend(CacheRateLimiter::class, fn ($limiter, $app) => new RetryingRateLimiter(
+            $app->make('cache')->driver($app['config']->get('cache.limiter'))
+        ));
     }
 
     /**
@@ -84,7 +91,20 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // Using an emailed link (password reset, administrator activation).
+        // Asking for a verification email: limited by origin, and by account or address.
+        RateLimiter::for('verification-requests', function (Request $request) {
+            $user = $request->user('sanctum');
+            $email = $request->input('email');
+
+            return [
+                Limit::perHour(20)->by('address:' . $request->ip()),
+                Limit::perMinutes(15, 3)->by($user
+                    ? 'user:' . $user->id
+                    : 'email:' . EmailKey::for(is_string($email) ? $email : '')),
+            ];
+        });
+
+        // Using an emailed link (password reset, administrator activation, email verification).
         RateLimiter::for('account-links', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         // Sign-in sessions expire; applied to every token on every request.

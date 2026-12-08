@@ -170,7 +170,7 @@ class UserDeletionTest extends TestCase
         $token = $student->createToken('auth_token')->plainTextToken;
         $admin = $this->makeUser('admin');
 
-        $this->withBearer($admin)->postJson("/api/users/{$student->id}/deactivate")
+        $this->withBearer($admin)->postJson("/api/users/{$student->id}/deactivate", ['reason' => 'Test reason'])
             ->assertOk()
             ->assertJsonPath('user.status', 'suspended');
 
@@ -189,7 +189,7 @@ class UserDeletionTest extends TestCase
         $instructor = $this->makeUser('instructor');
         $this->makeCourse($instructor);
 
-        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$instructor->id}/deactivate")->assertOk();
+        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$instructor->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
 
         $this->asGuest()->postJson('/api/login', ['email' => $instructor->email, 'password' => 'password1', 'login_as' => 'instructor'])
             ->assertForbidden();
@@ -210,8 +210,8 @@ class UserDeletionTest extends TestCase
         $enrolled = $this->makeUser('student', ['status' => 'suspended']);
         $unpaid = $this->makeUser('student', ['status' => 'suspended', 'has_active_enrollment' => false]);
 
-        $this->withBearer($admin)->postJson("/api/users/{$enrolled->id}/reactivate")->assertOk();
-        $this->withBearer($admin)->postJson("/api/users/{$unpaid->id}/reactivate")->assertOk();
+        $this->withBearer($admin)->postJson("/api/users/{$enrolled->id}/reactivate", ['reason' => 'Test reason'])->assertOk();
+        $this->withBearer($admin)->postJson("/api/users/{$unpaid->id}/reactivate", ['reason' => 'Test reason'])->assertOk();
 
         $this->assertSame('active', $enrolled->fresh()->status);
         $this->assertSame('pending', $unpaid->fresh()->status);
@@ -222,17 +222,17 @@ class UserDeletionTest extends TestCase
         $admin = $this->makeUser('admin');
         $target = $this->makeUser();
 
-        $this->withBearer($admin)->postJson("/api/users/{$admin->id}/deactivate")->assertStatus(400);
+        $this->withBearer($admin)->postJson("/api/users/{$admin->id}/deactivate", ['reason' => 'Test reason'])->assertStatus(400);
 
         foreach (['student', 'instructor'] as $role) {
-            $this->withBearer($this->makeUser($role))->postJson("/api/users/{$target->id}/deactivate")->assertForbidden();
-            $this->withBearer($this->makeUser($role))->postJson("/api/users/{$target->id}/reactivate")->assertForbidden();
+            $this->withBearer($this->makeUser($role))->postJson("/api/users/{$target->id}/deactivate", ['reason' => 'Test reason'])->assertForbidden();
+            $this->withBearer($this->makeUser($role))->postJson("/api/users/{$target->id}/reactivate", ['reason' => 'Test reason'])->assertForbidden();
         }
 
         $protected = $this->makeUser('admin', ['email' => 'owner@example.com']);
         config(['admin.protected_emails' => 'owner@example.com']);
 
-        $this->withBearer($admin)->postJson("/api/users/{$protected->id}/deactivate")->assertStatus(400);
+        $this->withBearer($admin)->postJson("/api/users/{$protected->id}/deactivate", ['reason' => 'Test reason'])->assertStatus(400);
 
         $this->assertSame('active', $target->fresh()->status);
         $this->assertSame('active', $protected->fresh()->status);

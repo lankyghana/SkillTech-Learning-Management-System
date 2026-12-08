@@ -45,6 +45,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Records a signed-out attempt on an administrative route, then returns nothing so that the
+        // normal 401 is rendered.
+        $exceptions->render(function (\Illuminate\Auth\AuthenticationException $exception, \Illuminate\Http\Request $request) {
+            \App\Support\AdminRefusals::onAdminRoute($request, null, \App\Support\AdminRefusals::UNAUTHENTICATED);
+        });
+
         $exceptions->render(function (\Illuminate\Auth\Access\AuthorizationException $exception, \Illuminate\Http\Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return response()->json([

@@ -264,7 +264,7 @@ class SubmissionFileTest extends TestCase
         $url = "/api/student/assignments/{$this->assignment->id}/submissions";
         $signedOut = $this->enrolled();
         $oldToken = $signedOut->createToken('auth_token')->plainTextToken;
-        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$signedOut->id}/deactivate")->assertOk();
+        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$signedOut->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
 
         // The token was revoked.
         $this->asGuest()->withToken($oldToken)->postJson($url, ['body' => 'x'])->assertUnauthorized();

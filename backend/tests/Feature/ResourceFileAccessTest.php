@@ -212,7 +212,7 @@ class ResourceFileAccessTest extends TestCase
         $this->makeResource();
         $link = $this->listAs($this->instructor)->json('0.file_url');
 
-        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$this->instructor->id}/deactivate")->assertOk();
+        $this->withBearer($this->makeUser('admin'))->postJson("/api/users/{$this->instructor->id}/deactivate", ['reason' => 'Test reason'])->assertOk();
 
         $this->asGuest()->getJson($link)->assertForbidden()->assertJsonPath('code', 'ACCESS_RESTRICTED');
     }

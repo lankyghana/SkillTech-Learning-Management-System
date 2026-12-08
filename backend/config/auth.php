@@ -97,6 +97,14 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+        // Email verification links (App\Support\EmailVerification): their own table, so a
+        // verification token can never reset a password. "expire" is in minutes.
+        'email_verification' => [
+            'provider' => 'users',
+            'table' => 'email_verification_tokens',
+            'expire' => (int) env('EMAIL_VERIFICATION_MINUTES', 1440) ?: 1440,
+            'throttle' => 0,
+        ],
     ],
 
     /*

@@ -7,10 +7,11 @@ import apiClient from '@/services/apiClient'
 import { useAuthStore } from '@/store/authStore'
 
 vi.mock('@/lib/api', () => ({ api: { get: vi.fn(), post: vi.fn() } }))
-vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
+vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() } }))
 
 const get = vi.mocked(apiClient.get)
 const remove = vi.mocked(apiClient.delete)
+const post = vi.mocked(apiClient.post)
 
 const student = {
   id: 7,
@@ -57,6 +58,7 @@ describe('User detail page', () => {
   beforeEach(() => {
     get.mockReset()
     remove.mockReset()
+    post.mockReset()
     const admin = { id: 1, role: 'admin', name: 'Admin', full_name: 'Admin One', email: 'admin@example.com' }
     useAuthStore.setState({ user: admin as never, appUser: admin as never, loading: false, initialized: true })
   })
@@ -184,12 +186,110 @@ describe('User detail page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Cannot delete this account')
   })
 
+  it('deactivates only after a reason is given, then shows the new status', async () => {
+    serve()
+    post.mockImplementation(async () => {
+      serve({ '/api/users/7': { ...student, status: 'suspended' } })
+      return { data: {} } as never
+    })
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    const dialog = screen.getByRole('dialog')
+    const confirmButton = within(dialog).getByRole('button', { name: 'Deactivate account' })
+    expect(confirmButton).toBeDisabled()
+    expect(post).not.toHaveBeenCalled()
+
+    await userEvent.type(within(dialog).getByLabelText('Reason'), 'Left the programme')
+    await userEvent.click(confirmButton)
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/api/users/7/deactivate', { reason: 'Left the programme' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('has been deactivated')
+    expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('reactivates only after a reason is given, then shows the new status', async () => {
+    serve({ '/api/users/7': { ...student, status: 'suspended' } })
+    post.mockImplementation(async () => {
+      serve()
+      return { data: {} } as never
+    })
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reactivate' }))
+    expect(screen.getByRole('button', { name: 'Reactivate account' })).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Reason'), 'Returned to study')
+    await userEvent.click(screen.getByRole('button', { name: 'Reactivate account' }))
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/api/users/7/reactivate', { reason: 'Returned to study' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('has been reactivated')
+    expect(await screen.findByRole('button', { name: 'Deactivate' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reactivate' })).not.toBeInTheDocument()
+  })
+
+  it('sends nothing when the dialog is cancelled', async () => {
+    serve()
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(post).not.toHaveBeenCalled()
+  })
+
+  it('submits once while the request is running', async () => {
+    serve()
+    post.mockReturnValue(new Promise(() => {}) as never)
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    await userEvent.type(screen.getByLabelText('Reason'), 'Left the programme')
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate account' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Saving…' }))
+
+    expect(post).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [403, 'Unauthorized'],
+    [409, 'This change would leave the platform without an active administrator.'],
+  ])('keeps the dialog open and shows a %i refusal', async (code, message) => {
+    serve()
+    post.mockRejectedValue({ isAxiosError: true, response: { status: code, data: { message } } })
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate' }))
+    await userEvent.type(screen.getByLabelText('Reason'), 'Left the programme')
+    await userEvent.click(screen.getByRole('button', { name: 'Deactivate account' }))
+
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(message)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('offers no deactivation for a protected administrator', async () => {
+    serve({ '/api/users/7': { ...student, role: 'admin', is_protected: true } })
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
+    expect(screen.getByText(/protected administrator account/)).toBeInTheDocument()
+  })
+
   it("offers no delete button on the administrator's own account", async () => {
     serve({ '/api/users/7': { ...student, id: 1, role: 'admin' } })
     renderAt('/admin/users/7')
 
     expect(await screen.findByRole('heading', { name: 'Kofi Adjei' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete user' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Deactivate' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeInTheDocument()
   })
 })

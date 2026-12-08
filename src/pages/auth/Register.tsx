@@ -41,11 +41,7 @@ export const Register = () => {
       const result = await signUp(data.fullName, data.email, data.phone, data.password)
 
       // Per onboarding spec: signup creates a pending user and continues to course selection
-      if (result?.next_step === 'select-course') {
-        navigate('/select-course')
-        return
-      }
-      navigate('/select-course')
+      navigate('/select-course', { state: { verificationEmailRequested: result?.email_verification === 'requested' } })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An unexpected error occurred')
     } finally {

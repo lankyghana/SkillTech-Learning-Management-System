@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
 import { adminButton } from '@/components/admin/adminButtonStyles'
 import { Avatar } from '@/components/admin/Avatar'
+import { ReasonDialog } from '@/components/admin/ReasonDialog'
 import { StatusChip } from '@/components/admin/StatusChip'
 import { UserFormModal } from '@/components/admin/UserFormModal'
 import { accountStatus, enrollmentPayment, formatDate } from '@/components/admin/userDisplay'
@@ -66,6 +67,7 @@ export default function UserDetail() {
   const [editing, setEditing] = useState(false)
   const [notice, setNotice] = useState('')
   const [deleteError, setDeleteError] = useState('')
+  const [lifecycle, setLifecycle] = useState<'deactivate' | 'reactivate' | null>(null)
 
   if (state.status === 'loading') {
     return (
@@ -106,6 +108,22 @@ export default function UserDetail() {
   const name = user.full_name || user.name
   const status = accountStatus(user)
   const isSelf = appUser?.id !== undefined && String(appUser.id) === String(user.id)
+  // The server decides; these only avoid offering what it would refuse. Reactivation undoes
+  // deactivation ("suspended") and no other status.
+  const canDeactivate = !isSelf && !user.is_protected && ['active', 'pending'].includes(user.status || 'active')
+  const canReactivate = !isSelf && user.status === 'suspended'
+
+  const changeAccount = async (action: 'deactivate' | 'reactivate', reason: string) => {
+    await apiClient.post(`/api/users/${user.id}/${action}`, { reason })
+    setLifecycle(null)
+    setDeleteError('')
+    setNotice(
+      action === 'deactivate'
+        ? `${name} has been deactivated and signed out everywhere. Their records are kept.`
+        : `${name} has been reactivated and can sign in again.`
+    )
+    reload()
+  }
 
   const handleDelete = async () => {
     if (!confirm(`Delete ${name}? This cannot be undone.`)) return
@@ -146,6 +164,16 @@ export default function UserDetail() {
           <button type="button" onClick={() => setEditing(true)} className={adminButton('outline')}>
             Edit profile
           </button>
+          {canDeactivate && (
+            <button type="button" onClick={() => setLifecycle('deactivate')} className={adminButton('danger')}>
+              Deactivate
+            </button>
+          )}
+          {canReactivate && (
+            <button type="button" onClick={() => setLifecycle('reactivate')} className={adminButton('primary')}>
+              Reactivate
+            </button>
+          )}
           {!isSelf && (
             <button type="button" onClick={handleDelete} className={adminButton('danger')}>
               Delete user
@@ -153,6 +181,10 @@ export default function UserDetail() {
           )}
         </div>
       </header>
+
+      {user.is_protected && !isSelf && (
+        <p className="mt-4 text-sm text-text-soft">This is a protected administrator account, so it cannot be deactivated.</p>
+      )}
 
       {notice && (
         <div role="status" className="mt-4 rounded-[20px] bg-blue-50 px-5 py-3 text-sm text-blue-800">
@@ -190,6 +222,21 @@ export default function UserDetail() {
           </dl>
         </section>
       </div>
+
+      {lifecycle && (
+        <ReasonDialog
+          title={lifecycle === 'deactivate' ? `Deactivate ${name}?` : `Reactivate ${name}?`}
+          description={
+            lifecycle === 'deactivate'
+              ? 'They are signed out and cannot sign in until reactivated. Enrolments, payments and history are kept.'
+              : 'They can sign in again with the same role and records.'
+          }
+          confirmLabel={lifecycle === 'deactivate' ? 'Deactivate account' : 'Reactivate account'}
+          tone={lifecycle === 'deactivate' ? 'danger' : 'primary'}
+          onClose={() => setLifecycle(null)}
+          onConfirm={(reason) => changeAccount(lifecycle, reason)}
+        />
+      )}
 
       {editing && (
         <UserFormModal

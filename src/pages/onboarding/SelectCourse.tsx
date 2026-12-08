@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { useAuthStore } from '@/store/authStore'
@@ -31,6 +31,9 @@ type EnrollmentQuote = {
 export const SelectCourse = () => {
   const navigate = useNavigate()
   const { token, enrollmentIntentId } = useAuthStore()
+  const verificationEmailRequested = Boolean(
+    (useLocation().state as { verificationEmailRequested?: boolean } | null)?.verificationEmailRequested
+  )
 
   const selectedCardRef = useRef<HTMLDivElement | null>(null)
 
@@ -249,6 +252,15 @@ export const SelectCourse = () => {
         <p className="pill bg-primary/10 text-primary">Enrollment</p>
         <h1 className="mt-2 text-2xl font-heading font-semibold text-text md:mt-4 md:text-4xl">Choose your course</h1>
         <p className="mt-1 text-sm text-text-soft md:mt-2 md:text-base">Select exactly one course to continue to payment.</p>
+
+        {verificationEmailRequested && (
+          <p className="mt-2 text-sm text-text-soft">
+            Look out for an email asking you to verify your address. You can pay first and verify later.{' '}
+            <Link to="/verify-email" className="font-semibold text-primary hover:underline">
+              Send it again
+            </Link>
+          </p>
+        )}
 
         {selectedCourseId && (
           <button

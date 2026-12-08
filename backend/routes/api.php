@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\CourseMaterialsController;
 use App\Http\Controllers\Api\CourseResourcesController;
 use App\Http\Controllers\Api\CourseSessionsController;
 use App\Http\Controllers\Api\CurriculumController;
+use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
 use App\Http\Controllers\Api\InstructorCoursesController;
@@ -51,6 +52,10 @@ Route::post('/password/reset-request', [PasswordResetController::class, 'sendLin
 Route::post('/password/reset', [PasswordResetController::class, 'reset'])
     ->middleware('throttle:account-links');
 Route::post('/admin-invitations/accept', [AdminActivationController::class, 'accept'])
+    ->middleware('throttle:account-links');
+Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+    ->middleware('throttle:verification-requests');
+Route::post('/email/verify', [EmailVerificationController::class, 'verify'])
     ->middleware('throttle:account-links');
 
 // Public course listing

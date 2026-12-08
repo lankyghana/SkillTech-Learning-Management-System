@@ -94,7 +94,7 @@ Http::fake(function ($request) use ($job) {
 
     return $answer
         ? Http::response(['status' => true, 'data' => [
-            'status' => $answer['status'], 'amount' => $answer['amount_minor'], 'currency' => 'GHS',
+            'status' => $answer['status'], 'amount' => $answer['amount_minor'], 'currency' => $answer['currency'] ?? 'GHS',
         ]])
         : Http::response(['status' => false], 404);
 });
@@ -135,7 +135,7 @@ $actions = [
 
     'reset' => function () {
         DB::statement('SET FOREIGN_KEY_CHECKS = 0');
-        foreach (['payment_allocations', 'payment_reviews', 'student_installments', 'installment_plan_items', 'installment_plans',
+        foreach (['restrictions', 'email_verification_tokens', 'payment_allocations', 'payment_reviews', 'student_installments', 'installment_plan_items', 'installment_plans',
             'payments', 'enrollments', 'enrollment_intents', 'personal_access_tokens', 'security_audit_logs',
             'admin_invitations', 'password_reset_tokens', 'courses', 'users', 'settings', 'cache', 'cache_locks'] as $table) {
             DB::table($table)->delete();
@@ -216,8 +216,12 @@ $actions = [
         'payments' => DB::table('payments')->where('student_id', $args['student_id'])->orderBy('amount')
             ->get(['id', 'amount', 'status'])->map(fn ($row) => (array) $row)->all(),
         'tokens' => DB::table('personal_access_tokens')->where('tokenable_id', $args['student_id'])->count(),
+        'mismatches' => DB::table('security_audit_logs')->where('event', 'payment.verification_mismatch')->where('subject_id', $args['student_id'])->count(),
+        'reviews' => DB::table('payment_reviews')->whereIn('payment_id', DB::table('payments')->where('student_id', $args['student_id'])->pluck('id'))->count(),
         'deadlocks' => $deadlocks(),
     ],
+
+    'active_admins' => fn () => ['count' => DB::table('users')->where('role', 'admin')->where('status', 'active')->count()],
 
     'expire_cache' => fn () => ['rows' => DB::table('cache')->update(['expiration' => time() - 5])],
 
@@ -235,7 +239,7 @@ $actions = [
     'initiate' => fn (array $args) => $send('POST', '/api/payments/initiate', $args['body'],
         isset($args['token']) ? ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']] : []),
 
-    'deactivate' => fn (array $args) => $send('POST', "/api/users/{$args['student_id']}/deactivate", [],
+    'deactivate' => fn (array $args) => $send('POST', "/api/users/{$args['student_id']}/deactivate", ['reason' => 'concurrency test'],
         ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']]),
 
     // Platform currency: an administrator changes it, enrols a student, and the state is read back.
@@ -325,6 +329,17 @@ $actions = [
     'login' => fn (array $args) => $send('POST', '/api/login', [
         'email' => $args['email'], 'password' => $args['password'], 'login_as' => 'student',
     ], ['REMOTE_ADDR' => $args['address']]),
+
+    // Holds an uncommitted row for a cache key and then withdraws it, so that every request waiting
+    // to insert the same key is released at once: the case in which InnoDB picks a deadlock victim.
+    'hold_cache_key' => function (array $args) {
+        DB::beginTransaction();
+        DB::table('cache')->insert(['key' => $args['key'], 'value' => 'held', 'expiration' => time() + 60]);
+        usleep((int) ($args['seconds'] * 1_000_000));
+        DB::rollBack();
+
+        return [];
+    },
 
     // The email is sent after the response, so the request is also terminated. Nothing leaves:
     // mail is faked. What shows that a link was made is its stored token.

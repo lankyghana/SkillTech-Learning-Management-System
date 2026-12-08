@@ -47,10 +47,36 @@ Within a course they teach, instructors change the teaching content only (#67): 
 - A missing resource, or another student's record requested by a student, returns HTTP 404 `{"code":"NOT_FOUND","message":"Resource not found."}` so one student cannot probe another student's data.
 - Student content restrictions are decided once by `EnrollmentAccessService`, reached through the `enrollment.content.access` middleware for course and session routes. Course start, outstanding balance, manual locks and installment eligibility are enforced server-side and returned as distinct API errors (`COURSE_NOT_STARTED`, `OUTSTANDING_BALANCE`, `ACCESS_RESTRICTED`, `INSTALLMENT_RESTRICTED`). A manual lock returns `ACCESS_RESTRICTED`; once a balance is also overdue the answer is `OUTSTANDING_BALANCE` with `manually_restricted: true`. Payment information, notices and payment initiation remain reachable while learning access is restricted.
 - A restricted account is refused with `ACCOUNT_RESTRICTED`.
-- A refused non-admin request to the user-management endpoints is recorded in the security audit log.
-- Public routes are enumerated in `config/rbac.php` under `public_routes`: registration/login, password reset request and completion, administrator invitation acceptance, admin-existence check, published course catalog, public platform settings, and the capability-token payment onboarding/webhook flow. Capability tokens (enrollment intent IDs, single-use verify tokens, webhook signatures) are not roles and never grant a role permission.
+- Refused administrative requests are recorded in the security audit log (see below).
+- Public routes are enumerated in `config/rbac.php` under `public_routes`: registration/login, password reset request and completion, email verification request and completion, administrator invitation acceptance, admin-existence check, published course catalog, public platform settings, and the capability-token payment onboarding/webhook flow. Capability tokens (enrollment intent IDs, single-use verify tokens, webhook signatures) are not roles and never grant a role permission.
 - Private file downloads are listed under `signed_routes`. They have no login middleware; each controller requires a bearer token or a signed link, checks the user's entitlement on every request, and is rate limited.
 - Instructors cannot read payment or balance endpoints; those require `financial.read.self` (student-owned records) or `admin.manage` (platform payment list).
+
+## Audit of refused administrative requests (#41)
+
+`App\Support\AdminRefusals` writes one `admin.access_refused` entry for each of these refused requests:
+
+| `reason` | When |
+| --- | --- |
+| `MISSING_PERMISSION` | A signed-in user without the permission calls a route that requires `admin.manage`. |
+| `ACCOUNT_RESTRICTED`, `ENROLLMENT_INCOMPLETE` | A restricted or unfinished account calls such a route. |
+| `ADMIN_ONLY_FIELDS` | A non-administrator sends administrator-only course fields. |
+| `UNAUTHENTICATED` | A request without a valid sign-in calls such a route. No actor is recorded. At most 10 an hour per address. |
+
+Each entry holds the actor's id and role (when signed in), the permission, route, controller action, path, method, time, and `X-Request-ID` when the client sends a plain one (letters, digits, `.`, `_`, `-`, up to 64). Request bodies, query strings, passwords and tokens are not stored.
+
+Not recorded: validation errors, refusals on public or non-administrative routes, resource-ownership refusals on shared teaching routes, and the business rules of individual operations (the protected-administrator rules record their own `admin.change_refused`). A failure to write the entry is logged and does not change the response.
+
+Entries are read through the administrator audit log (`GET /api/admin/audit-logs`, `admin.manage`). No application route edits or deletes them.
+
+### Storage growth (open operational risk)
+
+Entries are never deleted, so refused requests add rows for as long as they continue.
+
+- A signed-in account is held to the global API limit of 60 requests a minute, so one account can add at most 60 entries a minute (86,400 a day). It must be an account that can hold a session.
+- Signed-out attempts add at most 10 entries an hour per network address. Many addresses together are not capped.
+
+Nothing prunes or archives these entries: the audit log is append-only. Production should watch the size of `security_audit_logs` and deactivate an account that keeps being refused. Any retention rule is a separate decision.
 
 ## Tests and maintenance
 

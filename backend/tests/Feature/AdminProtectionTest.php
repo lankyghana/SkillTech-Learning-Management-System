@@ -48,7 +48,7 @@ class AdminProtectionTest extends TestCase
             ['putJson', "/api/users/{$target->id}", ['email' => 'taken-over@example.com', 'password' => 'password999']],
             ['putJson', "/api/users/{$target->id}/role", ['role' => 'student']],
             ['postJson', '/api/users/bulk-role', ['role' => 'student', 'ids' => [$target->id]]],
-            ['postJson', "/api/users/{$target->id}/deactivate", []],
+            ['postJson', "/api/users/{$target->id}/deactivate", ['reason' => 'Test reason']],
         ];
 
         foreach ($requests as [$method, $url, $body]) {
@@ -128,7 +128,7 @@ class AdminProtectionTest extends TestCase
         $this->withBearer($actor)->putJson("/api/users/{$protected->id}/role", ['role' => 'student'])->assertOk();
         $this->withBearer($actor)->postJson('/api/users/bulk-role', ['role' => 'student', 'ids' => [$protected->id]])
             ->assertOk();
-        $this->withBearer($actor)->postJson("/api/users/{$protected->id}/deactivate")
+        $this->withBearer($actor)->postJson("/api/users/{$protected->id}/deactivate", ['reason' => 'Test reason'])
             ->assertStatus(400)
             ->assertJsonPath('code', 'PROTECTED_ADMIN');
 
@@ -199,7 +199,7 @@ class AdminProtectionTest extends TestCase
         }
 
         $this->withBearer($only)->deleteJson("/api/users/{$only->id}")->assertStatus(400);
-        $this->withBearer($only)->postJson("/api/users/{$only->id}/deactivate")->assertStatus(400);
+        $this->withBearer($only)->postJson("/api/users/{$only->id}/deactivate", ['reason' => 'Test reason'])->assertStatus(400);
         $this->assertDatabaseHas('users', ['id' => $only->id, 'role' => 'admin', 'status' => 'active']);
     }
 
@@ -257,8 +257,8 @@ class AdminProtectionTest extends TestCase
 
         $this->withBearer($actor)->putJson("/api/users/{$id}", ['name' => 'Renamed', 'email' => 'renamed@example.com'])
             ->assertOk()->assertJsonPath('email', 'renamed@example.com');
-        $this->withBearer($actor)->postJson("/api/users/{$id}/deactivate")->assertOk();
-        $this->withBearer($actor)->postJson("/api/users/{$id}/reactivate")->assertOk()->assertJsonPath('user.status', 'active');
+        $this->withBearer($actor)->postJson("/api/users/{$id}/deactivate", ['reason' => 'Test reason'])->assertOk();
+        $this->withBearer($actor)->postJson("/api/users/{$id}/reactivate", ['reason' => 'Test reason'])->assertOk()->assertJsonPath('user.status', 'active');
         $this->withBearer($actor)->putJson("/api/users/{$id}/role", ['role' => 'instructor'])->assertOk();
         $this->withBearer($actor)->putJson("/api/users/{$id}/role", ['role' => 'admin'])->assertStatus(202);
         $this->activate($this->activationToken('renamed@example.com'), 'Another-Admin-Pass-2')->assertOk();

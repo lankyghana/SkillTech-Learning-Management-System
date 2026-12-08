@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseInstructor;
 use App\Support\AuditTrail;
+use App\Support\AdminRefusals;
 use App\Support\CourseFields;
 use App\Support\Currency;
 use App\Support\Payments\CourseLock;
@@ -224,6 +225,9 @@ class CourseController extends Controller
             $refused = CourseFields::adminOnlyIn($request->all());
 
             if ($refused !== []) {
+                // An administrative change attempted on a route instructors may otherwise use.
+                AdminRefusals::record($request, $request->user(), AdminRefusals::ADMIN_ONLY_FIELDS, ['fields' => $refused]);
+
                 return response()->json([
                     'message' => 'Only an administrator can change ' . implode(', ', $refused) . '.',
                     'code' => 'ADMIN_ONLY_FIELDS',

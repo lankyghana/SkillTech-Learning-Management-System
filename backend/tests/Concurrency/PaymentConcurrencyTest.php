@@ -340,6 +340,46 @@ class PaymentConcurrencyTest extends ConcurrencyTestCase
         $this->assertBooksBalance($state);
     }
 
+    /** @return array<string, array{int, string, string, int, int}> */
+    public static function mismatches(): array
+    {
+        // provider amount (minor), provider currency, status afterwards, webhook answer, callback answer
+        return [
+            'less than expected' => [9900, 'GHS', 'failed', 400, 402],
+            'another currency' => [10000, 'USD', 'failed', 400, 402],
+            'more than expected' => [12000, 'GHS', 'successful', 200, 200],
+        ];
+    }
+
+    #[DataProvider('mismatches')]
+    public function test_a_mismatch_reported_to_several_requests_at_once_is_recorded_once(
+        int $amountMinor, string $currency, string $status, int $webhookAnswer, int $callbackAnswer,
+    ): void {
+        // With the agreed price recorded, the only reason to flag this payment is the mismatch.
+        $seed = $this->one('seed', ['payments' => [['amount' => 100, 'agreed_total_minor' => 10000]]]);
+        $payment = $seed['payments'][0];
+        $gateway = ['gateway' => [$payment['reference'] => ['status' => 'success', 'amount_minor' => $amountMinor, 'currency' => $currency]]];
+        $before = $this->state($seed)['deadlocks'];
+
+        $results = $this->together([
+            $gateway + $this->webhook($payment, self::HOLDING_USER_ROW),
+            $gateway + $this->webhook($payment, self::ARRIVING_SECOND),
+            $gateway + $this->webhook($payment, self::ARRIVING_SECOND),
+            $gateway + $this->verify($payment, ['reference' => $payment['reference']], $seed['student_token']),
+        ]);
+
+        $this->assertSame(
+            [$webhookAnswer, $webhookAnswer, $webhookAnswer, $callbackAnswer],
+            array_column($results, 'status'),
+            json_encode(array_column($results, 'errors')),
+        );
+        $state = $this->state($seed);
+        $this->assertSame([$status], array_column($state['payments'], 'status'));
+        $this->assertSame([1, 1], [$state['mismatches'], $state['reviews']]);
+        $this->assertBooksBalance($state);
+        $this->assertSame($before, $state['deadlocks'], 'A deadlock occurred.');
+    }
+
     /** An enrolled student who has paid 20 of 100 and has a payment of 30 waiting for confirmation. */
     private function enrolledWithPendingBalancePayment(): array
     {
