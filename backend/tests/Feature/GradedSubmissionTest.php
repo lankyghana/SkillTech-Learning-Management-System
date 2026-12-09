@@ -164,7 +164,7 @@ class GradedSubmissionTest extends TestCase
             ->assertCreated();
     }
 
-    public function test_the_student_can_see_that_work_is_graded_but_not_the_grade(): void
+    public function test_the_student_sees_a_grade_only_after_it_is_released(): void
     {
         $url = "/api/student/assignments/{$this->assignment->id}";
         $this->submit(['body' => 'Answer']);
@@ -175,6 +175,11 @@ class GradedSubmissionTest extends TestCase
         $this->withBearer($this->student)->getJson($url)
             ->assertJsonPath('my_submission.is_graded', true)
             ->assertJsonMissingPath('my_submission.grade');
+
+        Grade::firstOrFail()->release($this->instructor);
+        $this->withBearer($this->student)->getJson($url)
+            ->assertJsonPath('my_submission.grade.score', '81.00')
+            ->assertJsonPath('my_submission.grade.feedback', 'Good');
     }
 
     public function test_instructors_can_still_correct_a_grade(): void

@@ -1,31 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/Card'
-import apiClient from '@/services/apiClient'
-
-type Result = {
-  id: string
-  type: 'assignment' | 'quiz'
-  title: string
-  score: string | number
-  max_score: string | number
-  feedback: string | null
-  released_at: string
-  questions?: { question_id: string; prompt: string; score: string | number | null; max_score: string | number; is_correct: boolean | null; feedback: string | null }[]
-}
-type CourseResults = { course_id: string; course_title: string; results: Result[] }
+import { getStudentResults, type StudentCourseResults } from '@/services/studentResults'
 
 export default function StudentResults() {
-  const [courses, setCourses] = useState<CourseResults[]>([])
+  const [courses, setCourses] = useState<StudentCourseResults[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
 
   useEffect(() => {
+    const controller = new AbortController()
     let active = true
-    apiClient.get<CourseResults[]>('/api/student/results')
-      .then(({ data }) => { if (active) setCourses(data) })
+    getStudentResults(controller.signal)
+      .then(data => { if (active) setCourses(data) })
       .catch(() => { if (active) setError(true) })
       .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
+    return () => { active = false; controller.abort() }
   }, [])
 
   return (

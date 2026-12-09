@@ -62,8 +62,8 @@ class StudentAssignmentController extends Controller
         // Grade state is checked by the API before serialising; unreleased marks are never sent.
         $grade = $submission?->grade;
         $submission?->setAttribute('is_graded', $grade !== null);
-        if ($grade && ! $grade->isReleased()) {
-            $submission->setRelation('grade', null);
+        if ($grade === null || ! $grade->isReleased()) {
+            $submission->unsetRelation('grade');
         }
         $assignment->setAttribute(
             'my_submission',
