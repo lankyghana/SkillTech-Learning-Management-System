@@ -24,7 +24,7 @@ A user may access only the portal matching their `users.role`. Public registrati
 | Own enrollment status/list | `enrollment.read.self` | Yes | No | No |
 | Own payments and balance | `financial.read.self` | Yes | No | No |
 | Notices on the own account | `notice.read.self` | Yes | No | No |
-| Own assignment list/detail | `assignment.read.self` | Yes | No | No |
+| Own assignment list/detail and released results | `assignment.read.self` | Yes | No | No |
 | Own submission detail and grade | `submission.read.self` | Yes | No | No |
 | Submit own work | `submission.create.self` | Yes | No | No |
 | Own course content and certificates metadata | `course.content.read`, `certificate.read.self` | Yes | No | No |

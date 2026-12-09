@@ -34,6 +34,32 @@ An instructor who requests another instructor's course, assignment or submission
 
 ## Endpoints
 
+### Student grades and results (#59)
+
+`GET /api/student/results` requires an authenticated student with `portal.student` and `assignment.read.self`. It returns an array of courses with results. Only the signed-in student's released grades from courses they are enrolled in are included. Assignment results require `grades.released_at`; quiz results require both a released grade and the quiz's configured results release condition to have been met. Releasing the grade or quiz makes it appear on the next request.
+
+```json
+[
+  {
+    "course_id": "uuid",
+    "course_title": "Web Development",
+    "results": [
+      {
+        "id": "uuid",
+        "type": "assignment",
+        "title": "Accessible page",
+        "score": "82.00",
+        "max_score": "100.00",
+        "feedback": "Good reasoning.",
+        "released_at": "2026-12-08T12:00:00.000000Z"
+      }
+    ]
+  }
+]
+```
+
+Quiz results use `type: "quiz"` and include `questions` with the question prompt, earned and possible score, correctness (when marked), and per-question feedback. A course with no released results is omitted; no released results returns `[]`. Student assignment detail (`GET /api/student/assignments/{id}`) and submission detail (`GET /api/student/submissions/{id}`) also omit an unreleased grade. A student requesting another student's submission receives `404`.
+
 ### Payment verification (#45)
 
 A payment is confirmed only when the server has asked the provider about it. Nothing sent by the browser or in a webhook body sets an amount, a currency or a status, and there is no manual confirmation.
