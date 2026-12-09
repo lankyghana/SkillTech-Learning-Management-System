@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import apiClient from '@/services/apiClient'
 import { useAuthStore } from '@/store/authStore'
 import { uploadFile } from '@/services/uploads'
-
+import type { Submission, SubmissionFile } from '@/types'
 
 interface Assignment {
   id: string
@@ -15,12 +15,13 @@ interface Assignment {
 
 export default function AssignmentView() {
   const { id } = useParams<{ id: string }>()
-
   const { user } = useAuthStore()
   const [assignment, setAssignment] = useState<Assignment | null>(null)
+  const [submission, setSubmission] = useState<Submission | null>(null)
   const [body, setBody] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -30,41 +31,41 @@ export default function AssignmentView() {
         const response = await apiClient.get<Assignment>(`/api/student/assignments/${id}`)
         if (!mounted) return
         setAssignment(response.data)
+        try {
+          const sub = await apiClient.get<Submission>(`/api/student/assignments/${id}/submission`)
+          if (mounted) setSubmission(sub.data)
+        } catch {
+          // no submission yet
+        }
       } catch (e) {
         console.error(e)
       }
     })()
-    return () => {
-      mounted = false
-    }
+    return () => { mounted = false }
   }, [id])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!id || !user) return
     setLoading(true)
+    setError(null)
     try {
       let fileUrl: string | undefined
-      
-      // Upload file first if provided
       if (file) {
         const uploadResult = await uploadFile(file)
         if (uploadResult.error) throw uploadResult.error
         fileUrl = uploadResult.data?.url
       }
-
-      // Submit assignment with text and file URL
-      await apiClient.post(`/api/student/assignments/${id}/submissions`, {
+      const res = await apiClient.post<Submission>(`/api/student/assignments/${id}/submissions`, {
         body,
         file_url: fileUrl,
       })
-
+      setSubmission(res.data)
       setBody('')
       setFile(null)
-      alert('Submission created')
     } catch (err) {
       console.error(err)
-      alert('Failed to submit')
+      setError('Failed to submit. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -77,6 +78,22 @@ export default function AssignmentView() {
       <Card className="p-6">
         <h2 className="text-xl font-bold">{assignment.title}</h2>
         <p className="mt-2 text-sm text-text-light">{assignment.instructions}</p>
+
+        {submission && (
+          <div className="mt-4 border-t pt-4">
+            <h3 className="font-medium">Your submission</h3>
+            {submission.body && <p className="text-sm text-text-light mt-1">{submission.body}</p>}
+            {submission.submission_files?.length ? (
+              <ul className="mt-2 text-sm">
+                {submission.submission_files.map((f: SubmissionFile) => (
+                  <li key={f.id}>{f.original_name}</li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="text-xs text-text-light mt-2">Submitted at: {new Date(submission.submitted_at).toLocaleString()}</p>
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
             <label htmlFor="assignment-submission-body" className="block text-sm font-medium mb-1">Text submission</label>
@@ -86,6 +103,7 @@ export default function AssignmentView() {
             <label htmlFor="assignment-submission-file" className="block text-sm font-medium mb-1">File</label>
             <input id="assignment-submission-file" name="file" type="file" onChange={e => setFile(e.target.files?.[0] ?? null)} />
           </div>
+          {error && <p className="text-sm text-red-600">{error}</p>}
           <div>
             <Button type="submit" isLoading={loading}>Submit</Button>
           </div>
@@ -94,4 +112,3 @@ export default function AssignmentView() {
     </div>
   )
 }
-
