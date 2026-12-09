@@ -51,7 +51,7 @@ export const HomeCta = () => {
   return (
     <section aria-labelledby="home-cta-title" className="mx-auto w-full max-w-[1440px] px-5 py-16 sm:px-10 lg:px-16 lg:py-24">
       <Reveal className="group relative flex flex-col gap-8 overflow-hidden rounded-[36px] p-8 sm:p-12 lg:flex-row lg:items-end lg:gap-10 lg:p-16">
-        <img src={publicAssetUrl('/website/blue-waves.jpg')} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[2000ms] ease-out group-hover:scale-105 motion-reduce:transition-none" />
+        <img src={publicAssetUrl('/website/blue-waves.jpg')} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[2000ms] ease-out group-hover:scale-105" />
         <div className="relative flex flex-1 flex-col gap-3.5 text-white">
           <p className="font-portal text-[12px] font-semibold tracking-[0.14em]">COHORT 07</p>
           <h2 id="home-cta-title" className="font-portal text-white text-[40px] font-light leading-[1.1] tracking-[-0.02em] sm:text-[60px]">

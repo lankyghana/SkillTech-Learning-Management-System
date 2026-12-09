@@ -32,7 +32,7 @@ export const NotFound = () => {
             </span>
             <span
               aria-hidden="true"
-              className="h-[165px] w-[100px] animate-[notfound-float_6s_ease-in-out_infinite] rounded-full bg-[url('/website/info/panel-cohorts.jpg')] bg-cover bg-center motion-reduce:animate-none sm:h-[242px] sm:w-[147px] xl:h-[330px] xl:w-[200px]"
+              className="h-[165px] w-[100px] animate-[notfound-float_6s_ease-in-out_infinite] rounded-full bg-[url('/website/info/panel-cohorts.jpg')] bg-cover bg-center sm:h-[242px] sm:w-[147px] xl:h-[330px] xl:w-[200px]"
             />
             <span aria-hidden="true" className="text-[150px] sm:text-[220px] xl:text-[300px]">
               4

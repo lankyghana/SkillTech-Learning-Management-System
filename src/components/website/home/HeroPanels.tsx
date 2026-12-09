@@ -209,13 +209,13 @@ export const HeroPanels = () => {
                 src={panel.image}
                 alt=""
                 className={clsx(
-                  'absolute inset-0 size-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.65,0,0.35,1)] will-change-transform motion-reduce:transition-none',
+                  'absolute inset-0 size-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.65,0,0.35,1)] will-change-transform',
                   isOpen ? 'scale-100' : 'scale-110'
                 )}
               />
               <span
                 aria-hidden="true"
-                className="absolute inset-0 bg-[#172554] transition-opacity duration-700 motion-reduce:transition-none"
+                className="absolute inset-0 bg-[#172554] transition-opacity duration-700"
                 style={{ opacity: isOpen ? panel.tint : 0.25 }}
               />
 
@@ -227,7 +227,7 @@ export const HeroPanels = () => {
                 aria-expanded={isOpen}
                 aria-controls={`panel-${panel.key}`}
                 className={clsx(
-                  'absolute inset-0 z-10 flex items-center justify-between px-6 text-left transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white/70 motion-reduce:transition-none lg:flex-col-reverse lg:items-center lg:justify-between lg:px-0 lg:pb-12 lg:pt-6',
+                  'absolute inset-0 z-10 flex items-center justify-between px-6 text-left transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white/70 lg:flex-col-reverse lg:items-center lg:justify-between lg:px-0 lg:pb-12 lg:pt-6',
                   isOpen ? 'pointer-events-none opacity-0 duration-150' : 'opacity-100 duration-500 delay-300'
                 )}
                 tabIndex={isOpen ? -1 : 0}
@@ -244,7 +244,7 @@ export const HeroPanels = () => {
                 id={`panel-${panel.key}`}
                 aria-hidden={!isOpen}
                 className={clsx(
-                  'absolute inset-y-0 left-0 flex w-full flex-col justify-between p-6 transition-[opacity,transform] ease-out sm:p-8 motion-reduce:transition-none lg:w-[560px]',
+                  'absolute inset-y-0 left-0 flex w-full flex-col justify-between p-6 transition-[opacity,transform] ease-out sm:p-8 lg:w-[560px]',
                   isOpen ? 'translate-x-0 opacity-100 duration-500 delay-[350ms]' : 'pointer-events-none -translate-x-3 opacity-0 duration-150'
                 )}
               >
@@ -254,7 +254,7 @@ export const HeroPanels = () => {
                 </div>
                 <div
                   className={clsx(
-                    'origin-bottom-left transition-[transform,opacity] ease-out motion-reduce:transition-none',
+                    'origin-bottom-left transition-[transform,opacity] ease-out',
                     isOpen ? 'translate-y-0 opacity-100 duration-500 delay-[450ms]' : 'translate-y-4 opacity-0 duration-150'
                   )}
                 >
@@ -266,7 +266,7 @@ export const HeroPanels = () => {
 
               <div
                 className={clsx(
-                  'absolute -bottom-px -right-px z-20 transition-opacity motion-reduce:transition-none',
+                  'absolute -bottom-px -right-px z-20 transition-opacity',
                   isOpen ? 'opacity-100 duration-300 delay-500' : 'pointer-events-none opacity-0 duration-150'
                 )}
               >
