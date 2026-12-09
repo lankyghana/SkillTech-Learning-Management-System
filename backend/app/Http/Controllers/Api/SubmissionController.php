@@ -223,6 +223,11 @@ class SubmissionController extends Controller
             ->findOrFail($id);
         Gate::authorize('view', $submission);
 
+        // Direct submission reads are also student-facing API paths.
+        if ($submission->grade && ! $submission->grade->isReleased()) {
+            $submission->setRelation('grade', null);
+        }
+
         return response()->json($submission);
     }
 }

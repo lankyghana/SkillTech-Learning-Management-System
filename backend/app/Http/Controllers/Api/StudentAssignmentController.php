@@ -58,9 +58,13 @@ class StudentAssignmentController extends Controller
         AssignmentFiles::present([$assignment], $user);
 
         // Only ever the signed-in user's own work.
-        $submission = $assignment->submissions()->where('user_id', $user->id)->first();
-        // Graded work can no longer be changed. The grade itself is not included.
-        $submission?->setAttribute('is_graded', $submission->grade()->exists());
+        $submission = $assignment->submissions()->where('user_id', $user->id)->with('grade')->first();
+        // Grade state is checked by the API before serialising; unreleased marks are never sent.
+        $grade = $submission?->grade;
+        $submission?->setAttribute('is_graded', $grade !== null);
+        if ($grade && ! $grade->isReleased()) {
+            $submission->setRelation('grade', null);
+        }
         $assignment->setAttribute(
             'my_submission',
             $submission ? Submissions::withFileLinks($submission, $user)->toArray() : null,
