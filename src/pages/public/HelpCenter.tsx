@@ -62,7 +62,7 @@ export const HelpCenter = () => {
                     showResults()
                   }}
                   className={clsx(
-                    'rounded-full px-3.5 py-2 text-[14px] font-semibold text-white backdrop-blur-sm transition-colors duration-200 hover:bg-white/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none',
+                    'rounded-full px-3.5 py-2 text-[14px] font-semibold text-white backdrop-blur-sm transition-colors duration-200 hover:bg-white/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
                     query === chip.query ? 'bg-white/40' : 'bg-white/20'
                   )}
                 >
@@ -98,7 +98,7 @@ export const HelpCenter = () => {
           <div className="grid gap-3.5 md:grid-cols-2">
             {topics.map((topic, index) => (
               <Reveal key={topic.title} delay={index * 80} className="h-full">
-                <div className="flex h-full flex-col gap-3.5 rounded-[30px] bg-slate-50 px-5 py-6 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-30px_rgba(15,23,42,0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:px-[30px] sm:py-7">
+                <div className="flex h-full flex-col gap-3.5 rounded-[30px] bg-slate-50 px-5 py-6 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-30px_rgba(15,23,42,0.35)] sm:px-[30px] sm:py-7">
                   <div className="flex items-center gap-3.5">
                     <span className={clsx('flex size-[52px] shrink-0 items-center justify-center rounded-2xl', topic.tint)}>
                       <img src={publicAssetUrl(`/website/info/${topic.icon}`)} alt="" width={26} height={26} />

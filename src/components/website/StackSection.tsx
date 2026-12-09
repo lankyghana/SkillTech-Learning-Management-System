@@ -36,7 +36,7 @@ export const StackSection = ({ children, layer, cover = false, className }: Prop
     <div
       ref={ref}
       className={clsx(
-        'sticky motion-reduce:static',
+        'sticky',
         cover && 'overflow-hidden rounded-t-[32px] shadow-[0_-24px_48px_-28px_rgba(15,23,42,0.28)] sm:rounded-t-[44px]',
         className
       )}

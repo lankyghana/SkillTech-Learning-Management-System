@@ -41,14 +41,14 @@ export const SixteenWeeks = () => {
                   onFocus={() => setActive(i)}
                   onClick={() => setActive(i)}
                   className={clsx(
-                    'relative flex h-full min-h-[300px] w-full flex-col overflow-hidden rounded-[28px] p-[26px] text-left transition-[background-color,transform,box-shadow] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-4 motion-reduce:transition-none',
+                    'relative flex h-full min-h-[300px] w-full flex-col overflow-hidden rounded-[28px] p-[26px] text-left transition-[background-color,transform,box-shadow] duration-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-4',
                     on ? '-translate-y-1 bg-[#172554] shadow-[0_30px_50px_-30px_rgba(23,37,84,0.8)]' : 'bg-slate-50 hover:bg-slate-100'
                   )}
                 >
                   <img
                     src={publicAssetUrl('/website/panel-graduates.jpg')}
                     alt=""
-                    className={clsx('absolute inset-0 size-full object-cover transition-opacity duration-500 motion-reduce:transition-none', on ? 'opacity-100' : 'opacity-0')}
+                    className={clsx('absolute inset-0 size-full object-cover transition-opacity duration-500', on ? 'opacity-100' : 'opacity-0')}
                   />
                   <span className="relative flex flex-1 flex-col">
                     <span className={clsx('font-portal text-[56px] font-light leading-none transition-colors duration-500', on ? 'text-white' : 'text-slate-300')}>{m.n}</span>

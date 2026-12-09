@@ -31,11 +31,11 @@ export const BrandStrip = () => (
         <p className="text-center font-portal text-[18px] font-light text-slate-600 sm:text-[20px]">One cohort. One community. Live from Accra.</p>
       </Reveal>
       <Reveal delay={120} className="group relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-[32px] lg:w-[560px] lg:shrink-0">
-        <img src={publicAssetUrl('/website/blue-waves.jpg')} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1500ms] ease-out group-hover:scale-105 motion-reduce:transition-none" />
-        <div className="relative -mb-14 -rotate-[5deg] transition-transform duration-500 group-hover:-translate-x-4 group-hover:-translate-y-2 group-hover:-rotate-[9deg] motion-reduce:transition-none">
+        <img src={publicAssetUrl('/website/blue-waves.jpg')} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1500ms] ease-out group-hover:scale-105" />
+        <div className="relative -mb-14 -rotate-[5deg] transition-transform duration-500 group-hover:-translate-x-4 group-hover:-translate-y-2 group-hover:-rotate-[9deg]">
           <StudentCard name="Akosua Mensah" id="SKT-C07-0142" tone="photo" />
         </div>
-        <div className="relative rotate-[4deg] transition-transform duration-500 group-hover:translate-x-4 group-hover:translate-y-2 group-hover:rotate-[8deg] motion-reduce:transition-none">
+        <div className="relative rotate-[4deg] transition-transform duration-500 group-hover:translate-x-4 group-hover:translate-y-2 group-hover:rotate-[8deg]">
           <StudentCard name="Kofi Adjei" id="SKT-C07-0188" tone="white" />
         </div>
       </Reveal>
