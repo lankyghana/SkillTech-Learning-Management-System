@@ -22,12 +22,16 @@ export interface Assignment {
   course_id: string | null
   title: string
   instructions: string | null
+  requirements: string | null
+  max_marks: number | null
+  status: 'draft' | 'published' | 'closed' | 'archived'
   due_at: string | null
   created_by: string
   created_at: string
   updated_at: string
   creator?: User
   course?: Pick<Course, 'id' | 'title'>
+  submission?: Submission | null
 }
 
 export interface Grade {
