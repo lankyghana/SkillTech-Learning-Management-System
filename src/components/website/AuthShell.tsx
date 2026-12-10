@@ -52,8 +52,8 @@ export const AuthShell = ({ art, children, footer }: Props) => {
 
         <div
           className={clsx(
-            'flex w-full flex-col items-start gap-[18px] motion-safe:transition-[opacity,transform] motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.2,0.9,0.2,1)]',
-            !entered && 'motion-safe:translate-y-5 motion-safe:opacity-0'
+            'flex w-full flex-col items-start gap-[18px] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.2,0.9,0.2,1)]',
+            !entered && 'translate-y-5 opacity-0'
           )}
         >
           {children}

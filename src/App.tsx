@@ -45,6 +45,7 @@ const Resources = lazy(() => import('@/pages/student/Resources').then((m) => ({ 
 const Certificates = lazy(() => import('@/pages/student/Certificates').then((m) => ({ default: m.Certificates })))
 const ProfileSettings = lazy(() => import('@/pages/student/ProfileSettings').then((m) => ({ default: m.ProfileSettings })))
 const StudentAssignments = lazy(() => import('@/pages/student/Assignments'))
+const StudentResults = lazy(() => import('@/pages/student/Results'))
 const StudentNotices = lazy(() => import('@/pages/student/Notices'))
 const AssignmentView = lazy(() => import('@/pages/student/AssignmentView'))
 const CourseStartsSoon = lazy(() => import('@/pages/student/CourseStartsSoon').then((m) => ({ default: m.CourseStartsSoon })))
@@ -146,6 +147,7 @@ function App() {
               <Route path="/dashboard/certificates" element={<Certificates />} />
               <Route path="/dashboard/profile" element={<ProfileSettings />} />
               <Route path="/dashboard/assignments" element={<StudentAssignments />} />
+              <Route path="/dashboard/results" element={<StudentResults />} />
               <Route path="/dashboard/assignments/:id" element={<AssignmentView />} />
             </Route>
 

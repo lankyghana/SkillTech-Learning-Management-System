@@ -132,6 +132,7 @@ return [
         'GET api/student/submissions/{id}' => ['portal.student', 'submission.read.self'],
         'GET api/student/assignments' => ['portal.student', 'assignment.read.self'],
         'GET api/student/assignments/{id}' => ['portal.student', 'assignment.read.self'],
+        'GET api/student/results' => ['portal.student', 'assignment.read.self'],
         'POST api/student/assignments/{assignmentId}/submissions' => ['portal.student', 'submission.create.self'],
         'GET api/student/courses' => ['portal.student', 'course.content.read'],
         'GET api/student/courses/{courseId}/dashboard' => ['portal.student', 'course.content.read'],

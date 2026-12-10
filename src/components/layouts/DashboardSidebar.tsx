@@ -25,7 +25,7 @@ const MENU: NavItem[] = [
   { label: 'My courses', icon: 'book', to: '/dashboard/courses', badge: 'courses' },
   { label: 'Assignments', icon: 'clip', to: '/dashboard/assignments' },
   { label: 'Quizzes', icon: 'list' },
-  { label: 'Grades', icon: 'chart' },
+  { label: 'Grades', icon: 'chart', to: '/dashboard/results' },
   { label: 'Payments', icon: 'wallet' },
   { label: 'Notices', icon: 'note', to: '/dashboard/notices', badge: 'notices' },
   { label: 'Profile', icon: 'user', to: '/dashboard/profile' },

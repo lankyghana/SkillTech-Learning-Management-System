@@ -11,14 +11,14 @@ export const Container = ({ children, className }: { children: ReactNode; classN
 
 const pillClass = (tone: 'dark' | 'light') =>
   clsx(
-    'group inline-flex shrink-0 items-center gap-4 rounded-full py-1.5 pl-6 pr-1.5 font-portal text-[15px] font-semibold transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(23,37,84,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+    'group inline-flex shrink-0 items-center gap-4 rounded-full py-1.5 pl-6 pr-1.5 font-portal text-[15px] font-semibold transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-12px_rgba(23,37,84,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2',
     tone === 'dark' ? 'bg-[#172554] text-white' : 'border border-slate-300 bg-white text-slate-900'
   )
 
 const PillCircle = ({ tone }: { tone: 'dark' | 'light' }) => (
   <span
     className={clsx(
-      'flex size-[42px] items-center justify-center rounded-full transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-rotate-45 motion-reduce:transition-none',
+      'flex size-[42px] items-center justify-center rounded-full transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-rotate-45',
       tone === 'dark' ? 'bg-white text-[#172554]' : 'bg-[#172554] text-white'
     )}
   >

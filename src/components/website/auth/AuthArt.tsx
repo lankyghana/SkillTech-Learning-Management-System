@@ -29,8 +29,8 @@ const ArtPanel = ({ image, wash = 0, title, titleWidth = 600, titleSize = 56, ch
         src={image}
         alt=""
         className={clsx(
-          'absolute inset-0 size-full object-cover motion-safe:transition-transform motion-safe:duration-[1800ms] motion-safe:ease-out',
-          !entered && 'motion-safe:scale-[1.05]'
+          'absolute inset-0 size-full object-cover transition-transform duration-[1800ms] ease-out',
+          !entered && 'scale-[1.05]'
         )}
       />
       {wash > 0 && <div className="absolute inset-0 bg-[#172554]" style={{ opacity: wash }} />}
@@ -44,8 +44,8 @@ const ArtPanel = ({ image, wash = 0, title, titleWidth = 600, titleSize = 56, ch
       )}
       <div
         className={clsx(
-          'motion-safe:transition-[opacity,transform] motion-safe:delay-300 motion-safe:duration-700 motion-safe:ease-[cubic-bezier(0.2,0.9,0.2,1)]',
-          !entered && 'motion-safe:translate-y-4 motion-safe:opacity-0'
+          'transition-[opacity,transform] delay-300 duration-700 ease-[cubic-bezier(0.2,0.9,0.2,1)]',
+          !entered && 'translate-y-4 opacity-0'
         )}
       >
         {children}

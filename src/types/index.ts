@@ -31,7 +31,6 @@ export interface Assignment {
   updated_at: string
   creator?: User
   course?: Pick<Course, 'id' | 'title'>
-  submission?: Submission | null
 }
 
 export interface Grade {

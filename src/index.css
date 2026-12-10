@@ -160,7 +160,8 @@
 
 
 /* Website redesign (Figma "10 Website"): scroll reveals, the hero word reel, the programme
-   marquee and the flip cards. Everything is switched off when the visitor prefers less motion. */
+   marquee and the flip cards. These play for every visitor, including devices set to reduce
+   motion (a product decision for the public site). */
 .site-reveal {
   opacity: 0;
   transform: translateY(28px);
@@ -406,42 +407,3 @@
 @keyframes site-intro-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes site-intro-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes site-intro-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .site-reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .site-reel,
-  .site-marquee,
-  .site-bar,
-  .site-swoosh,
-  .site-dots,
-  .site-glow {
-    animation: none;
-  }
-  .site-panel,
-  .site-note {
-    transition: none;
-  }
-  .site-flip-inner {
-    transition: none;
-  }
-}
-
-/* Less motion: the welcome screen shows still and simply fades away. */
-@media (prefers-reduced-motion: reduce) {
-  .site-intro-logo,
-  .site-intro-line,
-  .site-intro-line span,
-  .site-intro-title,
-  .site-intro-words {
-    animation: none;
-  }
-  .site-intro-half { transition: none; }
-  .site-intro.is-opening .site-intro-top,
-  .site-intro.is-opening .site-intro-bottom { transform: none; }
-  .site-intro { transition: opacity 0.35s ease; }
-  .site-intro.is-opening { opacity: 0; }
-}

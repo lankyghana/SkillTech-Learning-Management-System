@@ -36,7 +36,7 @@ export const AccordionItem = ({ question, answer, open, onToggle, size = 'large'
             <span
               aria-hidden="true"
               className={clsx(
-                'flex size-[42px] shrink-0 items-center justify-center rounded-full border transition-colors duration-300 motion-reduce:transition-none',
+                'flex size-[42px] shrink-0 items-center justify-center rounded-full border transition-colors duration-300',
                 open ? 'border-[#172554] bg-[#172554]' : 'border-slate-300 bg-white group-hover:border-slate-400'
               )}
             >
@@ -45,7 +45,7 @@ export const AccordionItem = ({ question, answer, open, onToggle, size = 'large'
                 alt=""
                 width={18}
                 height={18}
-                className={clsx('transition-[transform,filter] duration-300 motion-reduce:transition-none', open && 'rotate-45 brightness-0 invert')}
+                className={clsx('transition-[transform,filter] duration-300', open && 'rotate-45 brightness-0 invert')}
               />
             </span>
           ) : (
@@ -55,7 +55,7 @@ export const AccordionItem = ({ question, answer, open, onToggle, size = 'large'
               aria-hidden="true"
               width={18}
               height={18}
-              className={clsx('shrink-0 transition-transform duration-300 motion-reduce:transition-none', open ? 'rotate-90' : 'group-hover:translate-x-0.5')}
+              className={clsx('shrink-0 transition-transform duration-300', open ? 'rotate-90' : 'group-hover:translate-x-0.5')}
             />
           )}
         </button>
@@ -65,11 +65,11 @@ export const AccordionItem = ({ question, answer, open, onToggle, size = 'large'
         role="region"
         aria-labelledby={buttonId}
         className={clsx(
-          'grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none',
+          'grid transition-[grid-template-rows,opacity] duration-300 ease-out',
           open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         )}
       >
-        <div className={clsx('overflow-hidden transition-[visibility] duration-300 motion-reduce:transition-none', !open && 'invisible')}>
+        <div className={clsx('overflow-hidden transition-[visibility] duration-300', !open && 'invisible')}>
           <div className={clsx('font-portal text-slate-600', large ? 'pt-3 text-[16px] leading-[25px]' : 'pt-2 text-[15px] leading-[1.55]')}>{answer}</div>
         </div>
       </div>

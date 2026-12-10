@@ -94,7 +94,7 @@ export const About = () => {
               <Reveal key={panel.title} delay={index * 80}>
                 <article
                   className={clsx(
-                    'relative flex h-[320px] flex-col gap-2.5 overflow-hidden rounded-[30px] px-[26px] py-7 transition-[transform,box-shadow] duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-28px_rgba(23,37,84,0.6)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:h-[380px] lg:h-[420px]',
+                    'relative flex h-[320px] flex-col gap-2.5 overflow-hidden rounded-[30px] px-[26px] py-7 transition-[transform,box-shadow] duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-28px_rgba(23,37,84,0.6)] sm:h-[380px] lg:h-[420px]',
                     panel.image ? 'text-white' : 'bg-white text-slate-900'
                   )}
                 >
@@ -130,7 +130,7 @@ export const About = () => {
             {TEAM.map((person, index) => (
               <Reveal key={person.name} delay={index * 80} className="group flex flex-col gap-3">
                 <div className={clsx('flex h-[200px] items-end justify-center overflow-hidden rounded-[150px] sm:h-[300px]', person.bg)}>
-                  <div className="relative aspect-square h-[80%] overflow-hidden rounded-full transition-transform duration-500 group-hover:-translate-y-2 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+                  <div className="relative aspect-square h-[80%] overflow-hidden rounded-full transition-transform duration-500 group-hover:-translate-y-2">
                     <img src={publicAssetUrl('/website/info/avatars.jpg')} alt="" className={clsx('absolute size-[434.78%] max-w-none', person.crop)} />
                   </div>
                 </div>

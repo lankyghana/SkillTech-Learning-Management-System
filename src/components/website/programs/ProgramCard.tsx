@@ -63,7 +63,7 @@ export const ProgramCard = ({ course }: { course: ProgramCourse }) => {
   const flipper = (
     <div
       className={clsx(
-        'relative size-full transition-transform duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] [transform-style:preserve-3d] group-focus-visible:[transform:rotateY(180deg)] motion-reduce:transition-none [@media(hover:hover)]:group-hover:[transform:rotateY(180deg)]',
+        'relative size-full transition-transform duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)] [transform-style:preserve-3d] group-focus-visible:[transform:rotateY(180deg)] [@media(hover:hover)]:group-hover:[transform:rotateY(180deg)]',
         tap.flipped && '[transform:rotateY(180deg)]'
       )}
     >
