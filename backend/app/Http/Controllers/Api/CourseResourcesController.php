@@ -33,7 +33,7 @@ class CourseResourcesController extends Controller
             ->when(! $user->can('teach', $course), fn ($query) => $query->where('published', true))
             ->orderBy('position')
             ->orderBy('created_at')
-            ->get(['id', 'title', 'description', 'type', 'url', 'storage_path'])
+            ->get(['id', 'title', 'description', 'type', 'url', 'storage_path', 'original_name', 'size_bytes'])
             ->map(function ($row) use ($user) {
                 $fileUrl = null;
 
@@ -50,6 +50,9 @@ class CourseResourcesController extends Controller
                     'description' => $row->description,
                     'file_type' => $row->type,
                     'file_url' => $fileUrl,
+                    // Name and size of an uploaded file, so a student knows what they will get.
+                    'file_name' => $row->original_name,
+                    'size_bytes' => $row->size_bytes === null ? null : (int) $row->size_bytes,
                 ];
             })
             ->values();
