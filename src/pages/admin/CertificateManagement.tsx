@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import apiClient from '@/services/apiClient'
+import { certificateErrorMessage, downloadCertificate } from '@/services/certificates'
 import { Award } from 'lucide-react'
 
 type CertificateRow = {
@@ -18,6 +19,7 @@ export const CertificateManagement = () => {
   const [items, setItems] = useState<CertificateRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   useEffect(() => {
     let mounted = true
@@ -45,6 +47,19 @@ export const CertificateManagement = () => {
       mounted = false
     }
   }, [])
+
+  const download = async (item: CertificateRow) => {
+    setBusyId(item.id)
+    setError(null)
+
+    try {
+      await downloadCertificate(item.certificate_url)
+    } catch (e) {
+      setError(certificateErrorMessage(e))
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   return (
     <div>
@@ -79,10 +94,8 @@ export const CertificateManagement = () => {
                   Issued {item.issued_at ? new Date(item.issued_at).toLocaleDateString() : '—'}
                 </p>
                 <div className="flex gap-2">
-                  <Button asChild size="sm">
-                    <a href={item.certificate_url} target="_blank" rel="noreferrer">
-                      Download PDF
-                    </a>
+                  <Button type="button" size="sm" onClick={() => download(item)} disabled={busyId === item.id}>
+                    {busyId === item.id ? 'Preparing…' : 'Download PDF'}
                   </Button>
                 </div>
               </div>

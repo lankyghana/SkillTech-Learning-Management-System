@@ -52,6 +52,7 @@ A request about any other course is refused with 403. The three listings (dashbo
 | `POST api/logout` | The token that sent the request |
 | `GET api/user` | The signed-in account |
 | `POST api/user/profile` | The signed-in account |
+| `POST api/user/password` | The signed-in account; the current password is required |
 | `GET api/notifications` | `NotificationController::own` |
 | `GET api/notifications/unread-count` | `NotificationController::own` |
 | `POST api/notifications/read-all` | `NotificationController::own` |

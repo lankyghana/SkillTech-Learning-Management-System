@@ -18,6 +18,7 @@ enum NotificationType: string
     case CourseAssigned = 'course.assigned';
     case PaymentReviewRequired = 'payment.review_required';
     case AdminMessage = 'admin.message';
+    case SessionScheduled = 'session.scheduled';
 
     /** @return list<string> */
     public function audience(): array
@@ -27,7 +28,8 @@ enum NotificationType: string
             self::QuizPublished,
             self::GradeReleased,
             self::PaymentDueSoon,
-            self::PaymentOverdue => ['student'],
+            self::PaymentOverdue,
+            self::SessionScheduled => ['student'],
             self::SubmissionReceived,
             self::CourseAssigned => ['instructor'],
             self::PaymentReviewRequired => ['admin'],

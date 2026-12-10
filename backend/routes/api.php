@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\InstallmentPlanController;
 use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
+use App\Http\Controllers\Api\Admin\SessionController;
 use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\UserDirectoryController;
 use App\Http\Controllers\Api\AdminActivationController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\StudentResultsController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserPasswordController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -110,6 +112,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     Route::middleware('permission:account.self')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/user/profile', [UserProfileController::class, 'update']);
+        // The signed-in account's own password. No user id: it can only ever be the caller's.
+        Route::post('/user/password', [UserPasswordController::class, 'update'])->middleware('throttle:password-change');
     });
 
     // The signed-in account's own notifications, in every portal (#7).
@@ -264,6 +268,13 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/admin/courses/{courseId}/instructors', [CourseInstructorController::class, 'store'])->whereUuid('courseId');
         Route::put('/admin/course-instructors/{id}', [CourseInstructorController::class, 'update'])->whereUuid('id');
         Route::post('/admin/course-instructors/{id}/end', [CourseInstructorController::class, 'end'])->whereUuid('id');
+
+        // Live sessions: list, schedule and change them; cancelled, never deleted. Students read them
+        // through /courses/{courseId}/sessions and /sessions/{sessionId}.
+        Route::get('/admin/session-courses', [SessionController::class, 'courses']);
+        Route::get('/admin/sessions', [SessionController::class, 'index']);
+        Route::post('/admin/sessions', [SessionController::class, 'store']);
+        Route::put('/admin/sessions/{id}', [SessionController::class, 'update'])->whereUuid('id');
 
         // Cohorts (#34): archived, never deleted. The DELETE removes a course link, not a record.
         Route::get('/admin/cohorts', [CohortController::class, 'index']);
