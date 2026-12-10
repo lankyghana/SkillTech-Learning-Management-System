@@ -100,6 +100,7 @@ return [
             'POST api/logout' => 'The token that sent the request',
             'GET api/user' => 'The signed-in account',
             'POST api/user/profile' => 'The signed-in account',
+            'POST api/user/password' => 'The signed-in account; the current password is required',
             'GET api/notifications' => 'NotificationController::own',
             'GET api/notifications/unread-count' => 'NotificationController::own',
             'POST api/notifications/read-all' => 'NotificationController::own',
@@ -113,6 +114,7 @@ return [
         'POST api/logout' => ['account.self'],
         'GET api/user' => ['account.self'],
         'POST api/user/profile' => ['account.self'],
+        'POST api/user/password' => ['account.self'],
 
         'GET api/notifications' => ['notification.self'],
         'GET api/notifications/unread-count' => ['notification.self'],

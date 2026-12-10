@@ -46,6 +46,7 @@ use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\StudentResultsController;
 use App\Http\Controllers\Api\SubmissionController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserPasswordController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -110,6 +111,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     Route::middleware('permission:account.self')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/user/profile', [UserProfileController::class, 'update']);
+        // The signed-in account's own password. No user id: it can only ever be the caller's.
+        Route::post('/user/password', [UserPasswordController::class, 'update'])->middleware('throttle:password-change');
     });
 
     // The signed-in account's own notifications, in every portal (#7).
