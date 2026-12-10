@@ -142,6 +142,7 @@ function App() {
               <Route path="/dashboard/notices" element={<StudentNotices />} />
               <Route path="/dashboard/courses" element={<MyCourses />} />
               <Route path="/dashboard/courses/:id" element={<CourseDashboard />} />
+              <Route path="/dashboard/courses/:id/sessions" element={<LiveSession />} />
               <Route path="/dashboard/courses/:id/session/:sessionId" element={<LiveSession />} />
               <Route path="/dashboard/courses/:id/resources" element={<Resources />} />
               <Route path="/dashboard/certificates" element={<Certificates />} />
