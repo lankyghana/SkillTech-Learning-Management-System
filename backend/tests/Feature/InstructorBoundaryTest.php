@@ -408,6 +408,8 @@ class InstructorBoundaryTest extends TestCase
         return [
             'GET api/user' => $call('GET', '/api/user'),
             'POST api/user/profile' => $call('POST', '/api/user/profile', ['bio' => 'Teaches']),
+            // Refused for a wrong current password, so the loop above changes nothing; PasswordChangeTest does the rest.
+            'POST api/user/password' => $call('POST', '/api/user/password', ['current_password' => 'not-the-password', 'password' => 'Another-Pass-9', 'password_confirmation' => 'Another-Pass-9']),
             'GET api/notifications' => $call('GET', '/api/notifications'),
             'GET api/notifications/unread-count' => $call('GET', '/api/notifications/unread-count'),
             'POST api/notifications/{id}/read' => $call('POST', "/api/notifications/{$notification}/read"),

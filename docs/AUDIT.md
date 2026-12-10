@@ -70,6 +70,7 @@ Changing the wording of an announcement that was already live records `before.co
 | `course.lesson.added`, `course.lesson.updated`, `course.lesson.removed`, `course.lesson.reordered` | Lesson text is not copied; `course.lesson.updated` names the fields that changed |
 | `course_instructor.assigned`, `course_instructor.updated`, `course_instructor.ended` | |
 | `certificate.issued` | The first time only |
+| `session.created`, `session.updated` | A live session is scheduled, or changed (rescheduled, edited, cancelled or marked live or completed). The entry holds the title, time, duration, status and link before and after |
 
 ### Cohorts and enrolments
 

@@ -50,6 +50,8 @@ class AuditCoverageTest extends AdminTestCase
         'POST api/admin/courses/{courseId}/instructors' => ['course_instructor.assigned'],
         'PUT api/admin/course-instructors/{id}' => ['course_instructor.updated'],
         'POST api/admin/course-instructors/{id}/end' => ['course_instructor.ended'],
+        'POST api/admin/sessions' => ['session.created'],
+        'PUT api/admin/sessions/{id}' => ['session.updated'],
         'POST api/admin/cohorts' => ['cohort.created'],
         'PUT api/admin/cohorts/{id}' => ['cohort.updated'],
         'POST api/admin/cohorts/{id}/activate' => ['cohort.activated'],

@@ -19,7 +19,7 @@ Dismissing removes the row. Deleting a user removes their notifications. Nothing
 
 ## Events
 
-The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message`, `announcement.published` and the two payment events are raised today.** The other events are defined here for the issue named against each to wire up.
+The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message`, `announcement.published`, `session.scheduled` and the two payment events are raised today.** The other events are defined here for the issue named against each to wire up.
 
 | Type | Raised when | Recipients | Roles allowed | Wired by |
 | --- | --- | --- | --- | --- |
@@ -32,6 +32,7 @@ The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.mes
 | `submission.received` | A student submits or resubmits work | Instructors currently assigned to the course | Instructor | #76 |
 | `course.assigned` | An administrator assigns an instructor to a course | That instructor | Instructor | #76 |
 | `payment.review_required` | A payment is flagged for a person to check | Administrators | Admin | Not yet assigned to an issue |
+| `session.scheduled` | An administrator schedules a live session, changes its time, length or link, or cancels it | Students with an enrolment in that course that is not withdrawn | Student | Session scheduling (done) |
 | `admin.message` | An administrator writes to one account | That account | Student, instructor, admin | #7 (done) |
 
 A recipient whose role is not allowed for a type is skipped. Reading is narrowed the same way, so an account that changes role no longer sees what was addressed to its old one.

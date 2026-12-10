@@ -233,6 +233,12 @@ export const CourseDashboard = () => {
               <span>{plural(modules.length, 'module')}</span>
               <span>{plural(lessonCount, 'lesson')}</span>
             </p>
+            <Link
+              to={`/dashboard/courses/${id}/sessions`}
+              className="self-start rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              Live sessions
+            </Link>
           </header>
 
           <section aria-labelledby="course-about-title" className={card}>
