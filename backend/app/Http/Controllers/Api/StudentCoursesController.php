@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseLesson;
+use App\Models\User;
 use App\Support\CourseAccess;
 use App\Support\EnrollmentStatus;
 use App\Support\LessonFiles;
@@ -59,7 +61,7 @@ class StudentCoursesController extends Controller
 
         $course = DB::table('courses')
             ->where('id', $courseId)
-            ->first(['id', 'title', 'description']);
+            ->first(['id', 'title', 'description', 'duration_value', 'duration_unit']);
 
         if (! $course) {
             return response()->json([
@@ -91,12 +93,47 @@ class StudentCoursesController extends Controller
             })
             ->values();
 
+        // Lesson titles only, for the outline: a lesson appears when it and its module are
+        // published. Opening a lesson goes through the lesson endpoints and their own checks.
+        $lessons = CourseLesson::query()
+            ->whereIn('module_id', $modules->pluck('id'))
+            ->where('published', true)
+            ->orderBy('order_index')
+            ->get(['id', 'module_id', 'title', 'order_index'])
+            ->groupBy(fn (CourseLesson $lesson) => (string) $lesson->module_id);
+
+        $modules = $modules->map(fn (array $module) => $module + [
+            'lessons' => ($lessons[$module['id']] ?? collect())
+                ->map(fn (CourseLesson $lesson) => [
+                    'id' => (string) $lesson->id,
+                    'title' => (string) $lesson->title,
+                    'order_index' => (int) $lesson->order_index,
+                ])
+                ->values(),
+        ]);
+
+        // Only instructors whose assignment is current today: one that has ended, or has not
+        // started yet, is not listed. Lead instructors first. Contact details stay private.
+        $instructors = $material->currentInstructors()
+            ->get(['users.id', 'users.name', 'users.full_name', 'users.avatar_url'])
+            ->map(fn (User $instructor) => [
+                'id' => (string) $instructor->id,
+                'name' => (string) ($instructor->full_name ?: $instructor->name),
+                'avatar_url' => $instructor->avatar_url,
+                'role' => (string) $instructor->pivot->role,
+            ])
+            ->sortBy(fn (array $instructor) => [$instructor['role'] === 'lead' ? 0 : 1, $instructor['name']])
+            ->values();
+
         return response()->json([
             'course' => [
                 'id' => (string) $course->id,
                 'title' => (string) $course->title,
                 'description' => $course->description,
+                'duration_value' => $course->duration_value === null ? null : (int) $course->duration_value,
+                'duration_unit' => $course->duration_unit,
             ],
+            'instructors' => $instructors,
             'modules' => $modules,
             'enrollment' => [
                 'progress_percentage' => 0,
