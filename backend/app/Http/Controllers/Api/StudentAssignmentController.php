@@ -63,7 +63,7 @@ class StudentAssignmentController extends Controller
         $grade = $submission?->grade;
         $submission?->setAttribute('is_graded', $grade !== null);
         if ($grade === null || ! $grade->isReleased()) {
-            $submission->unsetRelation('grade');
+            $submission?->unsetRelation('grade');
         }
         $assignment->setAttribute(
             'my_submission',

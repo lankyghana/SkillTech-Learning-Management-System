@@ -49,6 +49,21 @@ class StudentResultsTest extends TestCase
         $this->getJson('/api/student/submissions/' . $submission->id)->assertOk()->assertJsonPath('grade.feedback', 'Good reasoning');
     }
 
+    public function test_a_student_can_open_an_assignment_before_submitting_anything(): void
+    {
+        $instructor = $this->makeUser('instructor');
+        $student = $this->makeUser();
+        $course = $this->makeCourse($instructor);
+        $this->makeEnrollment($student, $course);
+        $assignment = Assignment::create(['course_id' => $course->id, 'created_by' => $instructor->id, 'title' => 'Essay', 'instructions' => 'Write it']);
+
+        Sanctum::actingAs($student);
+        $this->getJson('/api/student/assignments/' . $assignment->id)
+            ->assertOk()
+            ->assertJsonPath('title', 'Essay')
+            ->assertJsonPath('my_submission', null);
+    }
+
     public function test_quiz_results_require_both_grade_and_quiz_release_and_include_question_outcomes(): void
     {
         $instructor = $this->makeUser('instructor');
