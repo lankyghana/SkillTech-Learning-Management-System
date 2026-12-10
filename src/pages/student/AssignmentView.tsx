@@ -6,27 +6,22 @@ import apiClient from '@/services/apiClient'
 import { useAuthStore } from '@/store/authStore'
 import { apiErrorMessage } from '@/lib/apiError'
 import { uploadAccept, uploadHint, uploadProblem } from '@/lib/uploadLimits'
-import type { Submission, SubmissionFile } from '@/types'
+import type { Assignment, Submission, SubmissionFile } from '@/types'
 
 type SubmittedFile = SubmissionFile & { download_url?: string }
 type MySubmission = Omit<Submission, 'submission_files'> & { submission_files?: SubmittedFile[] }
-
-interface Assignment {
-  id: string
-  title: string
-  instructions: string
-  // The signed-in student's own work, if any, with private download links.
-  my_submission?: MySubmission | null
-}
+// The signed-in student's own work, if any, with private download links.
+type StudentAssignment = Assignment & { my_submission?: MySubmission | null }
 
 export default function AssignmentView() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuthStore()
-  const [assignment, setAssignment] = useState<Assignment | null>(null)
+  const [assignment, setAssignment] = useState<StudentAssignment | null>(null)
   const [submission, setSubmission] = useState<MySubmission | null>(null)
   const [body, setBody] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
+  const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -35,11 +30,16 @@ export default function AssignmentView() {
     let mounted = true
     ;(async () => {
       try {
-        const response = await apiClient.get<Assignment>(`/api/student/assignments/${id}`)
+        const response = await apiClient.get<StudentAssignment>(`/api/student/assignments/${id}`)
         if (!mounted) return
+        if (!response.data || response.data.status !== 'published') {
+          setNotFound(true)
+          return
+        }
         setAssignment(response.data)
         setSubmission(response.data.my_submission ?? null)
       } catch (e) {
+        if (mounted) setNotFound(true)
         console.error(e)
       }
     })()
@@ -81,13 +81,34 @@ export default function AssignmentView() {
     }
   }
 
+  if (notFound) return <div className="p-6">Assignment not available.</div>
   if (!assignment) return <div className="p-6">Loading...</div>
+
+  const submissionState = submission
+    ? submission.grade
+      ? 'graded'
+      : 'submitted'
+    : 'not started'
 
   return (
     <div className="p-6 max-w-3xl">
       <Card className="p-6">
         <h2 className="text-xl font-bold">{assignment.title}</h2>
+        {assignment.course?.title && <p className="text-xs text-text-light mt-1">{assignment.course.title}</p>}
         <p className="mt-2 text-sm text-text-light">{assignment.instructions}</p>
+        {assignment.requirements && (
+          <div className="mt-3">
+            <h3 className="font-medium">Requirements</h3>
+            <p className="text-sm text-text-light">{assignment.requirements}</p>
+          </div>
+        )}
+        <div className="mt-3 text-sm space-y-1">
+          {assignment.max_marks != null && <p>Maximum marks: {assignment.max_marks}</p>}
+          {assignment.due_at && <p>Deadline: {new Date(assignment.due_at).toLocaleString()}</p>}
+          <p>Status: {assignment.status}</p>
+          <p>Submission state: {submissionState}</p>
+          {submission?.grade && <p>Score: {submission.grade.score}/{submission.grade.max_score}</p>}
+        </div>
 
         {submission && (
           <div className="mt-4 border-t pt-4">

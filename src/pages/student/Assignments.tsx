@@ -13,7 +13,8 @@ export default function StudentAssignments() {
       try {
         const res = await assignmentsService.getAssignments()
         if (!mounted) return
-        setAssignments(res.data ?? [])
+        const list = (res.data ?? []).filter(a => a.status === 'published')
+        setAssignments(list)
       } catch (e) {
         console.error(e)
       }
@@ -27,9 +28,16 @@ export default function StudentAssignments() {
       <div className="grid gap-4">
         {assignments.map(a => (
           <Card key={a.id} className="p-4">
-            <h3 className="text-lg font-medium">{a.title}</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-medium">{a.title}</h3>
+              {a.status && a.status !== 'published' && (
+                <span className="text-xs px-2 py-1 rounded bg-gray-200">{a.status}</span>
+              )}
+            </div>
+            {a.course?.title && <p className="text-xs text-text-light mt-1">{a.course.title}</p>}
             <p className="text-sm text-text-light mt-2">{a.instructions}</p>
-            <div className="mt-3">
+            <div className="mt-3 flex items-center gap-4 text-sm">
+              {a.due_at && <span>Due: {new Date(a.due_at).toLocaleString()}</span>}
               <Link to={`/dashboard/assignments/${a.id}`}>View & Submit</Link>
             </div>
           </Card>
@@ -38,4 +46,3 @@ export default function StudentAssignments() {
     </div>
   )
 }
-

@@ -10,7 +10,7 @@ vi.mock('@/store/authStore', () => ({ useAuthStore: () => ({ user: { id: 'studen
 const get = vi.mocked(apiClient.get)
 const post = vi.mocked(apiClient.post)
 
-const assignment = { id: 'a-1', title: 'Accessible page', instructions: 'Build it.', my_submission: null }
+const assignment = { id: 'a-1', title: 'Accessible page', instructions: 'Build it.', status: 'published', my_submission: null }
 
 const renderView = () =>
   render(
