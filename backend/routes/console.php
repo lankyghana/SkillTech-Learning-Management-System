@@ -2,7 +2,9 @@
 
 use App\Models\User;
 use App\Services\AnnouncementDelivery;
+use App\Services\InstallmentOverdue;
 use App\Services\PaymentReminders;
+use App\Services\QuizAttempts;
 use App\Support\AdminInvitations;
 use App\Support\AdminPassword;
 use App\Support\AuditTrail;
@@ -67,6 +69,26 @@ Artisan::command('resources:secure-files {--apply : Move the files. Without this
 
     return $apply && $leftPublic > 0 ? 1 : 0;
 })->purpose('Move course material files off the public disk');
+
+Artisan::command('installments:detect-overdue {--dry-run : Report what would change and change nothing.}', function (InstallmentOverdue $overdue) {
+    $dryRun = (bool) $this->option('dry-run');
+    $result = $overdue->run(null, $dryRun);
+
+    $this->info(($dryRun ? 'Dry run, nothing changed. ' : '') . "Checked {$result['enrolments']} enrolment(s): "
+        . "{$result['became_overdue']} installment(s) " . ($dryRun ? 'would become' : 'became') . ' overdue, '
+        . "{$result['cleared']} " . ($dryRun ? 'would stop' : 'stopped') . " being overdue. Overdue in total: {$result['overdue']}. "
+        . "Failed enrolments: {$result['failed']}.");
+
+    return $result['failed'] > 0 ? 1 : 0;
+})->purpose('Mark installments overdue once their due date and grace period have passed');
+
+// Just after midnight, so the day's state is settled before the 07:00 payment reminders. Needs the
+// server's cron to run "php artisan schedule:run" every minute (docs/OVERDUE_DETECTION.md). call()
+// for the reason given below.
+Schedule::call(fn () => Artisan::call('installments:detect-overdue') === 0)
+    ->name('installments:detect-overdue')
+    ->dailyAt('00:05')
+    ->withoutOverlapping(60);
 
 Artisan::command('payments:send-reminders {--dry-run : Report what would be sent and change nothing.}', function (PaymentReminders $reminders) {
     $dryRun = (bool) $this->option('dry-run');
@@ -209,3 +231,15 @@ Schedule::call(fn () => Artisan::call('announcements:deliver') === 0)
     ->name('announcements:deliver')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+Artisan::command('quizzes:finalize-expired', function (QuizAttempts $attempts) {
+    $this->info('Submitted ' . $attempts->finalizeAllExpired() . ' quiz attempt(s) whose time ran out.');
+})->purpose('Submit quiz attempts whose time limit has passed');
+
+// An attempt is also submitted by the first request that touches it after its time is up, so this
+// only makes sure that an abandoned attempt is marked promptly. Needs the server's cron to run
+// "php artisan schedule:run" every minute (docs/NOTIFICATIONS.md). call() for the reason given above.
+Schedule::call(fn () => Artisan::call('quizzes:finalize-expired') === 0)
+    ->name('quizzes:finalize-expired')
+    ->everyMinute()
+    ->withoutOverlapping(5);

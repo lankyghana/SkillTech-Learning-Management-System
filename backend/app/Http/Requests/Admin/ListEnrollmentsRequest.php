@@ -28,6 +28,8 @@ class ListEnrollmentsRequest extends FormRequest
             'payment_status' => ['sometimes', Rule::in(['pending', 'paid', 'failed'])],
             'balance' => ['sometimes', Rule::in(['outstanding', 'settled'])],
             'access' => ['sometimes', Rule::in(['overdue', 'restricted'])],
+            // Enrolments with an installment past its due date and grace period (#46).
+            'installments' => ['sometimes', Rule::in(['overdue'])],
             'from' => ['sometimes', 'date'],
             'to' => ['sometimes', 'date', 'after_or_equal:from'],
         ] + Listing::pagingRules() + Listing::sortRules(self::SORTS);

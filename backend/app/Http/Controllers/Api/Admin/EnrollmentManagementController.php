@@ -10,6 +10,7 @@ use App\Http\Resources\Admin\EnrollmentResource;
 use App\Http\Resources\Admin\PaymentResource;
 use App\Models\Enrollment;
 use App\Models\Payment;
+use App\Models\StudentInstallment;
 use App\Services\Admin\EnrollmentAdministration;
 use App\Services\Admin\InstallmentSchedule;
 use App\Support\Admin\Listing;
@@ -33,13 +34,20 @@ class EnrollmentManagementController extends Controller
 
     public function __construct(private readonly EnrollmentAdministration $enrollments) {}
 
+    /** Constrains a query on installments to the ones the overdue detection has marked overdue (#46). */
+    private static function overdue(): \Closure
+    {
+        return fn ($query) => $query->whereNull('superseded_at')->where('status', StudentInstallment::STATUS_OVERDUE);
+    }
+
     public function index(ListEnrollmentsRequest $request): JsonResponse
     {
         $query = Enrollment::query()
             ->join('users', 'users.id', '=', 'enrollments.student_id')
             ->join('courses', 'courses.id', '=', 'enrollments.course_id')
             ->select('enrollments.*')
-            ->with(self::WITH);
+            ->with(self::WITH)
+            ->withCount(['installments as overdue_installments_count' => self::overdue()]);
 
         if ($request->filled('search')) {
             Listing::likeAny($query, ['users.name', 'users.full_name', 'users.email', 'courses.title'], (string) $request->query('search'));
@@ -66,6 +74,10 @@ class EnrollmentManagementController extends Controller
         } elseif ($request->query('balance') === 'settled') {
             $query->where('enrollments.balance_due', '<=', 0);
         }
+        if ($request->query('installments') === 'overdue') {
+            $query->whereHas('installments', self::overdue())
+                ->where('enrollments.status', '<>', Enrollment::STATUS_WITHDRAWN);
+        }
         if ($request->query('access') === 'overdue') {
             $query->where('enrollments.balance_due', '>', 0)
                 ->whereNotNull('enrollments.payment_deadline')
@@ -89,7 +101,9 @@ class EnrollmentManagementController extends Controller
 
     public function show(Request $request, string $enrollment): JsonResponse
     {
-        $row = Enrollment::query()->with(self::WITH)->findOrFail($enrollment);
+        $row = Enrollment::query()->with(self::WITH)
+            ->withCount(['installments as overdue_installments_count' => self::overdue()])
+            ->findOrFail($enrollment);
 
         $payments = Payment::query()
             ->where('student_id', $row->student_id)

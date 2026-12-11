@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
+use App\Http\Controllers\Api\QuizAuthoringController;
 use App\Http\Controllers\Api\PlatformSettingsController;
 use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAnnouncementsController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\StudentDashboardController;
 use App\Http\Controllers\Api\StudentInstallmentController;
 use App\Http\Controllers\Api\StudentNoticesController;
+use App\Http\Controllers\Api\StudentQuizController;
 use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\StudentResultsController;
 use App\Http\Controllers\Api\SubmissionController;
@@ -162,6 +164,16 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/student/assignments/{assignmentId}/submissions', [SubmissionController::class, 'store'])
             ->middleware('permission:submission.create.self');
 
+        // Taking quizzes (#58): the student's own attempts only, with the server's clock.
+        Route::middleware('permission:quiz.take.self')->group(function () {
+            Route::get('/student/quizzes', [StudentQuizController::class, 'index']);
+            Route::get('/student/quizzes/{id}', [StudentQuizController::class, 'show'])->whereUuid('id');
+            Route::post('/student/quizzes/{id}/attempts', [StudentQuizController::class, 'start'])->whereUuid('id');
+            Route::get('/student/quiz-attempts/{id}', [StudentQuizController::class, 'attempt'])->whereUuid('id');
+            Route::put('/student/quiz-attempts/{id}/answers', [StudentQuizController::class, 'saveAnswers'])->whereUuid('id');
+            Route::post('/student/quiz-attempts/{id}/submit', [StudentQuizController::class, 'submit'])->whereUuid('id');
+        });
+
         // Student courses
         Route::get('/student/courses', [StudentCoursesController::class, 'index'])
             ->middleware('permission:course.content.read');
@@ -226,6 +238,19 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/assignments/{id}', [AssignmentController::class, 'update']);
         Route::delete('/assignments/{id}', [AssignmentController::class, 'destroy']);
         Route::get('/assignments/{id}/submissions', [AssignmentController::class, 'submissions']);
+
+        // Quiz authoring (#72): drafts until published; administrators and the assigned instructors.
+        Route::get('/courses/{courseId}/quizzes', [QuizAuthoringController::class, 'index'])->whereUuid('courseId');
+        Route::post('/courses/{courseId}/quizzes', [QuizAuthoringController::class, 'store'])->whereUuid('courseId');
+        Route::get('/quizzes/{id}', [QuizAuthoringController::class, 'show'])->whereUuid('id');
+        Route::put('/quizzes/{id}', [QuizAuthoringController::class, 'update'])->whereUuid('id');
+        Route::delete('/quizzes/{id}', [QuizAuthoringController::class, 'destroy'])->whereUuid('id');
+        Route::post('/quizzes/{id}/publish', [QuizAuthoringController::class, 'publish'])->whereUuid('id');
+        Route::post('/quizzes/{id}/unpublish', [QuizAuthoringController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/quizzes/{id}/questions', [QuizAuthoringController::class, 'storeQuestion'])->whereUuid('id');
+        Route::put('/quizzes/{id}/questions/order', [QuizAuthoringController::class, 'reorderQuestions'])->whereUuid('id');
+        Route::put('/quizzes/{id}/questions/{questionId}', [QuizAuthoringController::class, 'updateQuestion'])->whereUuid(['id', 'questionId']);
+        Route::delete('/quizzes/{id}/questions/{questionId}', [QuizAuthoringController::class, 'destroyQuestion'])->whereUuid(['id', 'questionId']);
 
         // Submission routes
         Route::post('/submissions/{id}/grade', [SubmissionController::class, 'grade']);

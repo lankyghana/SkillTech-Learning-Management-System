@@ -6,6 +6,8 @@ use App\Models\Assignment;
 use App\Models\Course;
 use App\Models\CourseInstructor;
 use App\Models\CourseLesson;
+use App\Models\Quiz;
+use App\Models\QuizQuestion;
 use App\Models\Restriction;
 use App\Models\Setting;
 use App\Models\Submission;
@@ -64,6 +66,10 @@ class InstructorBoundaryTest extends TestCase
 
     private string $lesson;
 
+    private string $quiz;
+
+    private string $question;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -100,6 +106,9 @@ class InstructorBoundaryTest extends TestCase
 
         $this->module = (string) $this->course->modules()->create(['title' => 'Week one', 'order_index' => 1])->id;
         $this->lesson = (string) CourseLesson::query()->create(['module_id' => $this->module, 'title' => 'Welcome', 'order_index' => 1])->id;
+
+        $this->quiz = (string) Quiz::query()->create(['course_id' => $this->course->id, 'created_by' => $this->owner->id, 'title' => 'Week one quiz', 'total_marks' => 2])->id;
+        $this->question = (string) QuizQuestion::query()->create(['quiz_id' => $this->quiz, 'type' => 'essay', 'prompt' => 'Explain.', 'marks' => 2])->id;
     }
 
     public function test_the_inventory_lists_every_route_an_instructor_can_pass(): void
@@ -359,6 +368,7 @@ class InstructorBoundaryTest extends TestCase
         $materials = "/api/courses/{$course}/materials";
         $modules = "/api/courses/{$course}/modules";
         $assignment = "/api/assignments/{$this->assignment->id}";
+        $quiz = "/api/quizzes/{$this->quiz}";
         $get = fn (string $url, array $extra = []) => ['method' => 'GET', 'url' => $url] + $extra;
         $call = fn (string $method, string $url, array $data = [], array $extra = []) => compact('method', 'url', 'data') + $extra;
 
@@ -395,6 +405,18 @@ class InstructorBoundaryTest extends TestCase
             'DELETE api/courses/{courseId}/materials/{materialId}' => $call('DELETE', "{$materials}/{$this->draftMaterial}"),
             'DELETE api/courses/{courseId}/lessons/{lessonId}' => $call('DELETE', "/api/courses/{$course}/lessons/{$this->lesson}"),
             'DELETE api/courses/{courseId}/modules/{moduleId}' => $call('DELETE', "{$modules}/{$this->module}"),
+            // Quizzes (#72), in the order that keeps each call valid for the assigned instructor.
+            'GET api/courses/{courseId}/quizzes' => $get("/api/courses/{$course}/quizzes"),
+            'POST api/courses/{courseId}/quizzes' => $call('POST', "/api/courses/{$course}/quizzes", ['title' => 'Another quiz']),
+            'GET api/quizzes/{id}' => $get($quiz),
+            'PUT api/quizzes/{id}/questions/order' => $call('PUT', "{$quiz}/questions/order", ['ids' => [$this->question]]),
+            'POST api/quizzes/{id}/questions' => $call('POST', "{$quiz}/questions", ['type' => 'essay', 'prompt' => 'Another', 'marks' => 1]),
+            'PUT api/quizzes/{id}/questions/{questionId}' => $call('PUT', "{$quiz}/questions/{$this->question}", ['prompt' => 'Reworded', 'marks' => 2]),
+            'PUT api/quizzes/{id}' => $call('PUT', $quiz, ['title' => 'Renamed quiz']),
+            'POST api/quizzes/{id}/publish' => $call('POST', "{$quiz}/publish"),
+            'POST api/quizzes/{id}/unpublish' => $call('POST', "{$quiz}/unpublish"),
+            'DELETE api/quizzes/{id}/questions/{questionId}' => $call('DELETE', "{$quiz}/questions/{$this->question}"),
+            'DELETE api/quizzes/{id}' => $call('DELETE', $quiz),
             // The assigned instructor is stopped only by the rule that keeps submitted work.
             'DELETE api/assignments/{id}' => $call('DELETE', $assignment, [], ['allowed' => [409]]),
         ];
@@ -437,7 +459,7 @@ class InstructorBoundaryTest extends TestCase
     private function records(): array
     {
         $records = [];
-        foreach (['courses', 'assignments', 'submissions', 'submission_files', 'grades', 'resources', 'course_instructors', 'course_modules', 'course_lessons'] as $table) {
+        foreach (['courses', 'assignments', 'submissions', 'submission_files', 'grades', 'resources', 'course_instructors', 'course_modules', 'course_lessons', 'quizzes', 'quiz_questions', 'quiz_question_options'] as $table) {
             $records[$table] = json_encode(DB::table($table)->orderBy('id')->get());
         }
         $records['files'] = [Storage::disk('local')->allFiles(), Storage::disk('public')->allFiles()];

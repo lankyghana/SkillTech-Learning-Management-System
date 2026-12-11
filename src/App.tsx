@@ -45,6 +45,10 @@ const Resources = lazy(() => import('@/pages/student/Resources').then((m) => ({ 
 const Certificates = lazy(() => import('@/pages/student/Certificates').then((m) => ({ default: m.Certificates })))
 const ProfileSettings = lazy(() => import('@/pages/student/ProfileSettings').then((m) => ({ default: m.ProfileSettings })))
 const StudentAssignments = lazy(() => import('@/pages/student/Assignments'))
+const StudentFees = lazy(() => import('@/pages/student/Fees'))
+const StudentQuizzes = lazy(() => import('@/pages/student/Quizzes'))
+const StudentQuizDetails = lazy(() => import('@/pages/student/QuizDetails'))
+const StudentQuizAttempt = lazy(() => import('@/pages/student/QuizAttempt'))
 const StudentResults = lazy(() => import('@/pages/student/Results'))
 const StudentNotices = lazy(() => import('@/pages/student/Notices'))
 const AssignmentView = lazy(() => import('@/pages/student/AssignmentView'))
@@ -77,6 +81,8 @@ const InstallmentPlanEditor = lazy(() => import('@/pages/admin/InstallmentPlanEd
 const InstructorAssignments = lazy(() => import('@/pages/instructor/Assignments'))
 const NewAssignment = lazy(() => import('@/pages/instructor/NewAssignment'))
 const AssignmentSubmissions = lazy(() => import('@/pages/instructor/AssignmentSubmissions'))
+const InstructorQuizzes = lazy(() => import('@/pages/instructor/Quizzes'))
+const QuizEditor = lazy(() => import('@/pages/instructor/QuizEditor'))
 
 // Error Pages
 const NotFound = lazy(() => import('@/pages/errors/NotFound').then((m) => ({ default: m.NotFound })))
@@ -150,6 +156,10 @@ function App() {
               <Route path="/dashboard/assignments" element={<StudentAssignments />} />
               <Route path="/dashboard/results" element={<StudentResults />} />
               <Route path="/dashboard/assignments/:id" element={<AssignmentView />} />
+              <Route path="/dashboard/payments" element={<StudentFees />} />
+              <Route path="/dashboard/quizzes" element={<StudentQuizzes />} />
+              <Route path="/dashboard/quizzes/:id" element={<StudentQuizDetails />} />
+              <Route path="/dashboard/quiz-attempts/:id" element={<StudentQuizAttempt />} />
             </Route>
 
             {/* Admin Dashboard Routes */}
@@ -199,6 +209,8 @@ function App() {
               <Route path="/instructor/assignments" element={<InstructorAssignments />} />
               <Route path="/instructor/assignments/new" element={<NewAssignment />} />
               <Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} />
+              <Route path="/instructor/quizzes" element={<InstructorQuizzes />} />
+              <Route path="/instructor/quizzes/:id" element={<QuizEditor />} />
             </Route>
 
             {/* Error Routes */}
