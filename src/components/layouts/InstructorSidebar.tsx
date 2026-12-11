@@ -20,7 +20,7 @@ const MENU: NavItem[] = [
   { label: 'Dashboard', icon: 'grid', to: '/instructor' },
   { label: 'My courses', icon: 'book', to: '/instructor/courses', badge: 'courses' },
   { label: 'Assignments', icon: 'clip', to: '/instructor/assignments' },
-  { label: 'Quizzes', icon: 'list' },
+  { label: 'Quizzes', icon: 'list', to: '/instructor/quizzes' },
   { label: 'Roster', icon: 'users' },
   { label: 'Announcements', icon: 'mega' },
   { label: 'Schedule', icon: 'cal' },

@@ -33,6 +33,17 @@ A request about any other course is refused with 403. The three listings (dashbo
 | `PUT api/courses/{courseId}/lessons/{lessonId}` | `CoursePolicy::teach`; lesson must belong to the course; file links must stay in the course |
 | `DELETE api/courses/{courseId}/lessons/{lessonId}` | `CoursePolicy::teach`; lesson must belong to the course |
 | `GET api/courses/{courseId}/resources` | `CoursePolicy::teach` |
+| `GET api/courses/{courseId}/quizzes` | `CoursePolicy::teach` |
+| `POST api/courses/{courseId}/quizzes` | `CoursePolicy::teach`; only assigned courses can receive quizzes |
+| `GET api/quizzes/{id}` | `CoursePolicy::teach` on the quiz course |
+| `PUT api/quizzes/{id}` | `CoursePolicy::teach` on the quiz course; module must belong to the course; scoring fields locked once attempted |
+| `DELETE api/quizzes/{id}` | `CoursePolicy::teach` on the quiz course; archived, not erased, once attempted |
+| `POST api/quizzes/{id}/publish` | `CoursePolicy::teach` on the quiz course |
+| `POST api/quizzes/{id}/unpublish` | `CoursePolicy::teach` on the quiz course; refused once attempted |
+| `POST api/quizzes/{id}/questions` | `CoursePolicy::teach` on the quiz course; refused once attempted |
+| `PUT api/quizzes/{id}/questions/order` | `CoursePolicy::teach` on the quiz course; every question of the quiz, once |
+| `PUT api/quizzes/{id}/questions/{questionId}` | `CoursePolicy::teach` on the quiz course; question must belong to the quiz; scoring fields locked once attempted |
+| `DELETE api/quizzes/{id}/questions/{questionId}` | `CoursePolicy::teach` on the quiz course; question must belong to the quiz; refused once attempted |
 | `GET api/assignments` | `InstructorScope::courseIds`, plus own assignments without a course |
 | `POST api/assignments` | `CoursePolicy::teach` on the chosen course |
 | `GET api/assignments/{id}` | `AssignmentPolicy::view` |

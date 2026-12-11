@@ -342,7 +342,7 @@ The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:c
 
 ## Student installment schedule (#43)
 
-`GET /api/student/enrollments/{enrollment}/installments` (students only, `portal.student` + `financial.read.self`). The student's own schedule for one enrolment, with the enrolment's total, paid amount and balance in minor units; `installments` is `[]` when none was issued. Another student's enrolment, an unknown id or a withdrawn enrolment is `404`. Shape, statuses and how schedules are generated: [implementation/PHASE_3_INSTALLMENT_SCHEDULES.md](implementation/PHASE_3_INSTALLMENT_SCHEDULES.md).
+`GET /api/student/enrollments/{enrollment}/installments` (students only, `portal.student` + `financial.read.self`). The student's own schedule for one enrolment, with the enrolment's total, paid amount and balance in minor units; `installments` is `[]` when none was issued. Each installment also has `overdue` (boolean) and `days_overdue` (whole days since its grace period ended, `0` unless overdue), and `data.overdue` totals them: `{ installments, outstanding_minor }`. `GET /api/student/enrollments` adds `overdue_installments` to each enrolment. How overdue is decided and kept: [OVERDUE_DETECTION.md](OVERDUE_DETECTION.md). Another student's enrolment, an unknown id or a withdrawn enrolment is `404`. Shape, statuses and how schedules are generated: [implementation/PHASE_3_INSTALLMENT_SCHEDULES.md](implementation/PHASE_3_INSTALLMENT_SCHEDULES.md).
 
 ## Course information and learning materials (#67)
 
@@ -368,6 +368,40 @@ All of these need `teaching.manage` and are limited to administrators and the in
 Each material is returned as `id`, `course_id`, `title`, `description`, `type` (`file` or `link`), `published`, `position`, `file_name`, `file_extension`, `size_bytes`, `url` (a short-lived signed download link for files) and `updated_at`.
 
 Files use the shared course-material rules (`UploadRules::COURSE_MATERIAL`: pdf, doc, docx, ppt, pptx, xls, xlsx, zip, png, jpg, jpeg, webp, mp4; content checked; at most 10 MB) and are stored privately under `course-files/{courseId}/` with a random name. Students get only published materials from `GET /api/courses/{courseId}/resources`, in the instructor's order, and `GET /api/resources/{id}/download` returns `404` for a draft unless the caller teaches the course. Every change is recorded in the audit log (`course.material.added`, `.updated`, `.replaced`, `.removed`, `.reordered`).
+
+## Quiz authoring (#72)
+
+All of these need `teaching.manage` and are limited to administrators and the instructors currently assigned to the quiz's course (`CoursePolicy::teach`); any other course returns `403`. Question types, configuration, publication and the rule for editing a quiz that has attempts: [QUIZ_AUTHORING.md](QUIZ_AUTHORING.md).
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/courses/{courseId}/quizzes` | The course's quizzes, drafts included, archived ones left out. |
+| `POST /api/courses/{courseId}/quizzes` | `title` plus any configuration. A draft. `201`. |
+| `GET /api/quizzes/{id}` | The quiz with its questions, options, correct answers and model answers. |
+| `PUT /api/quizzes/{id}` | Configuration: `title`, `instructions`, `module_id`, `opens_at`, `closes_at`, `duration_minutes`, `max_attempts`, `attempt_scoring`, `pass_marks`, `shuffle_questions`, `results_release`. |
+| `DELETE /api/quizzes/{id}` | `{"data": {"outcome": "deleted" or "archived"}}`; archived when it has attempts. |
+| `POST /api/quizzes/{id}/publish` and `/unpublish` | Show it to students or return it to draft. `422` with the reasons when it is incomplete or has attempts. |
+| `POST /api/quizzes/{id}/questions` | `type`, `prompt`, `marks`, and by type `options`, `correct_answer`, `accepted_answers`, `case_sensitive`, `model_answer`. `201`. |
+| `PUT /api/quizzes/{id}/questions/{questionId}` | The same fields (the type cannot change). With attempts only `prompt` and `model_answer`. |
+| `DELETE /api/quizzes/{id}/questions/{questionId}` | Refused with attempts. |
+| `PUT /api/quizzes/{id}/questions/order` | `ids`: every question exactly once. |
+
+Every answer is `{"data": quiz}`, the quiz with `questions`, `questions_count`, `attempts_count`, `total_marks` and `locked`.
+
+## Taking quizzes (#58)
+
+Students only (`portal.student` and `quiz.take.self`), on published quizzes of courses they are enrolled in. A draft, archived or other course's quiz, and another student's attempt, are `404`. A course the student's access to is paused (payment, restriction, start date) is refused with that course's usual `403` and `code`. Timing, the interrupted-attempt rule and marking: [QUIZ_PARTICIPATION.md](QUIZ_PARTICIPATION.md).
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/student/quizzes` | Published quizzes with `availability` (`upcoming`, `open`, `closed`), attempts used and remaining, `in_progress_attempt_id`, `can_start` and, when not, `blocked: {code, message}`. |
+| `GET /api/student/quizzes/{id}` | The same plus `instructions` and the student's own `attempts`. |
+| `POST /api/student/quizzes/{id}/attempts` | Starts an attempt (`201`), or returns the one in progress (`200`). `403` with `code` `QUIZ_NOT_OPEN`, `QUIZ_CLOSED` or `ATTEMPTS_EXHAUSTED`. |
+| `GET /api/student/quiz-attempts/{id}` | The attempt. While in progress: `questions` (no correct answers), the `answers` saved so far, `expires_at`, `server_time` and `seconds_remaining`. If time is up it is submitted first. |
+| `PUT /api/student/quiz-attempts/{id}/answers` | `answers`: a list of `{question_id, selected_option_ids}` or `{question_id, answer_text}`; each overwrites the earlier answer to that question. `409` with `code` `ATTEMPT_EXPIRED` (time is up; the attempt was submitted with what was saved) or `ATTEMPT_ENDED`. |
+| `POST /api/student/quiz-attempts/{id}/submit` | Optional final `answers`, then submits. Safe to repeat. After the deadline the answers in the request are not saved. |
+
+An attempt's `status` is `in_progress`, then `graded` (nothing left for an instructor to mark) or `awaiting_review`. `timed_out` says it ended by the clock. `result` (`score`, `total_marks`, `passed`) is present only on a graded attempt whose quiz's results are released.
 
 ## Announcements (#40)
 

@@ -77,7 +77,7 @@ A link outside the application, or an empty title, is a programming error and th
 
 The days are set in `config/notifications.php` under `payment_reminders`.
 
-- Overdue is decided by the same rule as the student's schedule and the administrators' overdue report (`InstallmentSchedule`). The stored `student_installments.status` column is not read or written (#46).
+- Overdue is decided by the same rule as the student's schedule and the administrators' overdue report (`InstallmentSchedule`). It does not read the stored `student_installments.status` column, which is kept by the overdue detection job (#46, [OVERDUE_DETECTION.md](./OVERDUE_DETECTION.md)); both apply the same rule, so they agree.
 - Nothing is sent between the due date and the end of grace.
 - **The warning before restriction follows `enrollments.payment_deadline`, not the installment dates**, because that is what pauses access today (#47). It states the whole outstanding balance.
 - No warning is possible where the deadline had already passed when the balance arose (for example, enrolling after the course started), or where an administrator restricted access by hand.

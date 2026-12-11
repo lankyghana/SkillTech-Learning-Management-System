@@ -11,8 +11,10 @@ use Tests\TestCase;
 class ScheduleTest extends TestCase
 {
     private const TASKS = [
+        'installments:detect-overdue' => '5 0 * * *',
         'payments:send-reminders' => '0 7 * * *',
         'announcements:deliver' => '*/5 * * * *',
+        'quizzes:finalize-expired' => '* * * * *',
     ];
 
     public function test_every_task_runs_inside_the_scheduler_process(): void
