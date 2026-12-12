@@ -8,8 +8,10 @@ use App\Models\EnrollmentIntent;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Admin\InstallmentPlans;
+use App\Services\EnrollmentAccessService;
 use App\Services\InstallmentOverdue;
 use App\Services\PaymentReminders;
+use App\Services\RestrictionRelease;
 use App\Support\EnrollmentStatus;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +28,7 @@ class PaymentFulfillment
 {
     public static function fulfill(Payment $payment, string $reference, User $user, Course $course): void
     {
-        [$enrollmentId, $withdrawn] = DB::transaction(function () use ($payment, $user, $course, $reference) {
+        [$enrollmentId, $withdrawn, $before] = DB::transaction(function () use ($payment, $user, $course, $reference) {
             // Lock the student first so concurrent fulfilments for one student run one at a time.
             $student = StudentPaymentLock::acquire($user->getKey())
                 ?? throw (new ModelNotFoundException)->setModel(User::class, [$user->getKey()]);
@@ -69,6 +71,12 @@ class PaymentFulfillment
             // A withdrawn enrolment still records what was paid (the money is real and stays
             // visible), but a payment never brings it back to life: only an administrator can.
             $withdrawn = EnrollmentStatus::isWithdrawn($existing);
+
+            // Whether this payment is what lifts an overdue balance (#48): read before it is applied.
+            $before = [
+                'overdue' => $existing !== null && ! $withdrawn && EnrollmentAccessService::isOverdue($existing),
+                'balance_due' => (float) ($existing->balance_due ?? 0),
+            ];
 
             if (! $existing) {
                 DB::table('enrollments')->insert([
@@ -147,7 +155,7 @@ class PaymentFulfillment
                 $intent->save();
             }
 
-            return [$enrollmentId, $withdrawn];
+            return [$enrollmentId, $withdrawn, $before];
         });
 
         // A reminder about what has now been paid comes down at once (#49). A failure here is
@@ -156,6 +164,11 @@ class PaymentFulfillment
 
         // The same for the stored installment state (#46): what has just been paid is no longer overdue.
         DB::afterCommit(fn () => rescue(fn () => app(InstallmentOverdue::class)->sync($enrollmentId)));
+
+        // Access comes back as soon as the payment is confirmed, not on the next scheduled run, and
+        // the release is recorded with this payment as its trigger (#48). The same rule for the
+        // payment itself: a failure is reported and the scheduled check releases it instead.
+        DB::afterCommit(fn () => rescue(fn () => app(RestrictionRelease::class)->afterPayment($enrollmentId, $payment, $before)));
 
         // Nobody is told they are enrolled in a course they were withdrawn from.
         if (! $withdrawn) {
