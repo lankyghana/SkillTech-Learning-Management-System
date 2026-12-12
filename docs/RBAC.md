@@ -45,6 +45,26 @@ Within a course they teach, instructors change the teaching content only (#67): 
 - Students' work is read and graded by an instructor only through a course they are currently assigned to.
 - The instructor boundary is inventoried and reviewed in [`INSTRUCTOR_BOUNDARY.md`](./INSTRUCTOR_BOUNDARY.md) (#78).
 
+## Role assignment (#31)
+
+Roles are given to accounts at runtime, with no deployment: `PUT /api/users/{id}/role`, `POST /api/users/bulk-role`, `PUT /api/users/{id}` with a `role`, and `POST /api/users` (all `admin.manage`). What each role may do is the matrix above; what each role may **give** is `role_grants` in `config/rbac.php`, with `role_rank` (student 1, instructor 2, admin 3):
+
+| Role | May give |
+| --- | --- |
+| Admin | student, instructor, admin |
+| Instructor | nothing |
+| Student | nothing |
+
+- The rule is checked on every route above, inside the same transaction as the change. A role the actor may not give is refused with `403` and `code: ROLE_GRANT_NOT_ALLOWED`, nothing changes, and the attempt is recorded as `admin.change_refused` naming the actor. A role of higher rank than the actor's own is never grantable, whatever the configuration says.
+- A student or instructor cannot reach these routes at all (`403`), so cannot raise their own role or anyone else's.
+- Giving a role the account already has changes nothing and is not recorded.
+- **Admin is given by invitation.** The account keeps its role until its owner opens the activation link and sets a new password; its earlier sessions then end. Only then is it an administrator. Accounts holding a protected address cannot be given the role through the API, and the last active administrator cannot be removed ([AUTHENTICATION.md](./AUTHENTICATION.md)).
+- **Takes effect on the next request.** The role is read from the account on every request and the matrix from configuration on every request; nothing is cached, so there is nothing to invalidate. Demoting an administrator also ends their sessions.
+- **Audit.** Every change writes `user.role_changed` with the actor, the account, and the role before and after. A demotion also writes `admin.demoted`, an invitation `admin.invited`, and its acceptance `admin.activated` ([AUDIT.md](./AUDIT.md)).
+- **Reading roles.** `GET /api/admin/roles` returns each role with its `rank`, its `permissions`, the roles it can grant (`can_grant`) and its account counts (`users.total`, `users.active`).
+
+**The permissions themselves are not editable at runtime.** They are in `config/rbac.php`, so a change is reviewed, checked by `RbacMatrixTest` and deployed like any other change to who can do what; assigning roles to people needs no deployment. Making the matrix editable in the admin portal would need its own table, audit and test for lockout, and is not part of this issue.
+
 ## Enforcement
 
 - Every protected API endpoint requires `auth:sanctum` plus at least one named `permission:` middleware from the matrix. The exact route-to-permission mapping is in `config/rbac.php` under `route_permissions`.
@@ -87,6 +107,7 @@ Nothing prunes or archives these entries: the audit log is append-only. Producti
 ## Tests and maintenance
 
 - `RbacMatrixTest` checks that every API route is explicitly public, a signed download route, or has authentication and the exact permissions declared in `config/rbac.php`, that all permissions are documented above, and that instructors hold no financial or administrative permission.
+- `RoleAssignmentTest` follows the role assignment criteria: each role given and taken, refusals beyond the actor's authority on every route, effect on the next request, audit entries naming the administrator, and the roles endpoint.
 - `RoleAccessTest` exercises allowed and denied calls for the main protected resource families: student portal/enrollments, financial records, submissions and grades, teaching resources, certificates, and administrative operations. Negative cases assert the consistent 403/404 response bodies.
 - `InstructorBoundaryTest` checks every route an instructor can pass against `instructor_boundary`: unassigned courses are refused and no response carries student financial data.
 - `RoleRefusalTest` calls every route in `route_permissions` signed out, and as each role that lacks its permission, and expects 401 or 403. It also checks that a student cannot read an assignment from another course.
