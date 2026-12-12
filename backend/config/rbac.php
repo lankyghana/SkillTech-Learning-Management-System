@@ -175,6 +175,8 @@ return [
         'POST api/student/quiz-attempts/{id}/submit' => ['portal.student', 'quiz.take.self'],
         'GET api/student/courses' => ['portal.student', 'course.content.read'],
         'GET api/student/courses/{courseId}/dashboard' => ['portal.student', 'course.content.read'],
+        'PUT api/student/courses/{courseId}/lessons/{lessonId}/completion' => ['portal.student', 'course.content.read'],
+        'DELETE api/student/courses/{courseId}/lessons/{lessonId}/completion' => ['portal.student', 'course.content.read'],
         'GET api/courses/{courseId}/balance-summary' => ['portal.student', 'financial.read.self'],
         'GET api/courses/{courseId}/resources' => ['course.resources.read'],
         'GET api/courses/{courseId}/sessions' => ['portal.student', 'course.content.read'],

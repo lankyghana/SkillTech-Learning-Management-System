@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseLesson;
 use App\Models\User;
+use App\Services\CourseProgress;
 use App\Support\CourseAccess;
 use App\Support\EnrollmentStatus;
 use App\Support\LessonFiles;
@@ -29,16 +30,18 @@ class StudentCoursesController extends Controller
                 'courses.short_description',
             ]);
 
+        // One definition of progress for the list, the dashboard and the course page (#55).
+        $progress = CourseProgress::forStudent($user->id, $rows->pluck('course_id')->all());
+
         return response()->json(
             $rows
-                ->map(function ($row) {
+                ->map(function ($row) use ($progress) {
                     return [
                         'id' => (string) $row->course_id,
                         'title' => (string) $row->title,
                         'short_description' => $row->short_description,
                         'enrollment_id' => (string) $row->enrollment_id,
-                        'progress_percentage' => 0,
-                    ];
+                    ] + $progress[(string) $row->course_id];
                 })
                 ->values()
         );
@@ -102,12 +105,15 @@ class StudentCoursesController extends Controller
             ->get(['id', 'module_id', 'title', 'order_index'])
             ->groupBy(fn (CourseLesson $lesson) => (string) $lesson->module_id);
 
+        $completed = array_flip(CourseProgress::completedLessonIds($user->id, $courseId));
+
         $modules = $modules->map(fn (array $module) => $module + [
             'lessons' => ($lessons[$module['id']] ?? collect())
                 ->map(fn (CourseLesson $lesson) => [
                     'id' => (string) $lesson->id,
                     'title' => (string) $lesson->title,
                     'order_index' => (int) $lesson->order_index,
+                    'completed' => isset($completed[(string) $lesson->id]),
                 ])
                 ->values(),
         ]);
@@ -135,9 +141,7 @@ class StudentCoursesController extends Controller
             ],
             'instructors' => $instructors,
             'modules' => $modules,
-            'enrollment' => [
-                'progress_percentage' => 0,
-            ],
+            'enrollment' => CourseProgress::forStudent($user->id, [(string) $courseId])[(string) $courseId],
         ]);
     }
 }

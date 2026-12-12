@@ -115,6 +115,7 @@ Portals: public catalogue, instructor, student, admin. Services: `instructor.ts`
 | `GET /api/courses/{courseId}/materials`, `POST /api/courses/{courseId}/materials` | `teaching.manage` |
 | `GET /api/courses/{courseId}/resources` | `course.resources.read` |
 | `GET /api/student/courses`, `GET /api/student/courses/{courseId}/dashboard`, `GET /api/student/dashboard` | `portal.student` |
+| `PUT /api/student/courses/{courseId}/lessons/{lessonId}/completion`, `DELETE /api/student/courses/{courseId}/lessons/{lessonId}/completion` | `portal.student`, `course.content.read` |
 | `GET /api/instructor/courses`, `GET /api/instructor/courses/{id}`, `GET /api/instructor/dashboard` | `portal.instructor` |
 | `POST /api/uploads` | `teaching.manage` |
 | `GET /api/admin/courses`, `GET /api/admin/courses/{id}` | `admin.manage` |
