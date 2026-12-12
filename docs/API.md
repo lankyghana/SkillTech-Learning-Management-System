@@ -308,7 +308,7 @@ Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so
 | `deadlines` | Up to 5 upcoming assignments, soonest first (`id`, `title`, `course_id`, `course_title`, `due_at`, `submissions_count`). |
 | `grading_queue` | Up to 5 ungraded submissions, oldest first (`submission_id`, `assignment_id`, `assignment_title`, `course_title`, `student { id, name, avatar_url }`, `submitted_at`, `late_by_minutes`, 0 when on time). These are the items that need the instructor's action. |
 
-The platform does not record lesson progress or quizzes yet, so the dashboard has no progress or quiz figures; they can be added with #55 and #72/#73.
+Lesson progress is now recorded (#55, see `docs/COURSE_PROGRESS.md`), but this dashboard does not show student progress or quiz figures yet; they can be added with #65 and #73.
 
 ## Administrator dashboard (#28)
 
@@ -457,6 +457,8 @@ Each module is returned as `id`, `title`, `description`, `published`, `position`
 An instructor's lesson `content` may not link an older upload that belongs to another course (`422`).
 
 **What students see.** A lesson reaches students only when both it and its module are published. `GET /api/courses/{id}/curriculum` leaves out draft modules and draft lessons for everyone except the people who teach the course, who also get a `published` field on each; `GET /api/student/courses/{id}/dashboard` lists published modules only. Both follow the instructor's order.
+
+**Lesson completion and progress (#55).** `PUT` and `DELETE /api/student/courses/{courseId}/lessons/{lessonId}/completion` mark a lesson complete or not for the signed-in student (repeatable; `404` unless enrolled and the lesson is visible in the course; `503` before the migration has run). `GET /api/student/dashboard`, `GET /api/student/courses` and `GET /api/student/courses/{courseId}/dashboard` all return the same `progress_percentage`, `completed_lessons` and `total_lessons`; the last also marks each lesson `completed`. The definition and rules are in `docs/COURSE_PROGRESS.md`.
 
 **Removal rule.** Removing a module or lesson never erases it. It is archived (soft deleted): it disappears for students and from the editor, but the row and its id stay, so progress recorded against it (#55) is kept. Removing a module archives its lessons too. The administrator's whole-curriculum save (`POST /api/admin/courses/{id}/curriculum`) follows the same rule for the rows it replaces, and keeps each module's and lesson's `published` value when it is sent (left out, it is published, as before).
 

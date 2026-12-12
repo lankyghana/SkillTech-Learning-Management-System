@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\InstallmentPlanController;
 use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\RoleController;
+use App\Http\Controllers\Api\LessonCompletionController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
 use App\Http\Controllers\Api\Admin\SessionController;
 use App\Http\Controllers\Api\Admin\SettingsController;
@@ -180,6 +181,12 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
             ->middleware('permission:course.content.read');
         Route::get('/student/courses/{courseId}/dashboard', [StudentCoursesController::class, 'dashboard'])
             ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
+
+        // Lesson completion (#55). Marks the signed-in student's own lesson; repeatable.
+        Route::put('/student/courses/{courseId}/lessons/{lessonId}/completion', [LessonCompletionController::class, 'complete'])
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId'])->whereUuid(['courseId', 'lessonId']);
+        Route::delete('/student/courses/{courseId}/lessons/{lessonId}/completion', [LessonCompletionController::class, 'uncomplete'])
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId'])->whereUuid(['courseId', 'lessonId']);
 
         // Balance summary (for pay-balance screen)
         Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary'])

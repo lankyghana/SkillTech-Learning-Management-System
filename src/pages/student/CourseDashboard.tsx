@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { PortalAvatar, PortalIcon } from '@/components/layouts/portal/PortalAssets'
 import { apiErrorDetails, apiErrorMessage } from '@/lib/apiError'
 import { fileSize } from '@/services/courseMaterials'
-import { getCourseMaterials, getStudentCourse, type CourseMaterialLink, type StudentCourseDetails } from '@/services/studentCourse'
+import { getCourseMaterials, getStudentCourse, setLessonCompletion, type CourseMaterialLink, type StudentCourseDetails } from '@/services/studentCourse'
 import { publicAssetUrl } from '@/utils/assets'
 
 // Course details for an enrolled student (#53), laid out after the Figma "Student / Course
@@ -39,7 +39,13 @@ const materialDetail = (material: CourseMaterialLink) => {
 
 /* ------------------------------------------------------------------ Outline */
 
-const Outline = ({ modules }: { modules: StudentCourseDetails['modules'] }) => {
+type OutlineProps = {
+  modules: StudentCourseDetails['modules']
+  saving: string | null
+  onToggle: (lessonId: string, completed: boolean) => void
+}
+
+const Outline = ({ modules, saving, onToggle }: OutlineProps) => {
   if (modules.length === 0) {
     return <p className="px-1 text-sm text-slate-600">Your instructors haven’t published any modules yet. They’ll appear here as soon as they do.</p>
   }
@@ -55,8 +61,24 @@ const Outline = ({ modules }: { modules: StudentCourseDetails['modules'] }) => {
             <ol className="mt-2.5 flex flex-col gap-1" aria-label={`Lessons in ${module.title}`}>
               {module.lessons.map((lesson, l) => (
                 <li key={lesson.id} className="flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-slate-700">
-                  <span aria-hidden="true" className="size-[17px] shrink-0 rounded-full border-[1.5px] border-slate-300" />
-                  <span>
+                  <button
+                    type="button"
+                    aria-pressed={lesson.completed === true}
+                    aria-label={`Mark ${lesson.title} complete`}
+                    disabled={saving === lesson.id}
+                    onClick={() => onToggle(lesson.id, lesson.completed !== true)}
+                    className={clsx(
+                      'grid size-[17px] shrink-0 place-items-center rounded-full border-[1.5px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50',
+                      lesson.completed ? 'border-primary bg-primary text-white' : 'border-slate-300 hover:border-primary'
+                    )}
+                  >
+                    {lesson.completed ? (
+                      <svg aria-hidden="true" viewBox="0 0 12 12" className="size-2.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2.5 6.5l2.2 2.2L9.5 3.8" />
+                      </svg>
+                    ) : null}
+                  </button>
+                  <span className={clsx(lesson.completed && 'text-slate-500')}>
                     {m + 1}.{l + 1} {lesson.title}
                   </span>
                 </li>
@@ -132,6 +154,35 @@ export const CourseDashboard = () => {
   const { id } = useParams<{ id: string }>()
   const [data, setData] = useState<StudentCourseDetails | null>(null)
   const [error, setError] = useState<{ message: string; notEnrolled: boolean } | null>(null)
+  const [saving, setSaving] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  /** Records the change, then shows what the server says: its progress figure is the only one. */
+  const toggleLesson = useCallback(
+    (lessonId: string, completed: boolean) => {
+      if (!id) return
+      setSaving(lessonId)
+      setSaveError(null)
+      setLessonCompletion(id, lessonId, completed)
+        .then((result) =>
+          setData((current) =>
+            current
+              ? {
+                  ...current,
+                  enrollment: { ...current.enrollment, ...result.progress },
+                  modules: current.modules.map((module) => ({
+                    ...module,
+                    lessons: module.lessons.map((lesson) => (lesson.id === lessonId ? { ...lesson, completed: result.completed } : lesson)),
+                  })),
+                }
+              : current
+          )
+        )
+        .catch((failure: unknown) => setSaveError(apiErrorMessage(failure, 'We couldn’t save that. Please try again.')))
+        .finally(() => setSaving(null))
+    },
+    [id]
+  )
 
   const load = useCallback(
     (signal?: AbortSignal) => {
@@ -219,10 +270,15 @@ export const CourseDashboard = () => {
               <span className="ml-1 text-2xl">%</span>
             </p>
             <p className={clsx(mono, 'relative mt-2 text-blue-100')}>
-              {plural(lessonCount, 'lesson')} in {plural(modules.length, 'module')}
+              {enrollment.completed_lessons !== undefined ? `${enrollment.completed_lessons} of ${plural(enrollment.total_lessons ?? lessonCount, 'lesson')} complete` : `${plural(lessonCount, 'lesson')} in ${plural(modules.length, 'module')}`}
             </p>
           </div>
-          <Outline modules={modules} />
+          {saveError ? (
+            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">
+              {saveError}
+            </p>
+          ) : null}
+          <Outline modules={modules} saving={saving} onToggle={toggleLesson} />
         </div>
 
         <div className="order-1 flex min-w-0 flex-col gap-7 lg:order-2">
