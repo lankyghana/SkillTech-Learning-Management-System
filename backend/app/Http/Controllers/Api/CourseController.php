@@ -124,6 +124,8 @@ class CourseController extends Controller
             'thumbnail_path' => 'nullable|string',
         ]);
 
+        $this->assertPublicationAgrees($validated);
+
         $validated['start_date'] = Carbon::parse((string) $validated['start_date'])->utc();
         if (! empty($validated['end_date'])) {
             $validated['end_date'] = Carbon::parse((string) $validated['end_date'])->utc();
@@ -257,6 +259,10 @@ class CourseController extends Controller
             'currency' => 'nullable|string|size:3',
         ]);
 
+        if ($request->user()->isAdmin()) {
+            $this->assertPublicationAgrees($validated);
+        }
+
         if (array_key_exists('start_date', $validated) && $validated['start_date'] !== null) {
             // Do not allow changing start_date after the course has started, unless the user is an admin.
             if (! $request->user()->isAdmin() && $course->start_date && $course->start_date->lte(now())) {
@@ -294,12 +300,13 @@ class CourseController extends Controller
 
         // Keep status/published consistent for admins.
         if ($request->user()->isAdmin()) {
-            if (array_key_exists('published', $validated)) {
-                $validated['published'] = (bool) $validated['published'];
-                $validated['status'] = $validated['published'] ? 'published' : 'draft';
-            }
+            // The status says more than the flag (a course is archived, not only unpublished), so
+            // where both are given, which must agree, the status is kept.
             if (array_key_exists('status', $validated)) {
                 $validated['published'] = ((string) $validated['status']) === 'published';
+            } elseif (array_key_exists('published', $validated)) {
+                $validated['published'] = (bool) $validated['published'];
+                $validated['status'] = $validated['published'] ? 'published' : 'draft';
             }
         }
 
@@ -346,6 +353,25 @@ class CourseController extends Controller
         });
 
         return response()->json($course->fresh('instructor'));
+    }
+
+    /**
+     * `status` and `published` describe the same thing (published means status is "published").
+     * A request that gives both and disagrees is refused, rather than letting one quietly win (#35).
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assertPublicationAgrees(array $validated): void
+    {
+        if (($validated['published'] ?? null) === null || ! array_key_exists('status', $validated)) {
+            return;
+        }
+
+        if ((bool) $validated['published'] !== ((string) $validated['status'] === 'published')) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'status' => 'The status "' . $validated['status'] . '" contradicts published = ' . ((bool) $validated['published'] ? 'true' : 'false') . '. Send one of them.',
+            ]);
+        }
     }
 
     /**

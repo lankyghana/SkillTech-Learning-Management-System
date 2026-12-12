@@ -2,6 +2,8 @@
 
 This document provides details on the custom API endpoints used in the Cohort Enrollment Platform, served by the Laravel backend.
 
+What is common to every endpoint (request rules, response and error shapes, paging, and which endpoints belong to which family) is the [API integration contract](./API_CONTRACT.md). A test fails the build when the frontend calls a route the backend does not have.
+
 ## Authentication
 
 Authentication is handled via Laravel Sanctum. The client must send a bearer token in the `Authorization` header for protected routes.
@@ -125,6 +127,21 @@ The payment's expected amount and currency, and the enrolment's agreed total, ar
 
 `GET /api/admin/payments/reconciliation` lists these under `verification_mismatches`: `total`, and `payments`, each with `mismatches` (`kind` as `amount_below_expected`, `amount_above_expected` or `currency_differs`, `expected_amount_minor`, `expected_currency`, `provider_amount_minor`, `provider_currency`, `recorded_at`). The list is built from the audit entries, so a case stays listed after it has been reviewed.
 
+### Sign-in, sign-out and the current user (#3)
+
+One set of routes serves the student, instructor and administrator portals. A token is sent as `Authorization: Bearer <token>`. Behaviour, lifetimes and the restricted-account rules are in [AUTHENTICATION.md](./AUTHENTICATION.md).
+
+| Route | Body | Answers |
+| --- | --- | --- |
+| `POST /api/register` | `name`, `email`, `phone`, `password` | `201` with `next_step` and `enrollment_intent_id`; no token. Always creates a `student`: a `role` in the request is ignored. `422`, `429`. |
+| `POST /api/login` | `email`, `password`, `login_as` (`student`, `instructor` or `admin`) | `200` with `user` and `token`; or `next_step: select-course` and no token for a student who has not finished enrolling. `401` for a wrong password or an unknown address, with the same body. `403 ROLE_MISMATCH` when `login_as` is not the account's role, `403 ACCOUNT_RESTRICTED`, `409 ACCOUNT_CHANGED`, `429 TOO_MANY_ATTEMPTS`. A student whose course access is paused can still sign in. |
+| `GET /api/user` | none | The signed-in account, including `role`, which the portals route by. `401` without a valid token. |
+| `POST /api/logout` | none | `200`. Deletes the presented token, so it then answers `401` everywhere. Other sessions of the account are unaffected. Allowed for a restricted or unpaid account. |
+| `POST /api/password/reset-request` | `email` | `200` with the same message for every address. |
+| `POST /api/password/reset` | `email`, `token`, `password`, `password_confirmation` | `200`, or `422` for an invalid or used link. Ends every session of the account. |
+
+Email verification is below. Password change for a signed-in user is `POST /api/user/password`.
+
 ### Email verification (#3)
 
 Public routes; behaviour and configuration are described in [AUTHENTICATION.md](./AUTHENTICATION.md).
@@ -146,6 +163,8 @@ Public routes; behaviour and configuration are described in [AUTHENTICATION.md](
 - Each change is audited as `user.deactivated` or `user.reactivated` with the administrator, the account, the reason and the time.
 
 `GET /api/users/{id}` includes `is_protected`.
+
+`GET /api/admin/roles` (`admin.manage`) lists the roles, lowest authority first: `{ "data": [{ "role", "rank", "permissions": [...], "can_grant": [...], "users": { "total", "active" } }] }`. A role an actor may not give is refused with `403` and `code: ROLE_GRANT_NOT_ALLOWED`. Rules: [RBAC.md](./RBAC.md), "Role assignment".
 
 ### Instructor assignments (#37)
 
@@ -349,6 +368,8 @@ The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:c
 All of these need `teaching.manage` and are limited to administrators and the instructors currently assigned to the course (`CoursePolicy::teach`); any other course returns `403`.
 
 **Course fields.** `PUT /api/courses/{id}` accepts `title`, `short_description`, `description` and the thumbnail from an instructor. `price`, `price_minor`, `currency`, `start_date`, `end_date`, `duration_weeks`, `status` and `published` are administrator-only: if an instructor sends any of them the request is refused with `403`, `code: ADMIN_ONLY_FIELDS` and the `fields` it named, and nothing is saved. Assigned instructors can edit draft courses too.
+
+**Publication and visibility.** An administrator manages every course. `status` (`draft`, `published`, `archived`) and `published` must agree if both are sent (`422` otherwise); unpublishing removes a course from the catalogue and keeps every enrolment. Rules, the start-date override and the audit events: [COURSE_MANAGEMENT.md](./COURSE_MANAGEMENT.md).
 
 **Creating a course.** A course an instructor creates with `POST /api/courses` is an unpublished draft with no price, in the platform currency: `price`, `price_minor`, `currency`, `status` and `published` are ignored, and an administrator sets them afterwards. `start_date` is still required.
 

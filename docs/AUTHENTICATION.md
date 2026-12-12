@@ -68,4 +68,4 @@ Until the first two are in place, requests answer `503 EMAIL_VERIFICATION_UNAVAI
 
 ## Tests
 
-`EmailVerificationTest`, `PasswordResetTest`, `LoginThrottleTest`, `SessionSecurityTest`, `AccountAccessRulesTest`, `SignInSafeguardsTest`, `RetryingRateLimiterTest`, and `src/__tests__/pages/auth/`. On MySQL: `tests/Concurrency/SignInConcurrencyTest` and `LoginThrottleConcurrencyTest`.
+`AuthLifecycleTest` (the full cycle for each role), `AuthTest`, `AuthRoleMismatchTest`, `EmailVerificationTest`, `PasswordResetTest`, `LoginThrottleTest`, `SessionSecurityTest`, `AccountAccessRulesTest`, `SignInSafeguardsTest`, `RetryingRateLimiterTest`, and `src/__tests__/pages/auth/`. On MySQL: `tests/Concurrency/SignInConcurrencyTest` and `LoginThrottleConcurrencyTest`.

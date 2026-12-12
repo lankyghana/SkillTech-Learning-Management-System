@@ -13,6 +13,7 @@ use App\Support\AdminPassword;
 use App\Support\Audit\Redactor;
 use App\Support\AuditTrail;
 use App\Support\EmailVerification;
+use App\Support\RoleGrants;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -76,6 +77,7 @@ class UserController extends Controller
         $actor = $request->user();
 
         [$user, $issued] = AccountProtection::change($actor, function () use ($actor, $validated, $asAdmin) {
+            RoleGrants::assertMayGrant($actor, $validated['role']);
             AccountProtection::assertAddressAssignable($validated['email']);
 
             if ($asAdmin) {
@@ -155,6 +157,10 @@ class UserController extends Controller
             $user = User::query()->lockForUpdate()->findOrFail($id);
 
             AccountProtection::assertUpdateAllowed($actor, $user, $validated);
+
+            if (isset($validated['role']) && $validated['role'] !== $user->role) {
+                RoleGrants::assertMayGrant($actor, $validated['role'], $user);
+            }
 
             // Env-allowlisted admins must remain admins.
             if ($user->isProtectedAdmin() && isset($validated['role'])) {
@@ -548,6 +554,11 @@ class UserController extends Controller
             }
 
             return null;
+        }
+
+        // Giving the role the account already has changes nothing, so nothing is checked or recorded.
+        if ($user->role !== $role) {
+            RoleGrants::assertMayGrant($actor, $role, $user);
         }
 
         if ($role === 'admin') {

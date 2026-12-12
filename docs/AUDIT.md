@@ -36,7 +36,7 @@ An entry for a change is written in the same transaction as the change, so neith
 
 Changes to administrator accounts are also recorded under `admin.`, so they can be reviewed on their own: `admin.created`, `admin.promoted` (console and seeder), `admin.invited`, `admin.invitation_revoked`, `admin.invitation_not_delivered`, `admin.activated` (the point at which an invited person gets the administrator role), `admin.activation_refused`, `admin.demoted`, `admin.password_changed`, `admin.password_reset`, `admin.email_changed`, `admin.deactivated`, `admin.reactivated`, `admin.deleted`.
 
-Refused attempts: `admin.change_refused` (a protected account) and `admin.access_refused` (see [RBAC](./RBAC.md)).
+Refused attempts: `admin.change_refused` (a protected account, or a role the actor may not give: `reason` is `ROLE_GRANT_NOT_ALLOWED`) and `admin.access_refused` (see [RBAC](./RBAC.md)).
 
 ### Restrictions
 

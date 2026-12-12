@@ -88,5 +88,10 @@ jobs:
       - name: Run Pint
         run: composer lint
 
+      # Also part of the full suite below. Named here so a drift between the frontend and the
+      # backend shows as its own failed step. It reads ../src, so the whole repository is checked out.
+      - name: Check the frontend/backend API contract
+        run: vendor/bin/phpunit tests/Feature/FrontendRouteContractTest.php tests/Feature/ApiErrorShapeTest.php
+
       - name: Run tests
         run: composer test

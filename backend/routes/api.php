@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
 use App\Http\Controllers\Api\Admin\InstallmentPlanController;
 use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
+use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
 use App\Http\Controllers\Api\Admin\SessionController;
 use App\Http\Controllers\Api\Admin\SettingsController;
@@ -364,6 +365,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
 
         // Admin dashboard metrics
         Route::get('/admin/metrics', [AdminMetricsController::class, 'index']);
+
+        // The roles, the permissions each holds and who may give which (#31). Read only.
+        Route::get('/admin/roles', [RoleController::class, 'index']);
 
         // Payment gateway configuration
         Route::get('/payment-gateway', [PaymentGatewayController::class, 'show']);

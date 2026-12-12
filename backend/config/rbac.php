@@ -7,6 +7,23 @@ return [
         'admin',
     ],
 
+    // Authority, lowest first. A role may never grant a role of higher rank than its own.
+    'role_rank' => [
+        'student' => 1,
+        'instructor' => 2,
+        'admin' => 3,
+    ],
+
+    // Which roles each role may give to an account (#31). A role that is not listed grants nothing.
+    // Giving "admin" is further limited by invitation: the role is written only when the account
+    // owner accepts it (AdminInvitations). RoleAssignmentTest fails when this names a role that does
+    // not exist or that outranks the granter, or leaves a role without an entry.
+    'role_grants' => [
+        'admin' => ['student', 'instructor', 'admin'],
+        'instructor' => [],
+        'student' => [],
+    ],
+
     'permissions' => [
         'account.self' => ['student', 'instructor', 'admin'],
         'notification.self' => ['student', 'instructor', 'admin'],
@@ -127,6 +144,8 @@ return [
         'GET api/user' => ['account.self'],
         'POST api/user/profile' => ['account.self'],
         'POST api/user/password' => ['account.self'],
+
+        'GET api/admin/roles' => ['admin.manage'],
 
         'GET api/notifications' => ['notification.self'],
         'GET api/notifications/unread-count' => ['notification.self'],
