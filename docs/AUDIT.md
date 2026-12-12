@@ -44,11 +44,11 @@ Refused attempts: `admin.change_refused` (a protected account, or a role the act
 | --- | --- | --- |
 | `restriction.applied` | A restriction record is created | The administrator, or empty for the system |
 | `restriction.overridden` | An administrator lifts it | The administrator and their reason; refused without a reason |
-| `restriction.released` | Its release condition is met | The system |
+| `restriction.released` | Its release condition is met, or a payment lifts an overdue balance (#48) | The system; the trigger is in `after.release_trigger` |
 
 These are written by the `Restriction` model itself, so any feature that applies or releases one is audited without doing anything more. Write restrictions through the model: a query-builder insert or update would skip the audit.
 
-What produces them today: reactivating an account that has an open restriction record gives `restriction.overridden`. **No screen or endpoint applies a restriction yet**; that is #33, and automatic ones are #46. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
+What produces them today (release rules: [RESTRICTION_RELEASE.md](./RESTRICTION_RELEASE.md)): a confirmed payment, or the hourly check, gives `restriction.released`; reactivating an account that has an open restriction record gives `restriction.overridden`. **No screen or endpoint applies a restriction yet**; that is #33, and automatic ones are #47. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
 
 ### Notices and announcements
 

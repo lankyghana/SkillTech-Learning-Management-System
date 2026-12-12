@@ -5,6 +5,7 @@ use App\Services\AnnouncementDelivery;
 use App\Services\InstallmentOverdue;
 use App\Services\PaymentReminders;
 use App\Services\QuizAttempts;
+use App\Services\RestrictionRelease;
 use App\Support\AdminInvitations;
 use App\Support\AdminPassword;
 use App\Support\AuditTrail;
@@ -88,6 +89,24 @@ Artisan::command('installments:detect-overdue {--dry-run : Report what would cha
 Schedule::call(fn () => Artisan::call('installments:detect-overdue') === 0)
     ->name('installments:detect-overdue')
     ->dailyAt('00:05')
+    ->withoutOverlapping(60);
+
+Artisan::command('restrictions:release-satisfied {--dry-run : Report what would be released and release nothing.}', function (RestrictionRelease $release) {
+    $dryRun = (bool) $this->option('dry-run');
+    $result = $release->run($dryRun);
+
+    $this->info(($dryRun ? 'Dry run, nothing changed. ' : '') . "Checked {$result['enrolments']} enrolment(s): "
+        . "{$result['released']} restriction(s) " . ($dryRun ? 'would be' : 'were') . " released. Failed enrolments: {$result['failed']}.");
+
+    return $result['failed'] > 0 ? 1 : 0;
+})->purpose('Release restrictions whose release condition is now satisfied');
+
+// A backstop. A confirmed payment releases its enrolment's restrictions at once; this catches what
+// no payment changes, such as an installment waived by an administrator. call() for the reason
+// given below.
+Schedule::call(fn () => Artisan::call('restrictions:release-satisfied') === 0)
+    ->name('restrictions:release-satisfied')
+    ->hourly()
     ->withoutOverlapping(60);
 
 Artisan::command('payments:send-reminders {--dry-run : Report what would be sent and change nothing.}', function (PaymentReminders $reminders) {

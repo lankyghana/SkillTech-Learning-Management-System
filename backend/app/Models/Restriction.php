@@ -71,6 +71,14 @@ class Restriction extends Model
 
     public const RELEASED_ADMIN_OVERRIDE = 'admin_override';
 
+    /**
+     * What ended the restriction, kept for the audit entry that its release writes. Set by
+     * release() just before the save, and never stored on the row.
+     *
+     * @var array<string, mixed>
+     */
+    private array $releaseTrigger = [];
+
     protected $fillable = [
         'user_id',
         'scope',
@@ -108,7 +116,8 @@ class Restriction extends Model
                 $restriction->released_by,
                 $restriction->release_note,
                 ['released_at' => null],
-                ['released_at' => $restriction->released_at->toIso8601String(), 'release_type' => $restriction->release_type],
+                ['released_at' => $restriction->released_at->toIso8601String(), 'release_type' => $restriction->release_type]
+                    + ($restriction->releaseTrigger ? ['release_trigger' => $restriction->releaseTrigger] : []),
             );
         });
 
@@ -188,8 +197,10 @@ class Restriction extends Model
      * Ends the restriction and keeps the row. With an administrator it is recorded as an
      * override, which needs their reason; without one, as the release condition being met.
      * One already released is left as it is. Does not clear the access flag itself.
+     *
+     * @param  array<string, mixed>  $trigger  what made the release condition true (an event such as a confirmed payment); written to the audit entry
      */
-    public function release(?User $by = null, ?string $note = null): void
+    public function release(?User $by = null, ?string $note = null, array $trigger = []): void
     {
         if ($by && trim((string) $note) === '') {
             throw new InvalidArgumentException('Overriding a restriction needs a reason.');
@@ -199,6 +210,7 @@ class Restriction extends Model
             return;
         }
 
+        $this->releaseTrigger = $trigger;
         $this->forceFill([
             'released_at' => now(),
             'released_by' => $by?->getKey(),

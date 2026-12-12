@@ -12,6 +12,7 @@ class ScheduleTest extends TestCase
 {
     private const TASKS = [
         'installments:detect-overdue' => '5 0 * * *',
+        'restrictions:release-satisfied' => '0 * * * *',
         'payments:send-reminders' => '0 7 * * *',
         'announcements:deliver' => '*/5 * * * *',
         'quizzes:finalize-expired' => '* * * * *',
