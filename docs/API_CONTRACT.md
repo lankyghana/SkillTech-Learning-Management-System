@@ -147,11 +147,13 @@ Portals: student, admin. Services: `studentFees.ts`, `adminApi.ts`. Detail: [STU
 
 ### Restrictions
 
-Portals: student, admin. Service: `studentRestrictions.ts`. A restricted student can read everything in this family and can pay; course content answers `403` with `ACCESS_RESTRICTED` or `OUTSTANDING_BALANCE`.
+Portals: student, admin. Services: `studentRestrictions.ts`, `adminApi.ts`. A restricted student can read everything in this family and can pay; course content answers `403` with `ACCESS_RESTRICTED` or `OUTSTANDING_BALANCE`. The exact blocked list is in [RESTRICTION_POLICY.md](./RESTRICTION_POLICY.md).
 
 | Route | Permission |
 | --- | --- |
 | `GET /api/student/restrictions` | `financial.read.self` |
+| `GET /api/admin/restrictions` (`status`, `category`, `scope`, `student_id`, `enrollment_id`, `search`), `GET /api/admin/restrictions/{id}` | `admin.manage` |
+| `POST /api/admin/restrictions` (`enrollment_id` or `student_id`, `reason`, optional `category`), `POST /api/admin/restrictions/{id}/release` (`reason`) | `admin.manage` |
 | `POST /api/users/{id}/deactivate`, `POST /api/users/{id}/reactivate` | `admin.manage` |
 
 ### Assignments, submissions and grades

@@ -48,7 +48,7 @@ Refused attempts: `admin.change_refused` (a protected account, or a role the act
 
 These are written by the `Restriction` model itself, so any feature that applies or releases one is audited without doing anything more. Write restrictions through the model: a query-builder insert or update would skip the audit.
 
-What produces them today (release rules: [RESTRICTION_RELEASE.md](./RESTRICTION_RELEASE.md)): a confirmed payment, or the hourly check, gives `restriction.released`; reactivating an account that has an open restriction record gives `restriction.overridden`. **No screen or endpoint applies a restriction yet**; that is #33, and automatic ones are #47. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
+What produces them today (release rules: [RESTRICTION_RELEASE.md](./RESTRICTION_RELEASE.md)): a confirmed payment, or the hourly check, gives `restriction.released`; reactivating an account that has an open restriction record gives `restriction.overridden`. An administrator applies one with `POST /api/admin/restrictions` (`restriction.applied`, with the reason they typed) and lifts one with `POST /api/admin/restrictions/{id}/release` (`restriction.overridden`, reason required); see [RESTRICTION_POLICY.md](./RESTRICTION_POLICY.md). Automatic restrictions are #47. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
 
 ### Notices and announcements
 

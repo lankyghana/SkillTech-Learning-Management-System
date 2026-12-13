@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\InstallmentPlanController;
 use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
+use App\Http\Controllers\Api\Admin\RestrictionController;
 use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SessionController;
 use App\Http\Controllers\Api\Admin\SettingsController;
@@ -345,6 +346,12 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/admin/notices/{id}/resolve', [NoticeController::class, 'resolve'])->whereUuid('id');
         Route::post('/admin/notices/{id}/archive', [NoticeController::class, 'archive'])->whereUuid('id');
         Route::delete('/admin/notices/{id}', [NoticeController::class, 'destroy'])->whereUuid('id');
+
+        // Restricting and releasing a student's learning access (#33).
+        Route::get('/admin/restrictions', [RestrictionController::class, 'index']);
+        Route::post('/admin/restrictions', [RestrictionController::class, 'store']);
+        Route::get('/admin/restrictions/{id}', [RestrictionController::class, 'show'])->whereUuid('id');
+        Route::post('/admin/restrictions/{id}/release', [RestrictionController::class, 'release'])->whereUuid('id');
         Route::get('/admin/announcements', [AnnouncementController::class, 'index']);
         Route::post('/admin/announcements', [AnnouncementController::class, 'store']);
         Route::get('/admin/announcements/{id}', [AnnouncementController::class, 'show'])->whereUuid('id');
