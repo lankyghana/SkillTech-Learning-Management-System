@@ -357,6 +357,28 @@ export const CourseDetails = () => {
         </div>
       </section>
 
+      {/* The people teaching it (#77): what they chose to show, nothing else. */}
+      {(course.instructors ?? []).length > 0 && (
+        <section className={clsx(shell, 'py-16')} aria-label="Your instructors">
+          <h2 className="mb-6 text-[28px] font-light tracking-[-0.02em] text-slate-900">Your {(course.instructors ?? []).length === 1 ? 'instructor' : 'instructors'}</h2>
+          <ul className="grid gap-6 md:grid-cols-2">
+            {(course.instructors ?? []).map((person) => (
+              <li key={person.id} className="flex gap-4">
+                {person.avatar_url ? (
+                  <img src={person.avatar_url} alt="" className="size-14 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <span aria-hidden="true" className="size-14 shrink-0 rounded-full bg-slate-200" />
+                )}
+                <div className="min-w-0">
+                  <p className="text-[16px] font-semibold text-slate-900">{person.name}</p>
+                  {person.bio && <p className="mt-1 whitespace-pre-wrap text-[14px] leading-[1.55] text-slate-600">{person.bio}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Payment plan */}
       {instalments.length > 0 && (
         <section className={clsx(shell, 'py-24')}>

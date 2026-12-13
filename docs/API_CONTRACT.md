@@ -116,7 +116,7 @@ Portals: public catalogue, instructor, student, admin. Services: `instructor.ts`
 | `GET /api/courses/{courseId}/resources` | `course.resources.read` |
 | `GET /api/student/courses`, `GET /api/student/courses/{courseId}/dashboard`, `GET /api/student/dashboard` | `portal.student` |
 | `PUT /api/student/courses/{courseId}/lessons/{lessonId}/completion`, `DELETE /api/student/courses/{courseId}/lessons/{lessonId}/completion` | `portal.student`, `course.content.read` |
-| `GET /api/instructor/courses`, `GET /api/instructor/courses/{id}`, `GET /api/instructor/dashboard` | `portal.instructor` |
+| `GET /api/instructor/courses`, `GET /api/instructor/courses/{id}`, `GET /api/instructor/courses/{id}/students`, `GET /api/instructor/dashboard` | `portal.instructor` |
 | `POST /api/uploads` | `teaching.manage` |
 | `GET /api/admin/courses`, `GET /api/admin/courses/{id}` | `admin.manage` |
 
@@ -135,33 +135,39 @@ Portals: student, admin. Services: `adminApi.ts`, `studentFees.ts`. Detail: [API
 
 ### Payments, installments and balances
 
-Portals: student, admin. Services: `studentFees.ts`, `adminApi.ts`. Detail: [STUDENT_FEES.md](./STUDENT_FEES.md), [OVERDUE_DETECTION.md](./OVERDUE_DETECTION.md), [PAYMENT_SETUP.md](./PAYMENT_SETUP.md).
+Portals: student, admin. Services: `studentFees.ts`, `adminApi.ts`. Detail: [STUDENT_FEES.md](./STUDENT_FEES.md), [ADMIN_PAYMENTS.md](./ADMIN_PAYMENTS.md), [OVERDUE_DETECTION.md](./OVERDUE_DETECTION.md), [PAYMENT_SETUP.md](./PAYMENT_SETUP.md).
 
 | Route | Permission |
 | --- | --- |
 | `POST /api/payments/initiate`, `POST /api/payments/verify`, `POST /api/webhooks/paystack` | public (the webhook is checked by signature) |
 | `GET /api/student/payments`, `GET /api/courses/{courseId}/balance-summary`, `GET /api/student/enrollments/{enrollment}/installments` | `financial.read.self` |
 | `GET /api/admin/payments`, `GET /api/admin/payments/{id}`, `POST /api/admin/payments/{id}/reverify`, `GET /api/admin/payments/overdue-installments`, `GET /api/admin/payments/outstanding` | `admin.manage` |
+| `GET /api/admin/payments/overview`, `GET /api/users/{id}/payments` (each payment carries `installments`, the installment it settled) | `admin.manage` |
 | `GET /api/admin/installment-plans`, `POST /api/admin/installment-plans`, `POST /api/enrollments/{enrollment}/installments` | `admin.manage` |
 | `GET /api/platform-settings`, `PUT /api/platform-settings/currency`, `GET /api/payment-gateway` | public / `admin.manage` |
 
 ### Restrictions
 
-Portals: student, admin. Service: `studentRestrictions.ts`. A restricted student can read everything in this family and can pay; course content answers `403` with `ACCESS_RESTRICTED` or `OUTSTANDING_BALANCE`.
+Portals: student, admin. Services: `studentRestrictions.ts`, `adminApi.ts`. A restricted student can read everything in this family and can pay; course content answers `403` with `ACCESS_RESTRICTED` or `OUTSTANDING_BALANCE`. The exact blocked list is in [RESTRICTION_POLICY.md](./RESTRICTION_POLICY.md).
 
 | Route | Permission |
 | --- | --- |
 | `GET /api/student/restrictions` | `financial.read.self` |
+| `GET /api/admin/restrictions` (`status`, `category`, `scope`, `student_id`, `enrollment_id`, `search`), `GET /api/admin/restrictions/{id}` | `admin.manage` |
+| `POST /api/admin/restrictions` (`enrollment_id` or `student_id`, `reason`, optional `category`), `POST /api/admin/restrictions/{id}/release` (`reason`) | `admin.manage` |
 | `POST /api/users/{id}/deactivate`, `POST /api/users/{id}/reactivate` | `admin.manage` |
 
 ### Assignments, submissions and grades
 
-Portals: instructor, student. Services: `assignments.ts`, `studentResults.ts`.
+Portals: instructor, student. Services: `assignments.ts`, `studentResults.ts`, `instructorAnnouncements.ts`, `instructorRoster.ts`. Detail: [INSTRUCTOR_PORTAL.md](./INSTRUCTOR_PORTAL.md).
 
 | Route | Permission |
 | --- | --- |
+| `GET /api/courses/{courseId}/announcements`, `POST /api/courses/{courseId}/announcements`, `PUT /api/announcements/{id}`, `POST /api/announcements/{id}/publish`, `POST /api/announcements/{id}/unpublish`, `POST /api/announcements/{id}/archive` | `teaching.manage` |
 | `GET /api/assignments`, `POST /api/assignments`, `PUT /api/assignments/{id}`, `GET /api/assignments/{id}/submissions` | `teaching.manage` |
-| `POST /api/submissions/{id}/grade` | `teaching.manage` |
+| `POST /api/assignments/{id}/publish`, `POST /api/assignments/{id}/close`, `POST /api/assignments/{id}/archive` | `teaching.manage` |
+| `GET /api/assignments/{id}/missing`, `POST /api/assignments/{id}/grades/release` | `teaching.manage` |
+| `POST /api/submissions/{id}/grade`, `POST /api/submissions/{id}/grade/release` | `teaching.manage` |
 | `GET /api/student/assignments`, `GET /api/student/assignments/{id}`, `POST /api/student/assignments/{assignmentId}/submissions` | `assignment.read.self`, `submission.create.self` |
 | `GET /api/student/submissions/{id}` | `submission.read.self` |
 | `GET /api/student/results` | `assignment.read.self` (released grades only) |
@@ -174,18 +180,20 @@ Portals: instructor, student. Services: `instructorQuizzes.ts`, `studentQuizzes.
 | --- | --- |
 | `GET /api/courses/{courseId}/quizzes`, `POST /api/courses/{courseId}/quizzes` | `teaching.manage` |
 | `GET /api/quizzes/{id}`, `PUT /api/quizzes/{id}`, `POST /api/quizzes/{id}/publish`, `POST /api/quizzes/{id}/questions` | `teaching.manage` |
+| `GET /api/quizzes/{id}/attempts`, `GET /api/quiz-attempts/{id}`, `POST /api/quiz-attempts/{id}/marks`, `POST /api/quizzes/{id}/results/release` | `teaching.manage` |
 | `GET /api/student/quizzes`, `GET /api/student/quizzes/{id}`, `POST /api/student/quizzes/{id}/attempts` | `quiz.take.self` |
 | `GET /api/student/quiz-attempts/{id}`, `PUT /api/student/quiz-attempts/{id}/answers`, `POST /api/student/quiz-attempts/{id}/submit` | `quiz.take.self` |
 
 ### Notices, announcements and notifications
 
-Portals: all. Services: `studentNotices.ts`, `studentAnnouncements.ts`, `notifications.ts`, `adminApi.ts`. Detail: [NOTIFICATIONS.md](./NOTIFICATIONS.md).
+Portals: all. Services: `studentNotices.ts`, `studentAnnouncements.ts`, `notifications.ts`, `adminApi.ts`. Detail: [NOTIFICATIONS.md](./NOTIFICATIONS.md), [NOTICES.md](./NOTICES.md).
 
 | Route | Permission |
 | --- | --- |
-| `GET /api/student/notices` | `notice.read.self` |
+| `GET /api/student/notices` (`?state=resolved` for history) | `notice.read.self` |
 | `GET /api/student/announcements` | `portal.student` |
 | `GET /api/admin/notices`, `POST /api/admin/notices`, `POST /api/admin/notices/{id}/publish` | `admin.manage` |
+| `PUT /api/admin/notices/{id}`, `POST /api/admin/notices/{id}/unpublish`, `POST /api/admin/notices/{id}/resolve`, `POST /api/admin/notices/{id}/archive` | `admin.manage` |
 | `GET /api/admin/announcements`, `POST /api/admin/announcements`, `POST /api/admin/announcements/{id}/publish` | `admin.manage` |
 | `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/read-all`, `POST /api/notifications/{id}/read`, `DELETE /api/notifications/{id}` | `notification.self` |
 | `POST /api/admin/notifications` | `admin.manage` |

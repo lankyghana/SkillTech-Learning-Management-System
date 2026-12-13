@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -80,8 +81,40 @@ class Assignment extends Model
         return $query->where('status', self::STATUS_PUBLISHED);
     }
 
+    /**
+     * Assignments a student may see in a list: published ones, and closed ones (work already
+     * handed in, and its feedback, stays reachable). Drafts and archived assignments are not
+     * listed (#69).
+     */
+    public function scopeListedForStudents($query)
+    {
+        return $query->whereIn('status', [self::STATUS_PUBLISHED, self::STATUS_CLOSED]);
+    }
+
+    /**
+     * Assignments a student may open directly: the listed ones, and an archived one only for a
+     * student who handed work in to it, so that their submission and grade stay reachable (#69).
+     * A draft is never reachable.
+     */
+    public function scopeOpenableByStudent($query, int|string $studentId)
+    {
+        return $query->where(function ($visible) use ($studentId) {
+            $visible->whereIn('status', [self::STATUS_PUBLISHED, self::STATUS_CLOSED])
+                ->orWhere(function ($archived) use ($studentId) {
+                    $archived->where('status', self::STATUS_ARCHIVED)
+                        ->whereHas('submissions', fn ($submissions) => $submissions->where('user_id', $studentId));
+                });
+        });
+    }
+
+    /** Whether work handed in at this time counts as late. */
+    public function isLate(?CarbonInterface $submittedAt): bool
+    {
+        return $submittedAt !== null && $this->due_at !== null && $submittedAt->gt($this->due_at);
+    }
+
     /** Whether a student may submit now: published, opened, and before the deadline unless late work is allowed. */
-    public function acceptsSubmissions(?\Carbon\CarbonInterface $now = null): bool
+    public function acceptsSubmissions(?CarbonInterface $now = null): bool
     {
         $now ??= now();
 
@@ -90,7 +123,7 @@ class Assignment extends Model
             && ($this->allow_late || ! $this->isPastDeadline($now));
     }
 
-    public function isPastDeadline(?\Carbon\CarbonInterface $now = null): bool
+    public function isPastDeadline(?CarbonInterface $now = null): bool
     {
         return $this->due_at !== null && $this->due_at->lt($now ?? now());
     }

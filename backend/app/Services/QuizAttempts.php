@@ -8,7 +8,10 @@ use App\Models\QuizAttempt;
 use App\Models\QuizAttemptAnswer;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Support\CourseMembers;
 use App\Support\EnrollmentStatus;
+use App\Support\Notifications\NotificationType;
+use App\Support\Notifications\Notifier;
 use App\Support\QuizMarking;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -266,9 +269,28 @@ class QuizAttempts
         $attempt->forceFill([
             'submitted_at' => $endedAt,
             'auto_score' => $marking['auto_score'],
-            'score' => $marking['pending_manual'] ? null : $marking['auto_score'],
-            'status' => $marking['pending_manual'] ? QuizAttempt::STATUS_AWAITING_REVIEW : QuizAttempt::STATUS_GRADED,
+            'score' => null,
+            'status' => QuizAttempt::STATUS_AWAITING_REVIEW,
         ])->save();
+
+        if ($marking['pending_manual']) {
+            // Someone has to read this one (#73, #76).
+            $student = $attempt->student?->name;
+            $quiz = $attempt->quiz;
+            Notifier::sendGrouped(
+                CourseMembers::instructors((string) $quiz->course_id)->get(),
+                NotificationType::QuizAwaitingReview,
+                $quiz,
+                fn (int $count) => $count === 1
+                    ? ['Quiz awaiting marking: ' . $quiz->title, ($student ?? 'A student') . ' submitted answers that need marking.']
+                    : ["{$count} attempts awaiting marking: " . $quiz->title, "{$count} students submitted answers that need marking."],
+                link: '/instructor/quizzes/' . $quiz->id,
+                extra: ['course_id' => (string) $quiz->course_id],
+            );
+        } else {
+            // Nothing to wait for: the score is final, and becomes the attempt's Grade (#73).
+            app(QuizAssessment::class)->settle($attempt, $attempt->answers()->get(), $attempt->quiz->questions()->get());
+        }
 
         return $attempt;
     }

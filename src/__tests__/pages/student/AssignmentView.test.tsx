@@ -90,3 +90,49 @@ describe('Student assignment submission', () => {
     expect(get).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Student view of an assignment that is not open', () => {
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+  })
+
+  it('shows a closed assignment without a submit form, with released feedback', async () => {
+    get.mockResolvedValue({
+      data: {
+        ...assignment, status: 'closed', accepts_submissions: false,
+        my_submission: { id: 's-1', body: 'Mine', is_graded: true, grade: { score: '15.00', max_score: '20.00', feedback: 'Well done', amended: true } },
+      },
+    })
+    renderView()
+
+    expect(await screen.findByText('Accessible page')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
+    expect(screen.getByText(/Score: 15\/20/)).toHaveTextContent('updated by your instructor')
+    expect(screen.getByText('Feedback: Well done')).toBeInTheDocument()
+  })
+
+  it('tells a student who has not handed in that nothing is being taken', async () => {
+    get.mockResolvedValue({ data: { ...assignment, status: 'closed', accepts_submissions: false, my_submission: null } })
+    renderView()
+
+    expect(await screen.findByText('This assignment is not taking submissions right now.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
+  })
+
+  it('asks only for a file when that is all the assignment takes', async () => {
+    get.mockResolvedValue({ data: { ...assignment, submission_type: 'file', accepts_submissions: true } })
+    renderView()
+
+    expect(await screen.findByLabelText('File')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Text submission')).not.toBeInTheDocument()
+  })
+
+  it('treats a draft as not found', async () => {
+    get.mockResolvedValue({ data: { ...assignment, status: 'draft' } })
+    renderView()
+
+    await waitFor(() => expect(screen.queryByText('Accessible page')).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
+  })
+})

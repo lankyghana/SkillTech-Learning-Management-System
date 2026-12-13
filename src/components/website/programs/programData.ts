@@ -21,6 +21,8 @@ export type ProgramCourse = {
   enrollment_count?: number | null
   start_date?: string | null
   instructor?: { name?: string | null; avatar_url?: string | null } | null
+  /** Everyone teaching the course today: name, photo and the bio they chose to show (#77). */
+  instructors?: { id: number; name: string; avatar_url: string | null; bio: string | null; role: string }[]
 }
 
 export const formatDuration = (course: ProgramCourse): string => {

@@ -144,6 +144,37 @@ export interface Payment {
   created_at: string
   verified_at: string | null
   latest_review: PaymentReviewSummary | null
+  /**
+   * The installment(s) a confirmed payment settled, oldest first. Worked out from the schedule
+   * and the enrolment's payments, never stored; empty for a payment that is not confirmed.
+   */
+  installments?: PaymentInstallmentPart[]
+}
+
+export interface PaymentInstallmentPart {
+  installment_id: string
+  sequence: number
+  due_on: string
+  amount_minor: number
+  currency: string
+}
+
+/** The platform's payment position for one currency (#38). Currencies are never added together. */
+export interface PaymentOverviewRow {
+  currency: string | null
+  collected_minor: number
+  collected_count: number
+  outstanding_minor: number
+  outstanding_enrolments: number
+  overdue_installments: number
+  overdue_minor: number
+}
+
+export interface PaymentOverview {
+  as_of: string
+  currencies: PaymentOverviewRow[]
+  /** True when the overdue figure covers only the first part of a very large list. */
+  overdue_truncated: boolean
 }
 
 export interface PaymentReview {
@@ -336,4 +367,56 @@ export interface AdminAnnouncement {
   phase: AnnouncementPhase
   publish_at: string | null
   expires_at: string | null
+}
+
+// ---- Account notices (#32) ---------------------------------------------------------------
+
+export type NoticePhase = 'draft' | 'scheduled' | 'live' | 'expired' | 'unpublished' | 'resolved' | 'archived'
+export type NoticeCategory = 'informational' | 'academic' | 'payment' | 'account'
+
+export interface AdminNotice {
+  id: string
+  title: string
+  /** Plain text. */
+  body: string
+  category: NoticeCategory
+  audience: 'student' | 'course' | 'all_students'
+  student: { id: number; name: string; email: string } | null
+  course: { id: string; title: string } | null
+  status: 'draft' | 'published' | 'unpublished' | 'resolved' | 'archived'
+  phase: NoticePhase
+  publish_at: string | null
+  expires_at: string | null
+  published_at: string | null
+  unpublished_at: string | null
+  resolved_at: string | null
+  /** Kept for the record: it can be archived but never deleted. */
+  protected: boolean
+  created_at: string
+}
+
+// ---- Restrictions (#33) ------------------------------------------------------------------
+
+export type RestrictionCategory = 'manual' | 'policy' | 'overdue_installment' | 'legacy_flag'
+
+export interface AdminRestriction {
+  id: string
+  status: 'active' | 'released'
+  scope: 'account' | 'enrollment'
+  category: RestrictionCategory
+  /** The reason the administrator typed when placing it. */
+  note: string | null
+  release_condition: 'overdue_settled' | 'fully_settled' | 'admin_only'
+  student: { id: number; name: string; email: string } | null
+  enrollment_id: string | null
+  course: { id: string; title: string } | null
+  restricted_at: string | null
+  /** Empty when the system placed it. */
+  restricted_by: { id: number; name: string } | null
+  released_at: string | null
+  release_type: 'condition_met' | 'admin_override' | null
+  release_note: string | null
+  released_by: { id: number; name: string } | null
+  /** False for an account-wide restriction (reactivate the account) and for one already lifted. */
+  can_release: boolean
 }

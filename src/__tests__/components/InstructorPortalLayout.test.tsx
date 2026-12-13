@@ -62,7 +62,10 @@ describe('Instructor portal frame', () => {
     expect(within(nav).getByRole('link', { name: /My courses/ })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: 'Assignments' })).toHaveAttribute('href', '/instructor/assignments')
     expect(within(nav).getByRole('link', { name: 'Quizzes' })).toHaveAttribute('href', '/instructor/quizzes')
-    for (const label of ['Roster', 'Announcements', 'Schedule', 'Profile', 'Settings']) {
+    expect(within(nav).getByRole('link', { name: 'Roster' })).toHaveAttribute('href', '/instructor/roster')
+    expect(within(nav).getByRole('link', { name: 'Announcements' })).toHaveAttribute('href', '/instructor/announcements')
+    expect(within(nav).getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/instructor/profile')
+    for (const label of ['Schedule', 'Settings']) {
       expect(within(nav).getByTitle(`${label} is coming soon`)).toHaveAttribute('aria-disabled', 'true')
     }
   })

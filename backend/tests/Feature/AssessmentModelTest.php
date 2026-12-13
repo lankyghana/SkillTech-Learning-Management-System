@@ -67,7 +67,7 @@ class AssessmentModelTest extends TestCase
 
     public function test_a_new_assignment_is_a_draft_students_cannot_submit_to(): void
     {
-        $assignment = $this->makeAssignment($this->makeCourse($this->instructor), $this->instructor)->refresh();
+        $assignment = $this->makeAssignment($this->makeCourse($this->instructor), $this->instructor, ['status' => Assignment::STATUS_DRAFT])->refresh();
 
         $this->assertSame(Assignment::STATUS_DRAFT, $assignment->status);
         $this->assertFalse($assignment->acceptsSubmissions());

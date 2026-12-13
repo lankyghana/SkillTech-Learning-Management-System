@@ -39,7 +39,7 @@ final class AnnouncementDelivery
         $enrolled = fn (string $column, ?string $id) => DB::table('enrollments')
             ->where($column, $id)->whereIn('status', self::MEMBERSHIPS)->select('student_id');
 
-        return match ($announcement->audience) {
+        $audience = match ($announcement->audience) {
             Announcement::AUDIENCE_PLATFORM => $query,
             Announcement::AUDIENCE_STUDENTS => $query->where('role', 'student'),
             Announcement::AUDIENCE_INSTRUCTORS => $query->where('role', 'instructor'),
@@ -57,6 +57,13 @@ final class AnnouncementDelivery
             // An audience nobody has defined reaches nobody.
             default => $query->whereRaw('1 = 0'),
         };
+
+        // An instructor does not need telling about their own announcement. Platform staff keep
+        // receiving theirs, as they always have.
+        $writtenByInstructor = $announcement->author_id !== null
+            && DB::table('users')->where('id', $announcement->author_id)->where('role', 'instructor')->exists();
+
+        return $writtenByInstructor ? $audience->where('id', '<>', $announcement->author_id) : $audience;
     }
 
     /** The live announcements one student may read, newest first. */

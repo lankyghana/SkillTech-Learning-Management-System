@@ -48,11 +48,11 @@ Refused attempts: `admin.change_refused` (a protected account, or a role the act
 
 These are written by the `Restriction` model itself, so any feature that applies or releases one is audited without doing anything more. Write restrictions through the model: a query-builder insert or update would skip the audit.
 
-What produces them today (release rules: [RESTRICTION_RELEASE.md](./RESTRICTION_RELEASE.md)): a confirmed payment, or the hourly check, gives `restriction.released`; reactivating an account that has an open restriction record gives `restriction.overridden`. **No screen or endpoint applies a restriction yet**; that is #33, and automatic ones are #47. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
+What produces them today (release rules: [RESTRICTION_RELEASE.md](./RESTRICTION_RELEASE.md)): a confirmed payment, or the hourly check, gives `restriction.released`; reactivating an account that has an open restriction record gives `restriction.overridden`. An administrator applies one with `POST /api/admin/restrictions` (`restriction.applied`, with the reason they typed) and lifts one with `POST /api/admin/restrictions/{id}/release` (`restriction.overridden`, reason required); see [RESTRICTION_POLICY.md](./RESTRICTION_POLICY.md). Automatic restrictions are #47. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
 
 ### Notices and announcements
 
-`notice.created`, `notice.updated`, `notice.published`, `notice.unpublished`, `notice.archived`, `notice.deleted`, `announcement.created`, `announcement.updated`, `announcement.published`, `announcement.unpublished`, `announcement.archived`.
+`notice.created`, `notice.updated`, `notice.published`, `notice.unpublished`, `notice.resolved`, `notice.archived`, `notice.deleted`, `announcement.created`, `announcement.updated`, `announcement.published`, `announcement.unpublished`, `announcement.archived`.
 
 Changing the wording of an announcement that was already live records `before.content` and `after.content`, cut at 500 characters (#40).
 
@@ -85,6 +85,9 @@ Changing the wording of an announcement that was already live records `before.co
 | `payment.reviewed`, `payment.flagged` | An administrator reviews a payment |
 | `payment.reverify_requested`, `payment.reverified` | |
 | `payment.price_review_required`, `payment.received_on_withdrawn_enrollment`, `payment.verification_mismatch` | The system flags a payment for a person |
+| `assignment.published`, `assignment.closed`, `assignment.archived` | An assignment changes who can see it or hand work in. Reopening a closed assignment is `assignment.published` again |
+| `quiz.attempt_marked` | An instructor marks questions of a quiz attempt, or corrects marks. The attempt's score before and after are kept |
+| `quiz.results_released` | An instructor releases the results of a quiz that is set to be released by its instructor |
 | `settings.payment_gateway_updated` | The active gateway or its keys change |
 | `settings.updated` | Currency, enrolment fee or another platform setting changes |
 
@@ -92,8 +95,8 @@ Changing the wording of an announcement that was already live records `before.co
 
 | Action | Why |
 | --- | --- |
-| Creating, editing and deleting assignments | Day-to-day teaching. An assignment with submissions cannot be deleted |
-| Grading | Grades keep their own history in `grade_revisions` |
+| Creating, editing and deleting assignments | Day-to-day teaching. An assignment with submissions cannot be deleted. Moving it between draft, published, closed and archived is audited |
+| Grading and releasing grades (single or for a whole assignment) | Grades keep their own history in `grade_revisions`, including when they were released |
 | File uploads (`POST /api/uploads`) | The record that uses the file is what matters |
 | Sign-in, sign-out, own profile changes, students' own submissions and payments | Not administrative changes. Payments have their own records |
 

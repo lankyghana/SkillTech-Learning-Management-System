@@ -130,6 +130,21 @@ export default function UserDetail() {
           <button type="button" onClick={() => setEditing(true)} className={adminButton('outline')}>
             Edit profile
           </button>
+          {user.role === 'student' && (
+            <Link to={`/admin/notices?student_id=${user.id}&student_name=${encodeURIComponent(name)}&new=1`} className={adminButton('outline')}>
+              Place a notice
+            </Link>
+          )}
+          {user.role === 'student' && (
+            <Link to={`/admin/restrictions?student_id=${user.id}&student_name=${encodeURIComponent(name)}&status=all`} className={adminButton('outline')}>
+              Restrictions
+            </Link>
+          )}
+          {user.role === 'student' && (
+            <Link to={`/admin/payments?student_id=${user.id}&student_name=${encodeURIComponent(name)}`} className={adminButton('outline')}>
+              Payments
+            </Link>
+          )}
           {canDeactivate && (
             <button type="button" onClick={() => setLifecycle('deactivate')} className={adminButton('danger')}>
               Deactivate

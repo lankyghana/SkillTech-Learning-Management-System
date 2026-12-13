@@ -124,6 +124,7 @@ export const Quizzes = () => {
                     {quiz.attempts_count > 0 ? ` · ${quiz.attempts_count} attempt${quiz.attempts_count === 1 ? '' : 's'}` : ''}
                   </p>
                 </div>
+                {quiz.attempts_count > 0 && <Link to={`/instructor/quizzes/${quiz.id}/attempts`} className="text-sm font-semibold text-primary">View attempts</Link>}
               </li>
             ))}
           </ul>

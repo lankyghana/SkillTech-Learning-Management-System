@@ -17,3 +17,15 @@ export const getStudentNotices = async (): Promise<StudentNotice[]> => {
   if (!Array.isArray(data?.data)) throw new Error('Unexpected response')
   return data.data
 }
+
+/** A notice an administrator has resolved: kept for the student as history. */
+export interface ResolvedNotice extends StudentNotice {
+  resolved_at: string | null
+}
+
+export const getResolvedNotices = async (): Promise<ResolvedNotice[]> => {
+  const { data } = await apiClient.get<{ data?: ResolvedNotice[] }>('/api/student/notices', { params: { state: 'resolved' } })
+  if (!Array.isArray(data?.data)) throw new Error('Unexpected response')
+  return data.data
+}
+

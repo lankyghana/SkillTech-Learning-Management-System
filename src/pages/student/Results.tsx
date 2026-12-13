@@ -34,7 +34,7 @@ export default function StudentResults() {
                     <h3 className="font-semibold">{result.title}</h3>
                     <p className="font-semibold">{result.score} / {result.max_score}</p>
                   </div>
-                  <p className="mt-1 text-xs text-text-light">{result.type === 'quiz' ? 'Quiz' : 'Assignment'} · Released {new Date(result.released_at).toLocaleDateString()}</p>
+                  <p className="mt-1 text-xs text-text-light">{result.type === 'quiz' ? 'Quiz' : 'Assignment'} · Released {new Date(result.released_at).toLocaleDateString()}{result.amended ? ' · Updated after release' : ''}</p>
                   {result.feedback ? <p className="mt-3 whitespace-pre-wrap">{result.feedback}</p> : null}
                   {result.questions?.length ? (
                     <details className="mt-3">

@@ -75,6 +75,23 @@ final class PublicationLifecycle
         });
     }
 
+    /**
+     * Notices only. The matter is dealt with: the notice stops counting as something to act on, and
+     * stays readable as history. A notice that nobody can see yet has nothing to resolve.
+     */
+    public function resolve(User $actor, string $id, ?string $reason): Model
+    {
+        return $this->move($actor, $id, 'resolved', $reason, function (Model $item) {
+            if ($item->phase() === $this->class::SCHEDULED) {
+                throw new Refused(409, 'NOT_YET_LIVE', "This {$this->kind} has not started yet, so there is nothing to resolve. Unpublish it or change its dates.", ['phase' => $item->phase()]);
+            }
+
+            $item->status = $this->class::RESOLVED;
+            // From now on it is no longer in front of the student. The same field ends an unpublished one.
+            $item->unpublished_at = now();
+        });
+    }
+
     public function archive(User $actor, string $id, ?string $reason): Model
     {
         return $this->move($actor, $id, 'archived', $reason, function (Model $item) {
@@ -162,7 +179,7 @@ final class PublicationLifecycle
             if (! $item->canMoveTo($to)) {
                 throw new Refused(409, 'INVALID_TRANSITION', "A {$item->status} {$this->kind} cannot be changed to {$to}.", [
                     'status' => $item->status,
-                    'allowed' => array_values(array_filter(['published', 'unpublished', 'archived'], fn ($status) => $item->canMoveTo($status))),
+                    'allowed' => array_values(array_filter(['published', 'unpublished', 'resolved', 'archived'], fn ($status) => $item->canMoveTo($status))),
                 ]);
             }
 

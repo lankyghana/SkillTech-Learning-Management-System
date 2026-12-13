@@ -13,6 +13,7 @@ use App\Services\InstallmentOverdue;
 use App\Services\PaymentReminders;
 use App\Services\RestrictionRelease;
 use App\Support\EnrollmentStatus;
+use App\Support\InstructorAlerts;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -99,6 +100,8 @@ class PaymentFulfillment
 
                 // From the course's active plan, for the total this enrolment was agreed at.
                 app(InstallmentPlans::class)->generateForNewEnrollment($enrollmentId, $course, (int) round($totalPrice * 100), $student);
+
+                InstructorAlerts::studentEnrolled($course, $student);
             } else {
                 DB::table('enrollments')
                     ->where('id', $existing->id)

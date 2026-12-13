@@ -22,6 +22,9 @@ class PaymentResource extends JsonResource
         $course = $payment->relationLoaded('course') ? $payment->course : null;
         $review = $payment->relationLoaded('latestReview') ? $payment->latestReview : null;
 
+        // Which installment(s) this payment settled, when the caller worked it out (PaymentInstallments).
+        $settles = $payment->relationLoaded('settles') ? $payment->getRelation('settles') : null;
+
         return [
             'id' => (string) $payment->id,
             'reference' => $payment->reference ?: $payment->paystack_reference,
@@ -49,6 +52,6 @@ class PaymentResource extends JsonResource
                 'note' => $review->note,
                 'created_at' => $review->created_at?->toIso8601String(),
             ] : null,
-        ];
+        ] + ($settles === null ? [] : ['installments' => $settles->values()->all()]);
     }
 }

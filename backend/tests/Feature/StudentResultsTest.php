@@ -28,10 +28,10 @@ class StudentResultsTest extends TestCase
         $this->makeEnrollment($student, $course);
         $this->makeEnrollment($other, $course);
 
-        $assignment = Assignment::create(['course_id' => $course->id, 'created_by' => $instructor->id, 'title' => 'Essay', 'instructions' => 'Write it']);
+        $assignment = Assignment::create(['course_id' => $course->id, 'created_by' => $instructor->id, 'title' => 'Essay', 'instructions' => 'Write it', 'status' => 'published']);
         $submission = Submission::create(['assignment_id' => $assignment->id, 'user_id' => $student->id, 'body' => 'Answer']);
         $grade = Grade::create(['submission_id' => $submission->id, 'score' => 82, 'max_score' => 100, 'feedback' => 'Good reasoning', 'graded_by' => $instructor->id]);
-        $otherAssignment = Assignment::create(['course_id' => $course->id, 'created_by' => $instructor->id, 'title' => 'Other essay', 'instructions' => 'Write it']);
+        $otherAssignment = Assignment::create(['course_id' => $course->id, 'created_by' => $instructor->id, 'title' => 'Other essay', 'instructions' => 'Write it', 'status' => 'published']);
         $otherSubmission = Submission::create(['assignment_id' => $otherAssignment->id, 'user_id' => $other->id, 'body' => 'Other answer']);
         Grade::create(['submission_id' => $otherSubmission->id, 'score' => 99, 'max_score' => 100, 'feedback' => 'Private', 'graded_by' => $instructor->id, 'released_at' => now()]);
 
@@ -55,7 +55,7 @@ class StudentResultsTest extends TestCase
         $student = $this->makeUser();
         $course = $this->makeCourse($instructor);
         $this->makeEnrollment($student, $course);
-        $assignment = Assignment::create(['course_id' => $course->id, 'created_by' => $instructor->id, 'title' => 'Essay', 'instructions' => 'Write it']);
+        $assignment = Assignment::create(['course_id' => $course->id, 'created_by' => $instructor->id, 'title' => 'Essay', 'instructions' => 'Write it', 'status' => 'published']);
 
         Sanctum::actingAs($student);
         $this->getJson('/api/student/assignments/' . $assignment->id)

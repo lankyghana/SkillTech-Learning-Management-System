@@ -84,7 +84,13 @@ describe('Admin shell', () => {
     expect(within(sidebar()).queryByText('Help')).not.toBeInTheDocument()
   })
 
-  it.each(['Notices', 'Settings'])(
+  it('links Notices now that the page exists', () => {
+    renderAt('/admin')
+
+    expect(within(sidebar()).getByRole('link', { name: /Notices/ })).toHaveAttribute('href', '/admin/notices')
+  })
+
+  it.each(['Settings'])(
     'shows %s as unavailable rather than linking it',
     (name) => {
       renderAt('/admin')

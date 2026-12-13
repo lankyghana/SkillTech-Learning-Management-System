@@ -17,6 +17,8 @@ export interface StudentResult {
   max_score: string | number
   feedback: string | null
   released_at: string
+  /** The grade was changed after it was released. */
+  amended?: boolean
   questions?: StudentQuestionResult[]
 }
 

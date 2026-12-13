@@ -15,6 +15,8 @@ enum NotificationType: string
     case PaymentDueSoon = 'payment.due_soon';
     case PaymentOverdue = 'payment.overdue';
     case SubmissionReceived = 'submission.received';
+    case QuizAwaitingReview = 'quiz.awaiting_review';
+    case StudentEnrolled = 'enrollment.created';
     case CourseAssigned = 'course.assigned';
     case PaymentReviewRequired = 'payment.review_required';
     case AdminMessage = 'admin.message';
@@ -31,11 +33,24 @@ enum NotificationType: string
             self::PaymentOverdue,
             self::SessionScheduled => ['student'],
             self::SubmissionReceived,
+            self::QuizAwaitingReview,
+            self::StudentEnrolled,
             self::CourseAssigned => ['instructor'],
             self::PaymentReviewRequired => ['admin'],
             self::AnnouncementPublished,
             self::AdminMessage => ['student', 'instructor', 'admin'],
         };
+    }
+
+    /**
+     * Types an instructor receives about one course. They carry `course_id`, and an instructor
+     * reads them only while they still teach that course.
+     *
+     * @return list<string>
+     */
+    public static function courseScoped(): array
+    {
+        return [self::SubmissionReceived->value, self::QuizAwaitingReview->value, self::StudentEnrolled->value];
     }
 
     /** @return list<string> the types an account with this role may receive and read */

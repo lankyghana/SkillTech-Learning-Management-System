@@ -123,6 +123,11 @@ export const QuizEditor = () => {
           </p>
         </div>
         <div className="flex gap-2">
+          {quiz.attempts_count > 0 && (
+            <Link to={`/instructor/quizzes/${quiz.id}/attempts`} className={secondaryButton}>
+              Attempts ({quiz.attempts_count})
+            </Link>
+          )}
           {isPublished ? (
             <button type="button" className={secondaryButton} disabled={busy || quiz.locked} onClick={() => void run(() => unpublishQuiz(quiz.id), 'Quiz is a draft again.', 'We couldn’t unpublish this quiz.')}>
               Unpublish

@@ -30,14 +30,16 @@ const notice = (id: string, title: string, overrides: Partial<StudentNotice> = {
 })
 
 let notices: StudentNotice[] = []
+let resolvedNotices: unknown[] = []
+let resolvedFailing = false
 let restricted = false
 let failing = false
 
 const respond = () =>
-  get.mockImplementation(async (url: string) => {
+  get.mockImplementation(async (url: string, config?: { params?: { state?: string } }) => {
     if (url === '/api/student/notices') {
-      if (failing) throw new Error('offline')
-      return { data: { data: notices } }
+      if (failing || (resolvedFailing && config?.params?.state === 'resolved')) throw new Error('offline')
+      return { data: { data: config?.params?.state === 'resolved' ? resolvedNotices : notices } }
     }
     if (url === '/api/student/restrictions') {
       const restrictions = restricted
@@ -68,6 +70,8 @@ const comeBack = () => act(async () => void fireEvent.focus(window))
 beforeEach(() => {
   get.mockReset()
   notices = []
+  resolvedNotices = []
+  resolvedFailing = false
   restricted = false
   failing = false
   respond()
@@ -201,5 +205,36 @@ describe('Student notices', () => {
     await act(async () => useAuthStore.getState().setUser(null))
 
     expect(useNoticeStore.getState().notices).toEqual([])
+  })
+  describe('resolved notices', () => {
+    it('shows them as history on the Notices page, apart from the active ones', async () => {
+      notices = [notice('n1', 'Still active')]
+      resolvedNotices = [{ ...notice('n2', 'Balance cleared'), resolved_at: '2026-12-10T09:00:00+00:00' }]
+      openAt('/dashboard/notices')
+
+      const history = await screen.findByRole('region', { name: 'Resolved' })
+      expect(within(history).getByText('Balance cleared')).toBeInTheDocument()
+      expect(within(history).getByText(/Resolved 10 Dec 2026/)).toBeInTheDocument()
+      expect(screen.getByText('Still active')).toBeInTheDocument()
+      expect(within(history).queryByText('Still active')).not.toBeInTheDocument()
+    })
+
+    it('keeps them out of the banner and the active list', async () => {
+      resolvedNotices = [{ ...notice('n2', 'Balance cleared'), resolved_at: '2026-12-10T09:00:00+00:00' }]
+      openAt('/dashboard')
+
+      await screen.findByText('Dashboard page')
+      expect(screen.queryByRole('region', { name: 'Account notices' })).not.toBeInTheDocument()
+      expect(useNoticeStore.getState().notices).toEqual([])
+    })
+
+    it('still shows the active notices when the history cannot be loaded', async () => {
+      notices = [notice('n1', 'Still active')]
+      resolvedFailing = true
+      openAt('/dashboard/notices')
+
+      expect(await screen.findByText('Still active')).toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Resolved' })).not.toBeInTheDocument()
+    })
   })
 })

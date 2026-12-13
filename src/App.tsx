@@ -74,6 +74,8 @@ const EnrollmentDetail = lazy(() => import('@/pages/admin/EnrollmentDetail').the
 const PaymentDetail = lazy(() => import('@/pages/admin/PaymentDetail').then((m) => ({ default: m.PaymentDetail })))
 const Cohorts = lazy(() => import('@/pages/admin/Cohorts').then((m) => ({ default: m.Cohorts })))
 const Announcements = lazy(() => import('@/pages/admin/Announcements').then((m) => ({ default: m.Announcements })))
+const AdminNotices = lazy(() => import('@/pages/admin/Notices').then((m) => ({ default: m.Notices })))
+const AdminRestrictions = lazy(() => import('@/pages/admin/Restrictions').then((m) => ({ default: m.Restrictions })))
 const AuditLog = lazy(() => import('@/pages/admin/AuditLog').then((m) => ({ default: m.AuditLog })))
 const CohortDetail = lazy(() => import('@/pages/admin/CohortDetail').then((m) => ({ default: m.CohortDetail })))
 const InstallmentPlans = lazy(() => import('@/pages/admin/InstallmentPlans').then((m) => ({ default: m.InstallmentPlans })))
@@ -82,6 +84,11 @@ const InstructorAssignments = lazy(() => import('@/pages/instructor/Assignments'
 const NewAssignment = lazy(() => import('@/pages/instructor/NewAssignment'))
 const AssignmentSubmissions = lazy(() => import('@/pages/instructor/AssignmentSubmissions'))
 const InstructorQuizzes = lazy(() => import('@/pages/instructor/Quizzes'))
+const QuizAttempts = lazy(() => import('@/pages/instructor/QuizAttempts'))
+const QuizAttemptMarking = lazy(() => import('@/pages/instructor/QuizAttemptMarking'))
+const InstructorRoster = lazy(() => import('@/pages/instructor/Roster'))
+const InstructorAnnouncements = lazy(() => import('@/pages/instructor/Announcements'))
+const InstructorProfile = lazy(() => import('@/pages/instructor/Profile'))
 const QuizEditor = lazy(() => import('@/pages/instructor/QuizEditor'))
 
 // Error Pages
@@ -188,6 +195,8 @@ function App() {
               <Route path="/admin/installment-plans/:id" element={<InstallmentPlanEditor />} />
               <Route path="/admin/payment-gateway" element={<PaymentGatewaySettings />} />
               <Route path="/admin/announcements" element={<Announcements />} />
+              <Route path="/admin/notices" element={<AdminNotices />} />
+              <Route path="/admin/restrictions" element={<AdminRestrictions />} />
               <Route path="/admin/audit-logs" element={<AuditLog />} />
               <Route path="/admin/schedule" element={<ScheduleManagement />} />
               <Route path="/admin/certificates" element={<CertificateManagement />} />
@@ -211,6 +220,11 @@ function App() {
               <Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} />
               <Route path="/instructor/quizzes" element={<InstructorQuizzes />} />
               <Route path="/instructor/quizzes/:id" element={<QuizEditor />} />
+              <Route path="/instructor/quizzes/:id/attempts" element={<QuizAttempts />} />
+              <Route path="/instructor/quiz-attempts/:id" element={<QuizAttemptMarking />} />
+              <Route path="/instructor/roster" element={<InstructorRoster />} />
+              <Route path="/instructor/announcements" element={<InstructorAnnouncements />} />
+              <Route path="/instructor/profile" element={<InstructorProfile />} />
             </Route>
 
             {/* Error Routes */}

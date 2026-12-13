@@ -4,6 +4,7 @@ namespace App\Support\Notifications;
 
 use App\Mail\PlatformNotificationMail;
 use App\Models\User;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +57,63 @@ final class Notifier
         });
     }
 
+    /**
+     * Like send(), for events that can come in great numbers about one thing (a class handing in
+     * work, a cohort enrolling). While a recipient has an unread notification of this type about
+     * the same group, the new event is added to it (its `count` goes up and its words are rewritten
+     * by $words) instead of being stored as another one. Once they read it, the next event starts a
+     * fresh notification. Aggregated updates are not emailed again.
+     *
+     * @param  iterable<User>  $recipients
+     * @param  Closure(int): array{0: string, 1: ?string}  $words  title and body for a given count
+     * @param  array<string, mixed>  $extra  kept with the notification, for example the course it belongs to
+     */
+    public static function sendGrouped(
+        iterable $recipients,
+        NotificationType $type,
+        Model $group,
+        Closure $words,
+        ?string $link = null,
+        array $extra = [],
+    ): void {
+        [$title] = $words(1);
+        self::assertValid($title, $link);
+
+        $recipients = collect($recipients)->unique(fn (User $user) => $user->getKey());
+
+        DB::afterCommit(function () use ($recipients, $type, $group, $words, $link, $extra) {
+            foreach ($recipients as $recipient) {
+                try {
+                    DB::transaction(function () use ($recipient, $type, $group, $words, $link, $extra) {
+                        $open = $recipient->notifications()
+                            ->where('type', $type->value)
+                            ->whereNull('read_at')
+                            ->where('data->subject->id', (string) $group->getKey())
+                            ->lockForUpdate()
+                            ->first();
+
+                        if ($open === null) {
+                            [$title, $body] = $words(1);
+                            self::create($recipient, $type, $title, $body, $group, $link, ['count' => 1] + $extra);
+
+                            return;
+                        }
+
+                        $count = (int) ($open->data['count'] ?? 1) + 1;
+                        [$title, $body] = $words($count);
+                        $open->forceFill([
+                            'data' => array_merge($open->data, ['title' => $title, 'body' => $body, 'count' => $count]),
+                            // Moves it back to the top of the list.
+                            'created_at' => now(),
+                        ])->save();
+                    });
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+        });
+    }
+
     /** Store one notification now. Null when the recipient's role may not receive this type. */
     public static function create(
         User $recipient,
@@ -64,6 +122,7 @@ final class Notifier
         ?string $body = null,
         ?Model $subject = null,
         ?string $link = null,
+        array $extra = [],
     ): ?DatabaseNotification {
         self::assertValid($title, $link);
 
@@ -82,7 +141,7 @@ final class Notifier
                     'type' => Str::snake(class_basename($subject)),
                     'id' => (string) $subject->getKey(),
                 ] : null,
-            ],
+            ] + $extra,
         ]);
 
         self::email($recipient, $title, $body, $link);
