@@ -125,6 +125,15 @@ Every listed endpoint uses the named permission **`admin.manage`**.
 - `PUT api/platform-settings/currency`
 - `PUT api/platform-settings/enrollment-fee`
 
+## Public admin bootstrap routes
+
+These two admin-named routes are intentionally outside `admin.manage`; they are not administrative management capabilities and remain in the separate `public_routes` allowlist:
+
+- `GET api/admin/check` — `AuthController::checkAdmin` returns only whether an administrator exists. It does not disclose accounts or grant access.
+- `POST api/admin-invitations/accept` — `AdminActivationController::accept` requires the one-time invitation token and a new confirmed password. `AdminInvitations::accept` hashes and validates the token, checks the invitation and inviter are still valid, consumes it once, revokes existing tokens, and records activation. It does not issue a session; the new administrator signs in separately.
+
+`RbacMatrixTest::test_public_admin_bootstrap_routes_are_documented_as_narrow_exceptions` keeps these public boundaries explicit. `RbacMatrixTest::test_every_api_route_matches_the_matrix` separately verifies that they have no `auth:sanctum` or permission middleware.
+
 ## Denial and audit evidence
 
 - `RoleRefusalTest` sends signed-out requests to every protected route, then sends each account role to every route whose permission it lacks. Students and instructors receive the standard 403 response on all `admin.manage` routes.
