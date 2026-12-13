@@ -81,6 +81,7 @@ class AuditCoverageTest extends AdminTestCase
         'PUT api/admin/notices/{id}' => ['notice.updated'],
         'POST api/admin/notices/{id}/publish' => ['notice.published'],
         'POST api/admin/notices/{id}/unpublish' => ['notice.unpublished'],
+        'POST api/admin/notices/{id}/resolve' => ['notice.resolved'],
         'POST api/admin/notices/{id}/archive' => ['notice.archived'],
         'DELETE api/admin/notices/{id}' => ['notice.deleted'],
         'POST api/admin/announcements' => ['announcement.created'],

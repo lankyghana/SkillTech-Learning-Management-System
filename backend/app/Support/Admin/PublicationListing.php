@@ -11,9 +11,9 @@ final class PublicationListing
 {
     public const SORTS = ['created_at', 'publish_at', 'expires_at', 'title', 'status'];
 
-    public const STATUSES = ['draft', 'published', 'unpublished', 'archived'];
+    public const STATUSES = ['draft', 'published', 'unpublished', 'resolved', 'archived'];
 
-    public const PHASES = ['draft', 'scheduled', 'live', 'expired', 'unpublished', 'archived'];
+    public const PHASES = ['draft', 'scheduled', 'live', 'expired', 'unpublished', 'resolved', 'archived'];
 
     /** @param  list<string>  $audiences */
     public static function rules(array $audiences): array

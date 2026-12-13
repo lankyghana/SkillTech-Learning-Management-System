@@ -284,6 +284,7 @@ return [
         'PUT api/admin/notices/{id}' => ['admin.manage'],
         'POST api/admin/notices/{id}/publish' => ['admin.manage'],
         'POST api/admin/notices/{id}/unpublish' => ['admin.manage'],
+        'POST api/admin/notices/{id}/resolve' => ['admin.manage'],
         'POST api/admin/notices/{id}/archive' => ['admin.manage'],
         'DELETE api/admin/notices/{id}' => ['admin.manage'],
         'GET api/admin/announcements' => ['admin.manage'],

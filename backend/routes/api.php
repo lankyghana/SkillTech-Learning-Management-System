@@ -9,9 +9,8 @@ use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
 use App\Http\Controllers\Api\Admin\InstallmentPlanController;
 use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
-use App\Http\Controllers\Api\Admin\RoleController;
-use App\Http\Controllers\Api\LessonCompletionController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
+use App\Http\Controllers\Api\Admin\RoleController;
 use App\Http\Controllers\Api\Admin\SessionController;
 use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\UserDirectoryController;
@@ -33,12 +32,13 @@ use App\Http\Controllers\Api\EnrollmentPricingController;
 use App\Http\Controllers\Api\InstructorCoursesController;
 use App\Http\Controllers\Api\InstructorCurriculumController;
 use App\Http\Controllers\Api\InstructorDashboardController;
+use App\Http\Controllers\Api\LessonCompletionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
-use App\Http\Controllers\Api\QuizAuthoringController;
 use App\Http\Controllers\Api\PlatformSettingsController;
+use App\Http\Controllers\Api\QuizAuthoringController;
 use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAnnouncementsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
@@ -50,6 +50,7 @@ use App\Http\Controllers\Api\StudentQuizController;
 use App\Http\Controllers\Api\StudentRestrictionsController;
 use App\Http\Controllers\Api\StudentResultsController;
 use App\Http\Controllers\Api\SubmissionController;
+use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPasswordController;
 use App\Http\Controllers\Api\UserProfileController;
@@ -214,7 +215,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
 
     Route::middleware(['permission:teaching.manage'])->group(function () {
         // File uploads (images, attachments)
-        Route::post('/uploads', [\App\Http\Controllers\Api\UploadController::class, 'store']);
+        Route::post('/uploads', [UploadController::class, 'store']);
 
         // Course management (instructors & admins)
         Route::post('/courses', [CourseController::class, 'store']);
@@ -341,6 +342,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/admin/notices/{id}', [NoticeController::class, 'update'])->whereUuid('id');
         Route::post('/admin/notices/{id}/publish', [NoticeController::class, 'publish'])->whereUuid('id');
         Route::post('/admin/notices/{id}/unpublish', [NoticeController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/admin/notices/{id}/resolve', [NoticeController::class, 'resolve'])->whereUuid('id');
         Route::post('/admin/notices/{id}/archive', [NoticeController::class, 'archive'])->whereUuid('id');
         Route::delete('/admin/notices/{id}', [NoticeController::class, 'destroy'])->whereUuid('id');
         Route::get('/admin/announcements', [AnnouncementController::class, 'index']);

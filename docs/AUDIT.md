@@ -52,7 +52,7 @@ What produces them today (release rules: [RESTRICTION_RELEASE.md](./RESTRICTION_
 
 ### Notices and announcements
 
-`notice.created`, `notice.updated`, `notice.published`, `notice.unpublished`, `notice.archived`, `notice.deleted`, `announcement.created`, `announcement.updated`, `announcement.published`, `announcement.unpublished`, `announcement.archived`.
+`notice.created`, `notice.updated`, `notice.published`, `notice.unpublished`, `notice.resolved`, `notice.archived`, `notice.deleted`, `announcement.created`, `announcement.updated`, `announcement.published`, `announcement.unpublished`, `announcement.archived`.
 
 Changing the wording of an announcement that was already live records `before.content` and `after.content`, cut at 500 characters (#40).
 

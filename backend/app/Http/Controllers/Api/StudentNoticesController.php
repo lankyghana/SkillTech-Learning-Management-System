@@ -6,10 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Notice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * The notices placed on the signed-in student's account and visible now (#62, STU-12). A notice
- * leaves this list when an administrator unpublishes or archives it, or when it expires.
+ * leaves this list when an administrator unpublishes, resolves or archives it, or when it expires.
+ * `?state=resolved` lists the ones an administrator has resolved instead: the student's history.
+ * An archived notice is never shown to the student.
  *
  * It does not depend on access to any course, so a student with a paused course can still read
  * why (critical payment rule). The query starts from the signed-in account: there is no id to
@@ -19,11 +22,14 @@ class StudentNoticesController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
+        $state = $request->validate(['state' => ['sometimes', Rule::in(['active', 'resolved'])]])['state'] ?? 'active';
+        $resolved = $state === 'resolved';
+
         $notices = Notice::query()
             ->where('audience', Notice::AUDIENCE_STUDENT)
             ->where('user_id', $request->user()->id)
-            ->inPhase(Notice::LIVE)
-            ->orderByDesc('publish_at')
+            ->inPhase($resolved ? Notice::RESOLVED : Notice::LIVE)
+            ->orderByDesc($resolved ? 'unpublished_at' : 'publish_at')
             ->orderByDesc('id')
             ->get();
 
@@ -38,7 +44,7 @@ class StudentNoticesController extends Controller
                 // when it was published.
                 'published_at' => ($notice->publish_at ?? $notice->published_at)?->toIso8601String(),
                 'expires_at' => $notice->expires_at?->toIso8601String(),
-            ])->values(),
+            ] + ($resolved ? ['resolved_at' => $notice->unpublished_at?->toIso8601String()] : []))->values(),
         ]);
     }
 }

@@ -179,13 +179,14 @@ Portals: instructor, student. Services: `instructorQuizzes.ts`, `studentQuizzes.
 
 ### Notices, announcements and notifications
 
-Portals: all. Services: `studentNotices.ts`, `studentAnnouncements.ts`, `notifications.ts`, `adminApi.ts`. Detail: [NOTIFICATIONS.md](./NOTIFICATIONS.md).
+Portals: all. Services: `studentNotices.ts`, `studentAnnouncements.ts`, `notifications.ts`, `adminApi.ts`. Detail: [NOTIFICATIONS.md](./NOTIFICATIONS.md), [NOTICES.md](./NOTICES.md).
 
 | Route | Permission |
 | --- | --- |
-| `GET /api/student/notices` | `notice.read.self` |
+| `GET /api/student/notices` (`?state=resolved` for history) | `notice.read.self` |
 | `GET /api/student/announcements` | `portal.student` |
 | `GET /api/admin/notices`, `POST /api/admin/notices`, `POST /api/admin/notices/{id}/publish` | `admin.manage` |
+| `PUT /api/admin/notices/{id}`, `POST /api/admin/notices/{id}/unpublish`, `POST /api/admin/notices/{id}/resolve`, `POST /api/admin/notices/{id}/archive` | `admin.manage` |
 | `GET /api/admin/announcements`, `POST /api/admin/announcements`, `POST /api/admin/announcements/{id}/publish` | `admin.manage` |
 | `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/read-all`, `POST /api/notifications/{id}/read`, `DELETE /api/notifications/{id}` | `notification.self` |
 | `POST /api/admin/notifications` | `admin.manage` |

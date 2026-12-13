@@ -6,7 +6,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The lifecycle shared by notices and announcements: draft, published, unpublished, archived,
+ * The lifecycle shared by notices and announcements: draft, published, unpublished, archived (and,
+ * for notices, resolved),
  * with optional scheduling (`publish_at`) and expiry (`expires_at`).
  *
  * `status` is what an administrator decided. `phase()` is what recipients would experience now:
@@ -22,6 +23,9 @@ trait HasPublication
 
     public const ARCHIVED = 'archived';
 
+    /** Notices only: the matter the notice raised is dealt with. The student can still read it as history. */
+    public const RESOLVED = 'resolved';
+
     public const SCHEDULED = 'scheduled';
 
     public const LIVE = 'live';
@@ -30,7 +34,7 @@ trait HasPublication
 
     /** @var list<string> */
     public const PHASES = [
-        self::DRAFT, self::SCHEDULED, self::LIVE, self::EXPIRED, self::UNPUBLISHED, self::ARCHIVED,
+        self::DRAFT, self::SCHEDULED, self::LIVE, self::EXPIRED, self::UNPUBLISHED, self::RESOLVED, self::ARCHIVED,
     ];
 
     public function phase(?CarbonInterface $now = null): string
@@ -73,8 +77,9 @@ trait HasPublication
     public function canMoveTo(string $status): bool
     {
         return match ($status) {
-            self::PUBLISHED => in_array($this->status, [self::DRAFT, self::UNPUBLISHED], true),
-            self::UNPUBLISHED => $this->status === self::PUBLISHED,
+            // A resolved notice can be published again when the matter comes back.
+            self::PUBLISHED => in_array($this->status, [self::DRAFT, self::UNPUBLISHED, self::RESOLVED], true),
+            self::UNPUBLISHED, self::RESOLVED => $this->status === self::PUBLISHED,
             self::ARCHIVED => $this->status !== self::ARCHIVED,
             default => false,
         };
@@ -87,7 +92,7 @@ trait HasPublication
         $table = $this->getTable();
 
         return match ($phase) {
-            self::DRAFT, self::UNPUBLISHED, self::ARCHIVED => $query->where("{$table}.status", $phase),
+            self::DRAFT, self::UNPUBLISHED, self::RESOLVED, self::ARCHIVED => $query->where("{$table}.status", $phase),
             self::SCHEDULED => $query->where("{$table}.status", self::PUBLISHED)
                 ->where("{$table}.publish_at", '>', $now)
                 ->where(fn ($q) => $q->whereNull("{$table}.expires_at")->orWhere("{$table}.expires_at", '>', $now)),
