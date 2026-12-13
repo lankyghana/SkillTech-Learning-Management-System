@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\InstallmentPlan;
-use App\Models\Setting;
 use App\Models\StudentInstallment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -167,13 +166,15 @@ class StudentFeesScreenTest extends TestCase
     {
         $other = $this->makeUser();
         $this->makeEnrollment($other, $this->course);
-        $this->makePayment($other, $this->course, ['status' => 'successful', 'amount' => 777.0, 'amount_minor' => 77700]);
+        $theirs = $this->makePayment($other, $this->course, ['status' => 'successful', 'amount' => 777.0, 'amount_minor' => 77700]);
 
         $payments = $this->withBearer($this->student)->getJson('/api/student/payments')->assertOk();
 
         $this->assertEqualsCanonicalizing(['successful', 'pending', 'failed'], array_column($payments->json(), 'status'));
         $this->assertCount(3, $payments->json());
-        $payments->assertDontSee('777');
+        // Compared by field: a substring such as "777" can turn up inside a random id.
+        $this->assertNotContains(777, array_map('intval', array_column($payments->json(), 'amount')));
+        $this->assertNotContains((string) $theirs->id, array_column($payments->json(), 'id'));
     }
 
     public function test_a_student_cannot_see_another_students_schedule_or_balance(): void
