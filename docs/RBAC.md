@@ -80,6 +80,8 @@ Roles are given to accounts at runtime, with no deployment: `PUT /api/users/{id}
 
 ## Audit of refused administrative requests (#41)
 
+The complete current endpoint inventory and its tests are listed in [`ADMIN_ENDPOINT_SECURITY.md`](./ADMIN_ENDPOINT_SECURITY.md). The inventory is checked against `config/rbac.php` so a new administrative permission route cannot silently be omitted.
+
 `App\Support\AdminRefusals` writes one `admin.access_refused` entry for each of these refused requests:
 
 | `reason` | When |
