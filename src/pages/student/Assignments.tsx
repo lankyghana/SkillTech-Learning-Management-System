@@ -13,7 +13,8 @@ export default function StudentAssignments() {
       try {
         const res = await assignmentsService.getAssignments()
         if (!mounted) return
-        const list = (res.data ?? []).filter(a => a.status === 'published')
+        // Published ones take work; closed ones stay listed so submitted work and feedback can be read.
+        const list = (res.data ?? []).filter(a => a.status === 'published' || a.status === 'closed')
         setAssignments(list)
       } catch (e) {
         console.error(e)
@@ -30,8 +31,8 @@ export default function StudentAssignments() {
           <Card key={a.id} className="p-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium">{a.title}</h3>
-              {a.status && a.status !== 'published' && (
-                <span className="text-xs px-2 py-1 rounded bg-gray-200">{a.status}</span>
+              {a.status === 'closed' && (
+                <span className="text-xs px-2 py-1 rounded bg-gray-200">Closed</span>
               )}
             </div>
             {a.course?.title && <p className="text-xs text-text-light mt-1">{a.course.title}</p>}

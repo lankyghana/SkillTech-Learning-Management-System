@@ -84,6 +84,11 @@ const InstructorAssignments = lazy(() => import('@/pages/instructor/Assignments'
 const NewAssignment = lazy(() => import('@/pages/instructor/NewAssignment'))
 const AssignmentSubmissions = lazy(() => import('@/pages/instructor/AssignmentSubmissions'))
 const InstructorQuizzes = lazy(() => import('@/pages/instructor/Quizzes'))
+const QuizAttempts = lazy(() => import('@/pages/instructor/QuizAttempts'))
+const QuizAttemptMarking = lazy(() => import('@/pages/instructor/QuizAttemptMarking'))
+const InstructorRoster = lazy(() => import('@/pages/instructor/Roster'))
+const InstructorAnnouncements = lazy(() => import('@/pages/instructor/Announcements'))
+const InstructorProfile = lazy(() => import('@/pages/instructor/Profile'))
 const QuizEditor = lazy(() => import('@/pages/instructor/QuizEditor'))
 
 // Error Pages
@@ -215,6 +220,11 @@ function App() {
               <Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} />
               <Route path="/instructor/quizzes" element={<InstructorQuizzes />} />
               <Route path="/instructor/quizzes/:id" element={<QuizEditor />} />
+              <Route path="/instructor/quizzes/:id/attempts" element={<QuizAttempts />} />
+              <Route path="/instructor/quiz-attempts/:id" element={<QuizAttemptMarking />} />
+              <Route path="/instructor/roster" element={<InstructorRoster />} />
+              <Route path="/instructor/announcements" element={<InstructorAnnouncements />} />
+              <Route path="/instructor/profile" element={<InstructorProfile />} />
             </Route>
 
             {/* Error Routes */}

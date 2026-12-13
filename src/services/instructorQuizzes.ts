@@ -109,3 +109,79 @@ export const removeQuestion = async (id: string, questionId: string) =>
   (await apiClient.delete<One>(`/api/quizzes/${id}/questions/${questionId}`)).data.data
 
 export const reorderQuestions = async (id: string, ids: string[]) => (await apiClient.put<One>(`/api/quizzes/${id}/questions/order`, { ids })).data.data
+
+// ---- Reviewing and marking attempts, releasing results (#73): docs/INSTRUCTOR_PORTAL.md ----
+
+export type AttemptStatus = 'in_progress' | 'submitted' | 'awaiting_review' | 'graded' | 'expired' | string
+
+export interface AttemptStudent {
+  id: number
+  name: string
+  email: string
+}
+
+export interface AttemptSummary {
+  id: string
+  attempt_no: number
+  status: AttemptStatus
+  student: AttemptStudent
+  started_at: string | null
+  submitted_at: string | null
+  auto_score: number | null
+  score: number | null
+  total_marks: number
+  /** Questions in this attempt that wait for a person to mark them. */
+  needs_marking: number
+}
+
+export interface AttemptList {
+  data: AttemptSummary[]
+  quiz: { id: string; title: string; total_marks: number; results_release: ResultsRelease; results_released: boolean; results_released_at: string | null }
+  awaiting_review: number
+}
+
+export interface AttemptAnswer {
+  question_id: string
+  type: QuestionType
+  prompt: string
+  marks: number
+  marking: 'auto' | 'manual'
+  options: { id: string; label: string; is_correct: boolean }[]
+  selected_option_ids: string[]
+  answer_text: string | null
+  is_correct: boolean | null
+  marks_awarded: number | null
+  feedback: string | null
+  marked_at: string | null
+  needs_marking: boolean
+}
+
+export interface AttemptDetail {
+  id: string
+  attempt_no: number
+  status: AttemptStatus
+  student: AttemptStudent
+  quiz: { id: string; title: string; total_marks: number }
+  submitted_at: string | null
+  auto_score: number | null
+  score: number | null
+  questions: AttemptAnswer[]
+}
+
+export interface QuestionMark {
+  question_id: string
+  marks_awarded: number
+  feedback?: string | null
+}
+
+export const listAttempts = async (quizId: string, status?: string, signal?: AbortSignal) =>
+  (await apiClient.get<AttemptList>(`/api/quizzes/${quizId}/attempts`, { params: status ? { status } : undefined, signal })).data
+
+export const getAttempt = async (attemptId: string, signal?: AbortSignal) =>
+  (await apiClient.get<{ data: AttemptDetail }>(`/api/quiz-attempts/${attemptId}`, { signal })).data.data
+
+export const markAttempt = async (attemptId: string, marks: QuestionMark[]) =>
+  (await apiClient.post<{ data: AttemptDetail }>(`/api/quiz-attempts/${attemptId}/marks`, { marks })).data.data
+
+export const releaseQuizResults = async (quizId: string) =>
+  (await apiClient.post<{ data: { released_at?: string | null } }>(`/api/quizzes/${quizId}/results/release`)).data.data

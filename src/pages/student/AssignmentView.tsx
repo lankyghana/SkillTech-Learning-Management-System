@@ -32,7 +32,8 @@ export default function AssignmentView() {
       try {
         const response = await apiClient.get<StudentAssignment>(`/api/student/assignments/${id}`)
         if (!mounted) return
-        if (!response.data || response.data.status !== 'published') {
+        // A draft never reaches a student; closed and archived ones stay readable for their feedback.
+        if (!response.data || response.data.status === 'draft') {
           setNotFound(true)
           return
         }
@@ -87,8 +88,14 @@ export default function AssignmentView() {
   const submissionState = submission
     ? submission.grade
       ? 'graded'
-      : 'submitted'
+      : submission.is_graded
+        ? 'marked, awaiting release'
+        : 'submitted'
     : 'not started'
+  // Work is final once marked, and a closed or archived assignment takes nothing more.
+  const locked = assignment.accepts_submissions === false || submission?.is_graded === true
+  const takesText = assignment.submission_type !== 'file'
+  const takesFile = assignment.submission_type !== 'text'
 
   return (
     <div className="p-6 max-w-3xl">
@@ -107,7 +114,16 @@ export default function AssignmentView() {
           {assignment.due_at && <p>Deadline: {new Date(assignment.due_at).toLocaleString()}</p>}
           <p>Status: {assignment.status}</p>
           <p>Submission state: {submissionState}</p>
-          {submission?.grade && <p>Score: {submission.grade.score}/{submission.grade.max_score}</p>}
+          {submission?.grade && (
+            <p>
+              Score: {Number(submission.grade.score)}/{Number(submission.grade.max_score)}
+              {submission.grade.amended ? ' (updated by your instructor after it was first released)' : ''}
+            </p>
+          )}
+          {submission?.grade?.feedback && <p className="whitespace-pre-wrap">Feedback: {submission.grade.feedback}</p>}
+          {assignment.accepts_submissions === false && !submission?.is_graded && (
+            <p role="status" className="font-medium">This assignment is not taking submissions right now.</p>
+          )}
         </div>
 
         {submission && (
@@ -133,12 +149,12 @@ export default function AssignmentView() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div>
+        {!locked && <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {takesText && <div>
             <label htmlFor="assignment-submission-body" className="block text-sm font-medium mb-1">Text submission</label>
             <textarea id="assignment-submission-body" name="body" className="w-full p-2 border rounded" rows={6} value={body} onChange={e => setBody(e.target.value)} />
-          </div>
-          <div>
+          </div>}
+          {takesFile && <div>
             <label htmlFor="assignment-submission-file" className="block text-sm font-medium mb-1">File</label>
             <input
               ref={fileInput}
@@ -150,12 +166,12 @@ export default function AssignmentView() {
               onChange={e => chooseFile(e.target.files?.[0] ?? null)}
             />
             <p id="assignment-submission-file-hint" className="mt-1 text-xs text-text-light">{uploadHint('submission')}</p>
-          </div>
+          </div>}
           {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
           <div>
             <Button type="submit" isLoading={loading}>Submit</Button>
           </div>
-        </form>
+        </form>}
       </Card>
     </div>
   )

@@ -21,10 +21,10 @@ const MENU: NavItem[] = [
   { label: 'My courses', icon: 'book', to: '/instructor/courses', badge: 'courses' },
   { label: 'Assignments', icon: 'clip', to: '/instructor/assignments' },
   { label: 'Quizzes', icon: 'list', to: '/instructor/quizzes' },
-  { label: 'Roster', icon: 'users' },
-  { label: 'Announcements', icon: 'mega' },
+  { label: 'Roster', icon: 'users', to: '/instructor/roster' },
+  { label: 'Announcements', icon: 'mega', to: '/instructor/announcements' },
   { label: 'Schedule', icon: 'cal' },
-  { label: 'Profile', icon: 'user' },
+  { label: 'Profile', icon: 'user', to: '/instructor/profile' },
 ]
 
 const GENERAL: NavItem[] = [
