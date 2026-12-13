@@ -5,6 +5,8 @@ import apiClient from '@/services/apiClient'
 import type {
   AdminAnnouncement,
   AdminDashboardData,
+  AdminNotice,
+  NoticeCategory,
   AdminUserDetail,
   AdminUsersPage,
   AnnouncementAudience,
@@ -192,3 +194,27 @@ export const updateAnnouncement = async (id: string, body: AnnouncementInput) =>
 
 export const changeAnnouncement = async (id: string, action: 'publish' | 'unpublish' | 'archive') =>
   (await apiClient.post<{ data: AdminAnnouncement }>(`/api/admin/announcements/${id}/${action}`)).data.data
+
+// ---- Account notices (#32) -----------------------------------------------------------------
+
+export interface NoticeInput {
+  title?: string
+  body?: string
+  category?: NoticeCategory
+  audience?: 'student'
+  user_id?: number
+  expires_at?: string | null
+  publish_at?: string | null
+}
+
+export const listNotices = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<AdminNotice>>('/api/admin/notices', { params: clean(params), signal })).data
+
+export const createNotice = async (body: NoticeInput) => (await apiClient.post<{ data: AdminNotice }>('/api/admin/notices', body)).data.data
+
+export const updateNotice = async (id: string, body: NoticeInput) =>
+  (await apiClient.put<{ data: AdminNotice }>(`/api/admin/notices/${id}`, body)).data.data
+
+export const changeNotice = async (id: string, action: 'publish' | 'unpublish' | 'resolve' | 'archive', reason?: string) =>
+  (await apiClient.post<{ data: AdminNotice }>(`/api/admin/notices/${id}/${action}`, reason ? { reason } : undefined)).data.data
+

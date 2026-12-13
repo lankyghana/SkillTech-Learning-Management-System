@@ -337,3 +337,30 @@ export interface AdminAnnouncement {
   publish_at: string | null
   expires_at: string | null
 }
+
+// ---- Account notices (#32) ---------------------------------------------------------------
+
+export type NoticePhase = 'draft' | 'scheduled' | 'live' | 'expired' | 'unpublished' | 'resolved' | 'archived'
+export type NoticeCategory = 'informational' | 'academic' | 'payment' | 'account'
+
+export interface AdminNotice {
+  id: string
+  title: string
+  /** Plain text. */
+  body: string
+  category: NoticeCategory
+  audience: 'student' | 'course' | 'all_students'
+  student: { id: number; name: string; email: string } | null
+  course: { id: string; title: string } | null
+  status: 'draft' | 'published' | 'unpublished' | 'resolved' | 'archived'
+  phase: NoticePhase
+  publish_at: string | null
+  expires_at: string | null
+  published_at: string | null
+  unpublished_at: string | null
+  resolved_at: string | null
+  /** Kept for the record: it can be archived but never deleted. */
+  protected: boolean
+  created_at: string
+}
+
