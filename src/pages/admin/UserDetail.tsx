@@ -135,6 +135,11 @@ export default function UserDetail() {
               Place a notice
             </Link>
           )}
+          {user.role === 'student' && (
+            <Link to={`/admin/restrictions?student_id=${user.id}&student_name=${encodeURIComponent(name)}&status=all`} className={adminButton('outline')}>
+              Restrictions
+            </Link>
+          )}
           {canDeactivate && (
             <button type="button" onClick={() => setLifecycle('deactivate')} className={adminButton('danger')}>
               Deactivate

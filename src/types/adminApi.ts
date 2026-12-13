@@ -364,3 +364,28 @@ export interface AdminNotice {
   created_at: string
 }
 
+// ---- Restrictions (#33) ------------------------------------------------------------------
+
+export type RestrictionCategory = 'manual' | 'policy' | 'overdue_installment' | 'legacy_flag'
+
+export interface AdminRestriction {
+  id: string
+  status: 'active' | 'released'
+  scope: 'account' | 'enrollment'
+  category: RestrictionCategory
+  /** The reason the administrator typed when placing it. */
+  note: string | null
+  release_condition: 'overdue_settled' | 'fully_settled' | 'admin_only'
+  student: { id: number; name: string; email: string } | null
+  enrollment_id: string | null
+  course: { id: string; title: string } | null
+  restricted_at: string | null
+  /** Empty when the system placed it. */
+  restricted_by: { id: number; name: string } | null
+  released_at: string | null
+  release_type: 'condition_met' | 'admin_override' | null
+  release_note: string | null
+  released_by: { id: number; name: string } | null
+  /** False for an account-wide restriction (reactivate the account) and for one already lifted. */
+  can_release: boolean
+}

@@ -6,6 +6,7 @@ import type {
   AdminAnnouncement,
   AdminDashboardData,
   AdminNotice,
+  AdminRestriction,
   NoticeCategory,
   AdminUserDetail,
   AdminUsersPage,
@@ -218,3 +219,21 @@ export const updateNotice = async (id: string, body: NoticeInput) =>
 export const changeNotice = async (id: string, action: 'publish' | 'unpublish' | 'resolve' | 'archive', reason?: string) =>
   (await apiClient.post<{ data: AdminNotice }>(`/api/admin/notices/${id}/${action}`, reason ? { reason } : undefined)).data.data
 
+// ---- Restrictions (#33) --------------------------------------------------------------------
+
+export interface RestrictionInput {
+  /** One enrolment, or every live enrolment of one student; never both. */
+  enrollment_id?: string
+  student_id?: number
+  reason: string
+  category?: 'manual' | 'policy'
+}
+
+export const listRestrictions = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<AdminRestriction>>('/api/admin/restrictions', { params: clean(params), signal })).data
+
+export const applyRestriction = async (body: RestrictionInput) =>
+  (await apiClient.post<{ data: AdminRestriction[] }>('/api/admin/restrictions', body)).data.data
+
+export const releaseRestriction = async (id: string, reason: string) =>
+  (await apiClient.post<{ data: AdminRestriction }>(`/api/admin/restrictions/${id}/release`, { reason })).data.data
