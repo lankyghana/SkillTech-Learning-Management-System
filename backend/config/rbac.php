@@ -305,6 +305,7 @@ return [
         'PUT api/admin/settings' => ['admin.manage'],
         'GET api/payments' => ['admin.manage'],
         'GET api/admin/payments' => ['admin.manage'],
+        'GET api/admin/payments/overview' => ['admin.manage'],
         'GET api/admin/payments/outstanding' => ['admin.manage'],
         'GET api/admin/payments/overdue-installments' => ['admin.manage'],
         'GET api/admin/payments/reconciliation' => ['admin.manage'],

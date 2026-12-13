@@ -371,6 +371,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         // Payments (admin management)
         Route::get('/payments', [PaymentController::class, 'index']);
         Route::get('/admin/payments', [PaymentManagementController::class, 'index']);
+        Route::get('/admin/payments/overview', [PaymentManagementController::class, 'overview']);
         Route::get('/admin/payments/outstanding', [PaymentManagementController::class, 'outstanding']);
         Route::get('/admin/payments/overdue-installments', [PaymentManagementController::class, 'overdueInstallments']);
         Route::get('/admin/payments/reconciliation', [PaymentManagementController::class, 'reconciliation']);

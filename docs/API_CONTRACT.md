@@ -135,13 +135,14 @@ Portals: student, admin. Services: `adminApi.ts`, `studentFees.ts`. Detail: [API
 
 ### Payments, installments and balances
 
-Portals: student, admin. Services: `studentFees.ts`, `adminApi.ts`. Detail: [STUDENT_FEES.md](./STUDENT_FEES.md), [OVERDUE_DETECTION.md](./OVERDUE_DETECTION.md), [PAYMENT_SETUP.md](./PAYMENT_SETUP.md).
+Portals: student, admin. Services: `studentFees.ts`, `adminApi.ts`. Detail: [STUDENT_FEES.md](./STUDENT_FEES.md), [ADMIN_PAYMENTS.md](./ADMIN_PAYMENTS.md), [OVERDUE_DETECTION.md](./OVERDUE_DETECTION.md), [PAYMENT_SETUP.md](./PAYMENT_SETUP.md).
 
 | Route | Permission |
 | --- | --- |
 | `POST /api/payments/initiate`, `POST /api/payments/verify`, `POST /api/webhooks/paystack` | public (the webhook is checked by signature) |
 | `GET /api/student/payments`, `GET /api/courses/{courseId}/balance-summary`, `GET /api/student/enrollments/{enrollment}/installments` | `financial.read.self` |
 | `GET /api/admin/payments`, `GET /api/admin/payments/{id}`, `POST /api/admin/payments/{id}/reverify`, `GET /api/admin/payments/overdue-installments`, `GET /api/admin/payments/outstanding` | `admin.manage` |
+| `GET /api/admin/payments/overview`, `GET /api/users/{id}/payments` (each payment carries `installments`, the installment it settled) | `admin.manage` |
 | `GET /api/admin/installment-plans`, `POST /api/admin/installment-plans`, `POST /api/enrollments/{enrollment}/installments` | `admin.manage` |
 | `GET /api/platform-settings`, `PUT /api/platform-settings/currency`, `GET /api/payment-gateway` | public / `admin.manage` |
 

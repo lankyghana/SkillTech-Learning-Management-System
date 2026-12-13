@@ -13,6 +13,7 @@ use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\User;
 use App\Services\Admin\PaymentAdministration;
+use App\Services\Admin\PaymentInstallments;
 use App\Services\Admin\PaymentReports;
 use App\Support\Admin\Listing;
 use App\Support\Admin\PaymentQuery;
@@ -30,6 +31,7 @@ class PaymentManagementController extends Controller
     public function __construct(
         private readonly PaymentAdministration $payments,
         private readonly PaymentReports $reports,
+        private readonly PaymentInstallments $installments,
     ) {}
 
     public function index(ListPaymentsRequest $request): JsonResponse
@@ -65,10 +67,18 @@ class PaymentManagementController extends Controller
             ->with(['student:id,name,full_name,email,status', 'course:id,title,status,currency,price'])
             ->where('student_id', $payment->student_id)->where('course_id', $payment->course_id)->first();
 
+        $payment->setRelation('settles', collect($this->installments->settledBy([$payment])[(string) $payment->id] ?? []));
+
         return response()->json(['data' => (new PaymentResource($payment))->resolve() + [
             'reviews' => $reviews,
             'enrollment' => $enrollment ? (new EnrollmentResource($enrollment))->resolve() : null,
         ]]);
+    }
+
+    /** The platform's payment position at a glance, one entry per currency (#38). */
+    public function overview(PaymentReportRequest $request): JsonResponse
+    {
+        return response()->json(['data' => $this->reports->overview()]);
     }
 
     public function outstanding(PaymentReportRequest $request): JsonResponse
@@ -165,6 +175,11 @@ class PaymentManagementController extends Controller
         // Totals first: they cover the whole filtered set and need the query before paging is applied.
         $totals = PaymentQuery::totals($filtered);
         $page = PaymentQuery::page($filtered, $request)->paginate(Listing::perPage($request));
+        // Which installment each shown payment settled, worked out for the page only.
+        $settled = $this->installments->settledBy($page->items());
+        foreach ($page->items() as $payment) {
+            $payment->setRelation('settles', collect($settled[(string) $payment->id] ?? []));
+        }
 
         return response()->json(Listing::respond($page, PaymentResource::class, ['totals' => $totals]));
     }
