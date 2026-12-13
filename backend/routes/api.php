@@ -30,15 +30,18 @@ use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
+use App\Http\Controllers\Api\InstructorAnnouncementController;
 use App\Http\Controllers\Api\InstructorCoursesController;
 use App\Http\Controllers\Api\InstructorCurriculumController;
 use App\Http\Controllers\Api\InstructorDashboardController;
+use App\Http\Controllers\Api\InstructorRosterController;
 use App\Http\Controllers\Api\LessonCompletionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\PlatformSettingsController;
+use App\Http\Controllers\Api\QuizAssessmentController;
 use App\Http\Controllers\Api\QuizAuthoringController;
 use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAnnouncementsController;
@@ -212,6 +215,7 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/instructor/dashboard', InstructorDashboardController::class);
         Route::get('/instructor/courses', [InstructorCoursesController::class, 'index']);
         Route::get('/instructor/courses/{id}', [InstructorCoursesController::class, 'show'])->whereUuid('id');
+        Route::get('/instructor/courses/{id}/students', [InstructorRosterController::class, 'index'])->whereUuid('id');
     });
 
     Route::middleware(['permission:teaching.manage'])->group(function () {
@@ -241,6 +245,14 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/courses/{courseId}/lessons/{lessonId}', [InstructorCurriculumController::class, 'updateLesson'])->whereUuid(['courseId', 'lessonId']);
         Route::delete('/courses/{courseId}/lessons/{lessonId}', [InstructorCurriculumController::class, 'destroyLesson'])->whereUuid(['courseId', 'lessonId']);
 
+        // Course announcements from the instructors who teach the course (#75).
+        Route::get('/courses/{courseId}/announcements', [InstructorAnnouncementController::class, 'index'])->whereUuid('courseId');
+        Route::post('/courses/{courseId}/announcements', [InstructorAnnouncementController::class, 'store'])->whereUuid('courseId');
+        Route::put('/announcements/{id}', [InstructorAnnouncementController::class, 'update'])->whereUuid('id');
+        Route::post('/announcements/{id}/publish', [InstructorAnnouncementController::class, 'publish'])->whereUuid('id');
+        Route::post('/announcements/{id}/unpublish', [InstructorAnnouncementController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/announcements/{id}/archive', [InstructorAnnouncementController::class, 'archive'])->whereUuid('id');
+
         // Assignment routes
         Route::get('/assignments', [AssignmentController::class, 'index']);
         Route::post('/assignments', [AssignmentController::class, 'store']);
@@ -248,6 +260,12 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/assignments/{id}', [AssignmentController::class, 'update']);
         Route::delete('/assignments/{id}', [AssignmentController::class, 'destroy']);
         Route::get('/assignments/{id}/submissions', [AssignmentController::class, 'submissions']);
+        // Lifecycle, missing work and grade release (#69, #70, #71).
+        Route::post('/assignments/{id}/publish', [AssignmentController::class, 'publish'])->whereUuid('id');
+        Route::post('/assignments/{id}/close', [AssignmentController::class, 'close'])->whereUuid('id');
+        Route::post('/assignments/{id}/archive', [AssignmentController::class, 'archive'])->whereUuid('id');
+        Route::get('/assignments/{id}/missing', [AssignmentController::class, 'missing'])->whereUuid('id');
+        Route::post('/assignments/{id}/grades/release', [AssignmentController::class, 'releaseGrades'])->whereUuid('id');
 
         // Quiz authoring (#72): drafts until published; administrators and the assigned instructors.
         Route::get('/courses/{courseId}/quizzes', [QuizAuthoringController::class, 'index'])->whereUuid('courseId');
@@ -262,8 +280,15 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/quizzes/{id}/questions/{questionId}', [QuizAuthoringController::class, 'updateQuestion'])->whereUuid(['id', 'questionId']);
         Route::delete('/quizzes/{id}/questions/{questionId}', [QuizAuthoringController::class, 'destroyQuestion'])->whereUuid(['id', 'questionId']);
 
+        // Quiz assessment (#73): attempts, marking the questions that need a person, releasing results.
+        Route::get('/quizzes/{id}/attempts', [QuizAssessmentController::class, 'index'])->whereUuid('id');
+        Route::post('/quizzes/{id}/results/release', [QuizAssessmentController::class, 'release'])->whereUuid('id');
+        Route::get('/quiz-attempts/{id}', [QuizAssessmentController::class, 'show'])->whereUuid('id');
+        Route::post('/quiz-attempts/{id}/marks', [QuizAssessmentController::class, 'mark'])->whereUuid('id');
+
         // Submission routes
         Route::post('/submissions/{id}/grade', [SubmissionController::class, 'grade']);
+        Route::post('/submissions/{id}/grade/release', [SubmissionController::class, 'release'])->whereUuid('id');
     });
 
     Route::middleware(['permission:admin.manage'])->group(function () {

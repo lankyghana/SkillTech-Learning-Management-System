@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Support\Admin\Refused;
 use App\Support\AuditTrail;
+use App\Support\InstructorAlerts;
 use App\Support\Payments\CourseLock;
 use App\Support\Payments\PaidAmount;
 use App\Support\Payments\PlatformCurrencyLock;
@@ -125,6 +126,8 @@ final class EnrollmentAdministration
 
             // Same transaction: the enrolment and its schedule appear together or not at all.
             app(InstallmentPlans::class)->generateForNewEnrollment($enrollmentId, $course, (int) round($price * 100), $student, $actor);
+
+            InstructorAlerts::studentEnrolled($course, $student);
 
             AuditTrail::log(
                 'enrollment.created',

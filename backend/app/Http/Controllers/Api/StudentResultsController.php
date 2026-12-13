@@ -21,6 +21,7 @@ class StudentResultsController extends Controller
             ->whereHas('submission', fn ($query) => $query->where('user_id', $user->id)
                 ->whereHas('assignment', fn ($assignment) => $assignment->whereIn('course_id', $courseIds)))
             ->with(['submission.assignment.course:id,title'])
+            ->withCount(['revisions as released_versions' => fn ($revisions) => $revisions->whereNotNull('released_at')])
             ->get();
 
         $quizGrades = Grade::released()
@@ -39,6 +40,7 @@ class StudentResultsController extends Controller
                 'id' => $grade->id, 'type' => 'assignment', 'title' => $assignment->title,
                 'score' => $grade->score, 'max_score' => $grade->max_score,
                 'feedback' => $grade->feedback, 'released_at' => $grade->released_at,
+                'amended' => $grade->released_versions > 1,
             ];
         }
 

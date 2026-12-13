@@ -198,6 +198,8 @@ trait CreatesPlatformData
             'course_id' => $course?->id,
             'title' => 'Assignment ' . Str::random(6),
             'instructions' => 'Do the work.',
+            // Published unless a test says otherwise: students cannot see drafts (#69).
+            'status' => Assignment::STATUS_PUBLISHED,
             'created_by' => $creator->id,
         ], $overrides));
     }

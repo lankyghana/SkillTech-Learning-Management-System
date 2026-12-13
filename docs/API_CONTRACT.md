@@ -116,7 +116,7 @@ Portals: public catalogue, instructor, student, admin. Services: `instructor.ts`
 | `GET /api/courses/{courseId}/resources` | `course.resources.read` |
 | `GET /api/student/courses`, `GET /api/student/courses/{courseId}/dashboard`, `GET /api/student/dashboard` | `portal.student` |
 | `PUT /api/student/courses/{courseId}/lessons/{lessonId}/completion`, `DELETE /api/student/courses/{courseId}/lessons/{lessonId}/completion` | `portal.student`, `course.content.read` |
-| `GET /api/instructor/courses`, `GET /api/instructor/courses/{id}`, `GET /api/instructor/dashboard` | `portal.instructor` |
+| `GET /api/instructor/courses`, `GET /api/instructor/courses/{id}`, `GET /api/instructor/courses/{id}/students`, `GET /api/instructor/dashboard` | `portal.instructor` |
 | `POST /api/uploads` | `teaching.manage` |
 | `GET /api/admin/courses`, `GET /api/admin/courses/{id}` | `admin.manage` |
 
@@ -159,12 +159,15 @@ Portals: student, admin. Services: `studentRestrictions.ts`, `adminApi.ts`. A re
 
 ### Assignments, submissions and grades
 
-Portals: instructor, student. Services: `assignments.ts`, `studentResults.ts`.
+Portals: instructor, student. Services: `assignments.ts`, `studentResults.ts`, `instructorAnnouncements.ts`, `instructorRoster.ts`. Detail: [INSTRUCTOR_PORTAL.md](./INSTRUCTOR_PORTAL.md).
 
 | Route | Permission |
 | --- | --- |
+| `GET /api/courses/{courseId}/announcements`, `POST /api/courses/{courseId}/announcements`, `PUT /api/announcements/{id}`, `POST /api/announcements/{id}/publish`, `POST /api/announcements/{id}/unpublish`, `POST /api/announcements/{id}/archive` | `teaching.manage` |
 | `GET /api/assignments`, `POST /api/assignments`, `PUT /api/assignments/{id}`, `GET /api/assignments/{id}/submissions` | `teaching.manage` |
-| `POST /api/submissions/{id}/grade` | `teaching.manage` |
+| `POST /api/assignments/{id}/publish`, `POST /api/assignments/{id}/close`, `POST /api/assignments/{id}/archive` | `teaching.manage` |
+| `GET /api/assignments/{id}/missing`, `POST /api/assignments/{id}/grades/release` | `teaching.manage` |
+| `POST /api/submissions/{id}/grade`, `POST /api/submissions/{id}/grade/release` | `teaching.manage` |
 | `GET /api/student/assignments`, `GET /api/student/assignments/{id}`, `POST /api/student/assignments/{assignmentId}/submissions` | `assignment.read.self`, `submission.create.self` |
 | `GET /api/student/submissions/{id}` | `submission.read.self` |
 | `GET /api/student/results` | `assignment.read.self` (released grades only) |
@@ -177,6 +180,7 @@ Portals: instructor, student. Services: `instructorQuizzes.ts`, `studentQuizzes.
 | --- | --- |
 | `GET /api/courses/{courseId}/quizzes`, `POST /api/courses/{courseId}/quizzes` | `teaching.manage` |
 | `GET /api/quizzes/{id}`, `PUT /api/quizzes/{id}`, `POST /api/quizzes/{id}/publish`, `POST /api/quizzes/{id}/questions` | `teaching.manage` |
+| `GET /api/quizzes/{id}/attempts`, `GET /api/quiz-attempts/{id}`, `POST /api/quiz-attempts/{id}/marks`, `POST /api/quizzes/{id}/results/release` | `teaching.manage` |
 | `GET /api/student/quizzes`, `GET /api/student/quizzes/{id}`, `POST /api/student/quizzes/{id}/attempts` | `quiz.take.self` |
 | `GET /api/student/quiz-attempts/{id}`, `PUT /api/student/quiz-attempts/{id}/answers`, `POST /api/student/quiz-attempts/{id}/submit` | `quiz.take.self` |
 

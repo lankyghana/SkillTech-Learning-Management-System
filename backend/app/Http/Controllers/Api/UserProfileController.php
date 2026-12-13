@@ -13,7 +13,21 @@ class UserProfileController extends Controller
     {
         $user = $request->user();
 
+        // What anyone may change about themselves here is exactly the fields below (full name,
+        // phone, biography, photo). Everything that decides what an account can do is refused, not
+        // quietly dropped, so a client that tries it learns that it did not work (#77). Password
+        // has its own endpoint, and an email address its own verification.
         $validated = $request->validate([
+            'role' => 'prohibited',
+            'status' => 'prohibited',
+            'email' => 'prohibited',
+            'password' => 'prohibited',
+            'has_active_enrollment' => 'prohibited',
+            'instructor_id' => 'prohibited',
+            'course_id' => 'prohibited',
+            'course_ids' => 'prohibited',
+            'courses' => 'prohibited',
+            'cohort_id' => 'prohibited',
             'full_name' => 'nullable|string|max:255',
             'phone' => 'nullable|string|max:30',
             'bio' => 'nullable|string|max:2000',

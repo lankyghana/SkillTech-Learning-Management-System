@@ -85,6 +85,9 @@ Changing the wording of an announcement that was already live records `before.co
 | `payment.reviewed`, `payment.flagged` | An administrator reviews a payment |
 | `payment.reverify_requested`, `payment.reverified` | |
 | `payment.price_review_required`, `payment.received_on_withdrawn_enrollment`, `payment.verification_mismatch` | The system flags a payment for a person |
+| `assignment.published`, `assignment.closed`, `assignment.archived` | An assignment changes who can see it or hand work in. Reopening a closed assignment is `assignment.published` again |
+| `quiz.attempt_marked` | An instructor marks questions of a quiz attempt, or corrects marks. The attempt's score before and after are kept |
+| `quiz.results_released` | An instructor releases the results of a quiz that is set to be released by its instructor |
 | `settings.payment_gateway_updated` | The active gateway or its keys change |
 | `settings.updated` | Currency, enrolment fee or another platform setting changes |
 
@@ -92,8 +95,8 @@ Changing the wording of an announcement that was already live records `before.co
 
 | Action | Why |
 | --- | --- |
-| Creating, editing and deleting assignments | Day-to-day teaching. An assignment with submissions cannot be deleted |
-| Grading | Grades keep their own history in `grade_revisions` |
+| Creating, editing and deleting assignments | Day-to-day teaching. An assignment with submissions cannot be deleted. Moving it between draft, published, closed and archived is audited |
+| Grading and releasing grades (single or for a whole assignment) | Grades keep their own history in `grade_revisions`, including when they were released |
 | File uploads (`POST /api/uploads`) | The record that uses the file is what matters |
 | Sign-in, sign-out, own profile changes, students' own submissions and payments | Not administrative changes. Payments have their own records |
 

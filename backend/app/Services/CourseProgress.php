@@ -93,6 +93,37 @@ final class CourseProgress
         return $result;
     }
 
+    /**
+     * Progress of many students in one course, in two queries (a class roster, #74).
+     *
+     * @param  list<int|string>  $studentIds
+     * @return array<int, array{progress_percentage: int, completed_lessons: int, total_lessons: int}> by student id
+     */
+    public static function forStudents(string $courseId, array $studentIds): array
+    {
+        $total = (int) self::visibleLessons([$courseId])->count();
+        $done = $studentIds !== [] && self::available() && $total > 0
+            ? self::visibleLessons([$courseId])
+                ->join(self::TABLE, self::TABLE . '.lesson_id', '=', 'course_lessons.id')
+                ->whereIn(self::TABLE . '.student_id', $studentIds)
+                ->groupBy(self::TABLE . '.student_id')
+                ->selectRaw(self::TABLE . '.student_id as student_id, COUNT(*) as lessons')
+                ->pluck('lessons', 'student_id')
+            : collect();
+
+        $result = [];
+        foreach ($studentIds as $id) {
+            $completed = (int) ($done[$id] ?? 0);
+            $result[(int) $id] = [
+                'progress_percentage' => self::percentage($completed, $total),
+                'completed_lessons' => $completed,
+                'total_lessons' => $total,
+            ];
+        }
+
+        return $result;
+    }
+
     /** @return list<string> the ids of the lessons this student has completed in the course */
     public static function completedLessonIds(int $studentId, string $courseId): array
     {
