@@ -23,6 +23,7 @@ import type {
   OverdueInstallmentsPage,
   Paginated,
   PaymentDetail,
+  PaymentOverview,
   PaymentsPage,
   PaymentReview,
   PlanItem,
@@ -120,6 +121,13 @@ export const removeCohortEnrollment = async (id: string, enrollmentId: string, r
 
 export const listPayments = async (params: Query, signal?: AbortSignal) =>
   (await apiClient.get<PaymentsPage>('/api/admin/payments', { params: clean(params), signal })).data
+
+/** One student's payments, every transaction with its reference, status and the installment it settled. */
+export const listStudentPayments = async (studentId: number, params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<PaymentsPage>(`/api/users/${studentId}/payments`, { params: clean(params), signal })).data
+
+export const getPaymentOverview = async (signal?: AbortSignal) =>
+  (await apiClient.get<{ data: PaymentOverview }>('/api/admin/payments/overview', { signal })).data.data
 
 export const getPayment = async (id: string, signal?: AbortSignal) =>
   (await apiClient.get<{ data: PaymentDetail }>(`/api/admin/payments/${id}`, { signal })).data.data

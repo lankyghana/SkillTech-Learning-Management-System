@@ -10,6 +10,8 @@ import { apiFailure, page, payment } from '../../helpers/adminFixtures'
 vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn() } }))
 vi.mock('@/services/adminApi', () => ({
   listPayments: vi.fn(),
+  listStudentPayments: vi.fn(),
+  getPaymentOverview: vi.fn(),
   getOutstanding: vi.fn(),
   listOverdueInstallments: vi.fn(),
   getReconciliation: vi.fn(),
@@ -50,6 +52,8 @@ const emptyReport = {
 describe('Payments page', () => {
   beforeEach(() => {
     listPayments.mockReset().mockResolvedValue({ ...page([payment()]), totals: [totals('GHS', 35000, 7000, 3000)] } as never)
+    vi.mocked(api.getPaymentOverview).mockReset().mockResolvedValue({ as_of: '2026-12-13', currencies: [], overdue_truncated: false })
+    vi.mocked(api.listStudentPayments).mockReset()
     outstanding.mockReset().mockResolvedValue([])
     overdue.mockReset().mockResolvedValue({ ...page([]), totals: [], truncated: false } as never)
     reconciliation.mockReset().mockResolvedValue(emptyReport as never)

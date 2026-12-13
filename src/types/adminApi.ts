@@ -144,6 +144,37 @@ export interface Payment {
   created_at: string
   verified_at: string | null
   latest_review: PaymentReviewSummary | null
+  /**
+   * The installment(s) a confirmed payment settled, oldest first. Worked out from the schedule
+   * and the enrolment's payments, never stored; empty for a payment that is not confirmed.
+   */
+  installments?: PaymentInstallmentPart[]
+}
+
+export interface PaymentInstallmentPart {
+  installment_id: string
+  sequence: number
+  due_on: string
+  amount_minor: number
+  currency: string
+}
+
+/** The platform's payment position for one currency (#38). Currencies are never added together. */
+export interface PaymentOverviewRow {
+  currency: string | null
+  collected_minor: number
+  collected_count: number
+  outstanding_minor: number
+  outstanding_enrolments: number
+  overdue_installments: number
+  overdue_minor: number
+}
+
+export interface PaymentOverview {
+  as_of: string
+  currencies: PaymentOverviewRow[]
+  /** True when the overdue figure covers only the first part of a very large list. */
+  overdue_truncated: boolean
 }
 
 export interface PaymentReview {

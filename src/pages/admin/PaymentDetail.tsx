@@ -203,6 +203,27 @@ const Detail = ({ id }: { id: string }) => {
         <p className="mt-4 text-xs text-text-soft">A payment’s amount, status and reference cannot be changed here. Only the provider can confirm a payment.</p>
       </section>
 
+      <section aria-label="Installments settled" className="mt-6 rounded-[28px] bg-white p-6">
+        <h2 className="text-lg font-bold text-text">Installments settled</h2>
+        {payment.status !== 'successful' ? (
+          <p className="mt-2 text-sm text-text-soft">This payment is not confirmed, so it has settled nothing.</p>
+        ) : !payment.installments || payment.installments.length === 0 ? (
+          <p className="mt-2 text-sm text-text-soft">It is not matched to an installment: the enrolment has no installment schedule, or the payment is beyond what the schedule asks for.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            {payment.installments.map((part) => (
+              <li key={part.installment_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="text-text">
+                  Installment {part.sequence}, due {shortDate(part.due_on)}
+                </span>
+                <span className="font-admin-mono text-text">{formatMinor(part.amount_minor, part.currency)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-xs text-text-soft">Worked out from the schedule and the student’s confirmed payments, oldest first. Nothing is stored.</p>
+      </section>
+
       {enrollment && (
         <section aria-label="Enrolment" className="mt-6 rounded-[28px] bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">

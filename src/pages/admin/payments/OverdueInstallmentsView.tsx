@@ -80,6 +80,15 @@ export const OverdueInstallmentsView = () => {
                               {row.student?.name ?? 'Unknown student'}
                             </Link>
                             <p className="truncate text-xs text-text-soft">{row.student?.email}</p>
+                            {row.student && (
+                              <Link
+                                to={`/admin/payments?student_id=${row.student.id}&student_name=${encodeURIComponent(row.student.name)}`}
+                                aria-label={`Payment history for ${row.student.name}`}
+                                className="text-xs font-semibold text-primary hover:underline"
+                              >
+                                Payment history
+                              </Link>
+                            )}
                           </td>
                           <td className="max-w-[220px] truncate py-4 pr-4 text-text">{row.course?.title ?? 'Unknown course'}</td>
                           <td className="whitespace-nowrap py-4 pr-4 font-admin-mono">

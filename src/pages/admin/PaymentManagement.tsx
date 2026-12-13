@@ -1,5 +1,6 @@
 import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import { FilterTabs } from '@/components/admin/FilterTabs'
+import { PaymentOverviewPanel } from '@/components/admin/PaymentOverviewPanel'
 import { useListParams } from '@/hooks/useListParams'
 import { AllPaymentsView } from '@/pages/admin/payments/AllPaymentsView'
 import { OutstandingView } from '@/pages/admin/payments/OutstandingView'
@@ -28,6 +29,8 @@ export const PaymentManagement = () => {
   return (
     <div className="font-admin">
       <AdminPageHeader title="Payments" subtitle={SUBTITLES[view]} />
+
+      <PaymentOverviewPanel />
 
       <div className="mb-4">
         {/* Each view has its own filters, so moving between them starts clean. */}
