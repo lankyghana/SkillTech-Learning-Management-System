@@ -160,7 +160,14 @@ CI runs:
 - Laravel Pint format check.
 - Laravel test suite.
 
-ESLint enforces TypeScript `any`, hook dependencies, accessible interactive markup, file size, and function/component size. Pint enforces the Laravel preset plus explicit import order, spacing, quoting, and trailing-comma rules from `backend/pint.json`.
+| Rule family | Automated enforcement | Review responsibility |
+| --- | --- | --- |
+| TypeScript correctness | `tsc --noEmit` in CI and the production build | Do not weaken `strict` to bypass an error. |
+| Frontend hooks, accessibility and size limits | ESLint (`no-explicit-any`, `react-hooks`, `jsx-a11y`, `max-lines`, `max-lines-per-function`) in CI | Keep any legacy exception documented below and do not increase it. |
+| PHP formatting | Laravel Pint in CI using `backend/pint.json` | Keep framework conventions and imports readable. |
+| PHP controller/class/method size | Review gate; Pint does not enforce line counts | Check the 200-line controller, 300-line class and 80-line method limits during review. Record an existing exception and its child issue in the technical debt register; do not grow it. |
+
+The frontend and backend tool choices are deliberate: ESLint provides the repository's component/function size checks; Pint supplies the Laravel formatting standard. The PHP size limits remain review-enforced rather than CI-enforced because existing legacy controllers exceed the new limits. Do not describe those PHP limits as an automated check until a baseline-aware checker is added.
 
 ## 6. Definition of Done
 
@@ -177,6 +184,8 @@ Before opening a pull request:
 ## 7. Review and Acceptance
 
 This standard requires review and acceptance by the Modernization Leads before it is treated as final.
+
+For issue #93, review must confirm both the documented conventions and the enforcement coverage above. The Modernization Leads' acceptance records below must be completed by those reviewers; a pending row is not an approval.
 
 | Reviewer | Area | Decision | Date |
 | --- | --- | --- | --- |
