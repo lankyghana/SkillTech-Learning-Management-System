@@ -51,7 +51,7 @@ Keep messages short (max 72 characters for subject) and include a body when nece
 
 ### Code style
 
-All frontend and backend conventions are defined in [Coding Standards](docs/DEVELOPMENT.md). That document is authoritative; `.assistant_rules.json`, older setup notes, and release notes do not override it. Run `npm run lint`, `npm run typecheck`, and `composer lint` before committing.
+All frontend and backend conventions are defined in [Coding Standards](docs/DEVELOPMENT.md). That document is authoritative; `.assistant_rules.json`, older setup notes, and release notes do not override it. Known refactoring work, owners and sequencing are tracked in the [Technical Debt Register](docs/TECHNICAL_DEBT_REGISTER.md). Run `npm run lint`, `npm run typecheck`, and `composer lint` before committing.
 
 ### Tests
 
