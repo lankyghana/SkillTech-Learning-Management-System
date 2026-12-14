@@ -6,12 +6,13 @@ import { EnrollmentDetail } from '@/pages/admin/EnrollmentDetail'
 import * as api from '@/services/adminApi'
 import { apiFailure, enrollmentDetail, page, payment, plan } from '../../helpers/adminFixtures'
 
-vi.mock('@/services/adminApi', () => ({ getEnrollment: vi.fn(), changeEnrollmentStatus: vi.fn(), issueInstallments: vi.fn(), listPlans: vi.fn() }))
+vi.mock('@/services/adminApi', () => ({ getEnrollment: vi.fn(), changeEnrollmentStatus: vi.fn(), issueInstallments: vi.fn(), listPlans: vi.fn(), deleteEnrollment: vi.fn() }))
 
 const getOne = vi.mocked(api.getEnrollment)
 const change = vi.mocked(api.changeEnrollmentStatus)
 const issue = vi.mocked(api.issueInstallments)
 const plans = vi.mocked(api.listPlans)
+const remove = vi.mocked(api.deleteEnrollment)
 
 const renderPage = (id = 'e1') =>
   render(
@@ -35,6 +36,7 @@ describe('Enrolment detail', () => {
     getOne.mockReset().mockResolvedValue(enrollmentDetail())
     change.mockReset().mockResolvedValue(enrollmentDetail() as never)
     issue.mockReset().mockResolvedValue([] as never)
+    remove.mockReset().mockResolvedValue({ message: 'Enrolment deleted.' })
     plans.mockReset().mockResolvedValue(page([plan({ id: 'pl1', status: 'active' })]) as never)
   })
 
@@ -82,11 +84,51 @@ describe('Enrolment detail', () => {
     expect(buttonsNamed(...hidden).every((button) => button === null)).toBe(true)
   })
 
-  it('offers no way to delete, edit amounts or mark paid', async () => {
+  it('offers no way to edit amounts or mark paid, and no delete for an enrolment with records', async () => {
     renderPage()
     await screen.findByRole('heading', { name: 'Ama Mensah' })
 
     expect(screen.queryByRole('button', { name: /delete|remove|mark paid|edit/i })).not.toBeInTheDocument()
+  })
+
+  describe('deleting an enrolment made by mistake', () => {
+    const unused = () =>
+      enrollmentDetail({ status: 'pending', payment_status: 'pending', activated_at: null, withdrawn_at: null, completed_at: null, amount_paid: 0, paid_minor: 0, payments: [], installments: [] })
+
+    it('is offered only while nothing is attached, and asks before deleting', async () => {
+      getOne.mockResolvedValue(unused())
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+      expect(remove).not.toHaveBeenCalled()
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete enrolment' }))
+
+      expect(remove).toHaveBeenCalledWith('e1')
+      expect(await screen.findByText('list page')).toBeInTheDocument()
+    })
+
+    it('is not offered once there is a payment, a schedule or any history', async () => {
+      for (const changes of [{ payments: [payment()] }, { installments: [installment()] }, { activated_at: '2026-12-01T09:00:00Z' }, { amount_paid: 10 }, { status: 'withdrawn' as const }]) {
+        getOne.mockResolvedValue({ ...unused(), ...changes } as never)
+        const view = renderPage()
+        await screen.findByRole('heading', { name: 'Ama Mensah' })
+
+        expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+        view.unmount()
+      }
+    })
+
+    it('shows the server’s refusal, which says to withdraw instead', async () => {
+      getOne.mockResolvedValue(unused())
+      remove.mockRejectedValue(apiFailure(409, { message: 'This enrolment has payment, academic or history records and cannot be deleted. Withdraw it instead to keep the history.' }))
+      renderPage()
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete enrolment' }))
+
+      expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Withdraw it instead to keep the history.')
+      expect(screen.queryByText('list page')).not.toBeInTheDocument()
+    })
   })
 
   it('needs a reason of at least 3 characters, then sends the new status and the reason', async () => {

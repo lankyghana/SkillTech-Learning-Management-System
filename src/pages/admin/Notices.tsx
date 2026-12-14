@@ -15,7 +15,7 @@ import { TableSkeleton } from '@/components/admin/TableSkeleton'
 import { useAdminQuery } from '@/hooks/useAdminQuery'
 import { useListParams } from '@/hooks/useListParams'
 import { apiErrorMessage } from '@/lib/apiError'
-import { changeNotice, listNotices } from '@/services/adminApi'
+import { changeNotice, deleteNotice, listNotices } from '@/services/adminApi'
 import type { AdminNotice } from '@/types/adminApi'
 
 // Account notices (#32): place one on a student's account, then see it through to resolution and
@@ -81,6 +81,43 @@ const ConfirmAction = ({ action, notice, onClose, onDone }: { action: NoticeActi
   )
 }
 
+// Deleting is only offered for a notice the server will let go: never published and not about payment
+// or the account. Anything else is archived instead, so the record stays.
+const ConfirmDelete = ({ notice, onClose, onDone }: { notice: AdminNotice; onClose: () => void; onDone: () => void }) => {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const confirm = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await deleteNotice(notice.id)
+      onDone()
+    } catch (failure) {
+      setError(apiErrorMessage(failure, 'That did not work. Please try again.'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AdminDialog title={`Delete “${notice.title}”?`} description={`This removes the notice for good. It was never shown to a student. Student: ${recipientLabel(notice)}.`} onClose={onClose}>
+      {error && (
+        <p role="alert" className="mb-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      <div className="flex flex-wrap justify-end gap-3">
+        <button type="button" data-dismiss onClick={onClose} className={adminButton('outline')}>
+          Cancel
+        </button>
+        <button type="button" disabled={busy} onClick={confirm} className={adminButton('danger')}>
+          {busy ? 'Deleting…' : 'Delete'}
+        </button>
+      </div>
+    </AdminDialog>
+  )
+}
+
 export const Notices = () => {
   const { get, set, page, reset } = useListParams()
   const search = get('search')
@@ -91,6 +128,7 @@ export const Notices = () => {
   // 'new' while placing one, or the notice being edited. `?new=1` opens it straight away (from a user's page).
   const [editing, setEditing] = useState<AdminNotice | 'new' | null>(get('new') ? 'new' : null)
   const [pending, setPending] = useState<{ action: NoticeAction; notice: AdminNotice } | null>(null)
+  const [deleting, setDeleting] = useState<AdminNotice | null>(null)
   const forStudent = studentId && /^\d+$/.test(studentId) ? { id: Number(studentId), name: studentName || 'This student' } : undefined
 
   const { state, retry, reload } = useAdminQuery(
@@ -182,6 +220,11 @@ export const Notices = () => {
                                   {action === 'publish' && notice.status === 'resolved' ? 'Reopen' : NOTICE_ACTIONS[action].label}
                                 </button>
                               ))}
+                              {!notice.protected && (
+                                <button type="button" onClick={() => setDeleting(notice)} aria-label={`Delete ${notice.title}`} className={adminButton('outline')}>
+                                  Delete
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -207,6 +250,16 @@ export const Notices = () => {
           onSaved={() => {
             setEditing(null)
             set('new', '')
+            reload()
+          }}
+        />
+      )}
+      {deleting && (
+        <ConfirmDelete
+          notice={deleting}
+          onClose={() => setDeleting(null)}
+          onDone={() => {
+            setDeleting(null)
             reload()
           }}
         />

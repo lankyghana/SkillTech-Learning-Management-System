@@ -63,7 +63,7 @@ export const adminNavigation: AdminNavGroup[] = [
   {
     title: 'General',
     items: [
-      { label: 'Settings', icon: Settings },
+      { label: 'Settings', icon: Settings, path: '/admin/settings' },
     ],
   },
 ]

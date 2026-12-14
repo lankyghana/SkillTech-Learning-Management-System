@@ -395,6 +395,26 @@ export interface AdminNotice {
   created_at: string
 }
 
+// ---- Platform settings (#185) ----------------------------------------------------------
+
+/** GET and PUT /api/admin/settings: the allow-listed settings an administrator may change here. */
+export interface PlatformSettings {
+  general: { platform_name: string | null; support_email: string | null; support_phone: string | null }
+  payment: { default_installment_grace_days: number }
+  /** Changed on the payment gateway page instead; never holds a secret. */
+  read_only: {
+    payment: { platform_currency: string | null; active_gateway: string | null; paystack_public_key_set: boolean; paystack_secret_key_set: boolean }
+    enrollment: { enrollment_fee: number }
+  }
+}
+
+export interface PlatformSettingsInput {
+  platform_name?: string | null
+  support_email?: string | null
+  support_phone?: string | null
+  default_installment_grace_days?: number | null
+}
+
 // ---- Restrictions (#33) ------------------------------------------------------------------
 
 export type RestrictionCategory = 'manual' | 'policy' | 'overdue_installment' | 'legacy_flag'

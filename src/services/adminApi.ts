@@ -6,6 +6,8 @@ import type {
   AdminAnnouncement,
   AdminDashboardData,
   AdminNotice,
+  PlatformSettings,
+  PlatformSettingsInput,
   AdminRestriction,
   NoticeCategory,
   AdminUserDetail,
@@ -72,6 +74,12 @@ export const createEnrollment = async (body: { student_id: number; course_id: st
 
 export const changeEnrollmentStatus = async (id: string, status: Exclude<EnrollmentStatus, 'pending'>, reason: string) =>
   (await apiClient.put<{ data: Enrollment }>(`/api/enrollments/${id}`, { status, reason })).data.data
+
+/**
+ * Removes an enrolment made by mistake. The server refuses (409 `ENROLLMENT_HAS_RECORDS`) once it has
+ * a payment, money, submitted work, a certificate, a schedule or any history; withdraw it instead.
+ */
+export const deleteEnrollment = async (id: string) => (await apiClient.delete<{ message: string }>(`/api/enrollments/${id}`)).data
 
 export const issueInstallments = async (enrollmentId: string, planId: string, reason: string) =>
   (await apiClient.post<{ data: Installment[] }>(`/api/enrollments/${enrollmentId}/installments`, { plan_id: planId, reason })).data.data
@@ -223,6 +231,25 @@ export const createNotice = async (body: NoticeInput) => (await apiClient.post<{
 
 export const updateNotice = async (id: string, body: NoticeInput) =>
   (await apiClient.put<{ data: AdminNotice }>(`/api/admin/notices/${id}`, body)).data.data
+
+export const getPlatformSettings = async (signal?: AbortSignal) => (await apiClient.get<{ data: PlatformSettings }>('/api/admin/settings', { signal })).data.data
+
+/** Only the settings sent change; null clears one. The server refuses any setting that is not on its allow-list. */
+export const updatePlatformSettings = async (body: PlatformSettingsInput) => (await apiClient.put<{ data: PlatformSettings }>('/api/admin/settings', body)).data.data
+
+export interface NotificationInput {
+  user_id: number
+  title: string
+  body?: string
+  /** A path inside the application, such as `/dashboard/payments`. */
+  link?: string
+}
+
+/** POST /api/admin/notifications: one message to one account's notification bell (#7). */
+export const sendNotification = async (body: NotificationInput) => (await apiClient.post<{ data: { id: string } }>('/api/admin/notifications', body)).data.data
+
+/** Only a notice that was never published, and is not about payment or the account, can be deleted. */
+export const deleteNotice = async (id: string) => (await apiClient.delete<{ message: string }>(`/api/admin/notices/${id}`)).data
 
 export const changeNotice = async (id: string, action: 'publish' | 'unpublish' | 'resolve' | 'archive', reason?: string) =>
   (await apiClient.post<{ data: AdminNotice }>(`/api/admin/notices/${id}/${action}`, reason ? { reason } : undefined)).data.data

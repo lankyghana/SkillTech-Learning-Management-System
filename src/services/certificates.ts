@@ -33,6 +33,21 @@ export const fileNameFrom = (disposition: unknown): string => {
   return plain || FALLBACK_NAME
 }
 
+export interface IssuedCertificate {
+  id: string
+  course_id: string
+  student_id: string
+  issued_at: string | null
+  certificate_url: string
+}
+
+/**
+ * POST /api/admin/certificates/issue. The server refuses (422) unless the student has a paid
+ * enrolment in the course, and answers the same certificate again if one was already issued.
+ */
+export const issueCertificate = async (studentId: number, courseId: string): Promise<IssuedCertificate> =>
+  (await apiClient.post<IssuedCertificate>('/api/admin/certificates/issue', { student_id: studentId, course_id: courseId })).data
+
 /** What to tell the person when the PDF could not be fetched. */
 export const certificateErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {

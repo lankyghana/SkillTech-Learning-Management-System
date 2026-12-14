@@ -1,5 +1,5 @@
 import { FormEvent, ReactNode, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { AdminDialog } from '@/components/admin/AdminDialog'
 import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
@@ -10,7 +10,7 @@ import { enrollmentPaymentStatus, enrollmentStatus, installmentStatus, paymentSt
 import { useAdminQuery } from '@/hooks/useAdminQuery'
 import { apiErrorMessages } from '@/lib/apiError'
 import { formatMinor } from '@/lib/money'
-import { changeEnrollmentStatus, getEnrollment, issueInstallments, listPlans } from '@/services/adminApi'
+import { changeEnrollmentStatus, deleteEnrollment, getEnrollment, issueInstallments, listPlans } from '@/services/adminApi'
 import type { EnrollmentDetail as EnrollmentDetailData, EnrollmentStatus } from '@/types/adminApi'
 
 /** The moves the API allows (contracts section 1); anything else would be refused with 409. */
@@ -142,10 +142,53 @@ const IssuePlanDialog = ({ enrollment, onClose, onIssued }: { enrollment: Enroll
   )
 }
 
+/**
+ * Delete is for an enrolment made by mistake: it never took effect and nothing is attached to it. The
+ * server checks every record again and refuses otherwise, telling the administrator to withdraw instead.
+ */
+const DeleteDialog = ({ enrollment, studentName, onClose, onDeleted }: { enrollment: EnrollmentDetailData; studentName: string; onClose: () => void; onDeleted: () => void }) => {
+  const [busy, setBusy] = useState(false)
+  const [errors, setErrors] = useState<string[]>([])
+
+  const confirm = async () => {
+    setBusy(true)
+    setErrors([])
+    try {
+      await deleteEnrollment(enrollment.id)
+      onDeleted()
+    } catch (error) {
+      setErrors(apiErrorMessages(error, 'The enrolment was not deleted.'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AdminDialog title={`Delete this enrolment: ${studentName}?`} description={`${enrollment.course?.title ?? 'The course'}. This removes the record for good and is kept in the audit log. It is only possible while nothing is attached to it; otherwise withdraw it.`} onClose={onClose}>
+      {errors.length > 0 && (
+        <div role="alert" className="mb-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {errors.map((message) => (
+            <p key={message}>{message}</p>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap justify-end gap-3">
+        <button type="button" data-dismiss onClick={onClose} className={adminButton('outline')}>
+          Cancel
+        </button>
+        <button type="button" disabled={busy} onClick={confirm} className={adminButton('danger')}>
+          {busy ? 'Deleting…' : 'Delete enrolment'}
+        </button>
+      </div>
+    </AdminDialog>
+  )
+}
+
 const Detail = ({ id }: { id: string }) => {
+  const navigate = useNavigate()
   const { state, retry, reload } = useAdminQuery((signal) => getEnrollment(id, signal), id, "We couldn't load this enrolment. Check your connection and try again.")
   const [move, setMove] = useState<(typeof MOVES)[EnrollmentStatus][number] | null>(null)
   const [issuing, setIssuing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [notice, setNotice] = useState('')
 
   if (state.status === 'loading') {
@@ -183,6 +226,9 @@ const Detail = ({ id }: { id: string }) => {
   const studentName = enrollment.student?.name ?? 'Unknown student'
   const moves = MOVES[enrollment.status] ?? []
   const canIssue = enrollment.status === 'pending' || enrollment.status === 'active'
+  // Offered only for one that looks like a mistake; the server decides, and says why when it refuses.
+  const looksUnused =
+    enrollment.status === 'pending' && !enrollment.activated_at && !enrollment.completed_at && !enrollment.withdrawn_at && enrollment.amount_paid === 0 && enrollment.payments.length === 0 && enrollment.installments.length === 0
   const money = (minor: number) => formatMinor(minor, enrollment.currency)
 
   return (
@@ -211,6 +257,11 @@ const Detail = ({ id }: { id: string }) => {
               {option.label}
             </button>
           ))}
+          {looksUnused && (
+            <button type="button" onClick={() => setDeleting(true)} className={adminButton('danger')}>
+              Delete
+            </button>
+          )}
         </div>
       </header>
 
@@ -346,6 +397,8 @@ const Detail = ({ id }: { id: string }) => {
           }}
         />
       )}
+
+      {deleting && <DeleteDialog enrollment={enrollment} studentName={studentName} onClose={() => setDeleting(false)} onDeleted={() => navigate('/admin/enrollments')} />}
 
       {issuing && (
         <IssuePlanDialog
