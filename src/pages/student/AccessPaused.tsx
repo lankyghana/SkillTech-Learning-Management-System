@@ -81,6 +81,9 @@ const RestrictionCard = ({ restriction }: { restriction: StudentRestriction }) =
             Pay {money(restriction.balance_due, restriction.currency)}
           </Link>
         ) : null}
+        <Link to="/dashboard/payments" className={`${button} border border-slate-300 bg-white text-slate-900 hover:bg-slate-50`}>
+          See my payments and schedule
+        </Link>
         <Link to="/help-center" className={`${button} border border-slate-300 bg-white text-slate-900 hover:bg-slate-50`}>
           {hold ? 'Contact the team' : 'Contact finance'}
         </Link>

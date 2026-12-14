@@ -146,6 +146,9 @@ describe('Access paused page', () => {
     expect(screen.getByRole('heading', { name: /paused until payment is confirmed/i })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /what stays safe/i })).toBeInTheDocument()
 
+    // Payment history and the instalment schedule stay reachable from here.
+    expect(within(card).getByRole('link', { name: /see my payments and schedule/i })).toHaveAttribute('href', '/dashboard/payments')
+
     fireEvent.click(within(card).getByRole('link', { name: /pay GHS\s*850/i }))
     expect(await screen.findByText('Pay balance page')).toBeInTheDocument()
     expect(sessionStorage.getItem('balance_next')).toBe('/dashboard/courses/c1')
