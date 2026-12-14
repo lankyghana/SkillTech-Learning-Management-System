@@ -42,6 +42,15 @@ coverage
 .cache
 .temp
 .tmp
+*.eslint-output.json
+*.tsc-output.txt
+*.tsc-exitcode.txt
+.eslintcache
+
+# Historical scratch files named in issue #97
+/tmp-eslint-output.json
+/tmp-sm-eslint.json
+/tsc-exitcode.txt
 
 # Deployment / packaging artifacts
 dist.zip
