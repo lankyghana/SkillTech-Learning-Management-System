@@ -108,6 +108,8 @@ Controllers should translate HTTP to domain work. Move logic out of a controller
 - Feature tests cover HTTP behavior and authorization.
 - Unit tests cover standalone support classes and calculations.
 - Tests use the SQLite in-memory configuration in `backend/phpunit.xml`.
+- `backend/phpunit.xml` sets `memory_limit` to 2G. The full suite outgrows the 128M default of a stock `php.ini` (memory builds up across the whole run, so a single test file passes on its own), and no `-d memory_limit=...` flag is needed.
+- The two `Concurrency` suites need a real MySQL server and are not part of `composer test`; run them separately before a release that changes payment locking.
 - New business rules require a test that fails without the change.
 
 ## 4. Size Limits
@@ -168,6 +170,10 @@ CI runs:
 | PHP controller/class/method size | Review gate; Pint does not enforce line counts | Check the 200-line controller, 300-line class and 80-line method limits during review. Record an existing exception and its child issue in the technical debt register; do not grow it. |
 
 The frontend and backend tool choices are deliberate: ESLint provides the repository's component/function size checks; Pint supplies the Laravel formatting standard. The PHP size limits remain review-enforced rather than CI-enforced because existing legacy controllers exceed the new limits. Do not describe those PHP limits as an automated check until a baseline-aware checker is added.
+
+If `npm run lint` stops with "Failed to load plugin 'jsx-a11y'", the local `node_modules` is older than `package.json`. `eslint-plugin-jsx-a11y` is declared there and in `package-lock.json`, so run `npm ci` to install what the lockfile lists. Nothing needs to change in the repository.
+
+Frontend tests wait up to 5 seconds for something to appear (`asyncUtilTimeout` in `src/setupTests.ts`), because the files run in parallel and a busy machine can take longer than the 1 second default. A test that passes is not slower for it.
 
 ## 6. Definition of Done
 
