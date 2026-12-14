@@ -7,7 +7,8 @@ import { apiErrorMessage } from '@/lib/apiError'
 import type { Assignment } from '@/types'
 
 // The instructor's assignments (#69): each is a draft, published, closed or archived, and moves
-// between them here. The server decides what each move does; this page only asks.
+// between them here, and can be edited or deleted (#185). The server decides what each move does,
+// and refuses to delete one students have handed work in for; this page shows why and only asks.
 
 const LABEL: Record<Assignment['status'], string> = { draft: 'Draft', published: 'Published', closed: 'Closed', archived: 'Archived' }
 
@@ -48,6 +49,20 @@ export default function InstructorAssignments() {
       await load()
     } catch (e) {
       setError(apiErrorMessage(e, 'That change could not be made.'))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function remove(assignment: Assignment) {
+    if (!window.confirm(`Delete “${assignment.title}”? This cannot be undone.`)) return
+    setBusy(assignment.id)
+    setError(null)
+    try {
+      await assignmentsService.deleteAssignment(assignment.id)
+      await load()
+    } catch (e) {
+      setError(apiErrorMessage(e, 'The assignment could not be deleted.'))
     } finally {
       setBusy(null)
     }
@@ -105,7 +120,15 @@ export default function InstructorAssignments() {
                     <Button size="sm" variant="ghost" disabled={busy === a.id} onClick={() => move(a, 'publish')}>Reopen</Button>
                   )}
                   {a.status !== 'archived' && (
+                    <Link to={`/instructor/assignments/${a.id}/edit`} aria-label={`Edit ${a.title}`}><Button size="sm" variant="ghost">Edit</Button></Link>
+                  )}
+                  {a.status !== 'archived' && (
                     <Button size="sm" variant="ghost" disabled={busy === a.id} onClick={() => move(a, 'archive')}>Archive</Button>
+                  )}
+                  {(a.submissions_count ?? 0) === 0 ? (
+                    <Button size="sm" variant="ghost" disabled={busy === a.id} aria-label={`Delete ${a.title}`} onClick={() => remove(a)}>Delete</Button>
+                  ) : (
+                    <span className="self-center text-xs text-text-light">Cannot be deleted: students have handed work in. Archive it to hide it.</span>
                   )}
                 </div>
               </Card>

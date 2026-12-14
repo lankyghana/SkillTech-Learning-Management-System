@@ -217,6 +217,7 @@ function App() {
               <Route path="/instructor/courses/:id/curriculum" element={<CourseContent />} />
               <Route path="/instructor/assignments" element={<InstructorAssignments />} />
               <Route path="/instructor/assignments/new" element={<NewAssignment />} />
+              <Route path="/instructor/assignments/:id/edit" element={<NewAssignment />} />
               <Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} />
               <Route path="/instructor/quizzes" element={<InstructorQuizzes />} />
               <Route path="/instructor/quizzes/:id" element={<QuizEditor />} />

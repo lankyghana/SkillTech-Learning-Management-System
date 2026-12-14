@@ -4,7 +4,7 @@
 // - createAssignment              → POST /api/assignments                   (instructor/admin)
 // - listSubmissionsForAssignment  → GET  /api/assignments/{id}/submissions  (instructor/admin)
 // - gradeSubmission               → POST /api/submissions/{id}/grade        (instructor/admin)
-// - getAssignment / updateAssignment → GET/PUT /api/assignments/{id}        (instructor/admin)
+// - getAssignment / updateAssignment / deleteAssignment → GET/PUT/DELETE /api/assignments/{id} (instructor/admin)
 // - publishAssignment / closeAssignment / archiveAssignment → POST /api/assignments/{id}/publish|close|archive
 // - listMissing                   → GET  /api/assignments/{id}/missing      (students who handed nothing in)
 // - releaseGrade / releaseAllGrades → POST /api/submissions/{id}/grade/release, POST /api/assignments/{id}/grades/release
@@ -16,8 +16,9 @@ import type { Assignment, SubmissionWithFiles, Grade } from '@/types'
 export interface AssignmentInput {
   title: string
   instructions?: string
-  due_at?: string
-  opens_at?: string
+  /** null clears the date. */
+  due_at?: string | null
+  opens_at?: string | null
   course_id?: string
   max_marks?: number
   submission_type?: 'text' | 'file' | 'text_and_file'
@@ -76,6 +77,11 @@ export const assignmentsService = {
 
   updateAssignment: async (id: string, payload: Partial<AssignmentInput>): Promise<Assignment> =>
     (await apiClient.put(`/api/assignments/${id}`, assignmentBody(payload))).data as Assignment,
+
+  /** Refused with 409 `ASSIGNMENT_HAS_SUBMISSIONS` once any student has handed work in. */
+  deleteAssignment: async (id: string): Promise<void> => {
+    await apiClient.delete(`/api/assignments/${id}`)
+  },
 
   publishAssignment: async (id: string): Promise<Assignment> => (await apiClient.post(`/api/assignments/${id}/publish`)).data as Assignment,
 

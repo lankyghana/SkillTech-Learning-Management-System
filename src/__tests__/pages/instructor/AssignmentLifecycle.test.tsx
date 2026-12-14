@@ -10,7 +10,7 @@ import { assignmentsService } from '@/services/assignments'
 vi.mock('@/services/assignments', () => ({
   assignmentsService: {
     listAssignments: vi.fn(), listArchived: vi.fn(), publishAssignment: vi.fn(), closeAssignment: vi.fn(), archiveAssignment: vi.fn(),
-    getAssignment: vi.fn(), listSubmissionsForAssignment: vi.fn(), listMissing: vi.fn(), releaseGrade: vi.fn(), releaseAllGrades: vi.fn(), gradeSubmission: vi.fn(),
+    getAssignment: vi.fn(), deleteAssignment: vi.fn(), listSubmissionsForAssignment: vi.fn(), listMissing: vi.fn(), releaseGrade: vi.fn(), releaseAllGrades: vi.fn(), gradeSubmission: vi.fn(),
   },
 }))
 
@@ -67,6 +67,46 @@ describe('Instructor assignments list', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Publish' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a course before publishing.')
+  })
+
+  it('links to editing, except for an archived assignment', async () => {
+    renderList()
+
+    expect(await screen.findByRole('link', { name: 'Edit Work d' })).toHaveAttribute('href', '/instructor/assignments/d/edit')
+  })
+
+  it('deletes an assignment nobody has handed work in for, after asking', async () => {
+    svc.listAssignments.mockResolvedValue([assignment('e', 'draft', { submissions_count: 0, graded_count: 0 })])
+    svc.deleteAssignment.mockResolvedValue(undefined)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    renderList()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Work e' }))
+    expect(svc.deleteAssignment).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Work e' }))
+    await waitFor(() => expect(svc.deleteAssignment).toHaveBeenCalledWith('e'))
+    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(svc.listAssignments).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not offer Delete once students have handed work in, and says why', async () => {
+    renderList()
+
+    await screen.findByText('Work p')
+    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
+    expect(screen.getAllByText(/Cannot be deleted: students have handed work in/)).toHaveLength(3)
+  })
+
+  it('shows the server’s reason when a delete is refused', async () => {
+    svc.listAssignments.mockResolvedValue([assignment('e', 'draft', { submissions_count: 0, graded_count: 0 })])
+    svc.deleteAssignment.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: 'This assignment cannot be deleted because students have submitted work for it.' } } })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderList()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Work e' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('cannot be deleted because students have submitted work')
   })
 
   it('switches to the archive', async () => {
