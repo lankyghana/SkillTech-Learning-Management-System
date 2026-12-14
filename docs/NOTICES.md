@@ -19,7 +19,7 @@ Moves, all by an administrator (`admin.manage`) and each audited with an optiona
 - resolve: published to resolved (`notice.resolved`). A scheduled notice that nobody can see yet is refused (`NOT_YET_LIVE`)
 - archive: any state except archived
 
-Anything else is `INVALID_TRANSITION` (409). Once a notice has been live only its expiry can change; to change the wording, archive it and write a new one. Archived notices are listed with `status=archived` and can be read with `GET /api/admin/notices/{id}`. A notice that went out, or that concerns payment or the account, cannot be deleted.
+Anything else is `INVALID_TRANSITION` (409). Once a notice has been live only its expiry can change; to change the wording, archive it and write a new one. Archived notices are listed with `status=archived` and can be read with `GET /api/admin/notices/{id}`. A notice that went out, or that concerns payment or the account, cannot be deleted (`NOTICE_PROTECTED`, 409). The Notices screen follows the server's `protected` flag: it offers **Delete**, after a confirmation, only for a notice that was never published and is not about payment or the account (a draft written by mistake). Everything else can only be archived.
 
 `resolved_at` on an administrator's notice is the time it was resolved. It is stored in `unpublished_at`, so no migration was needed.
 
