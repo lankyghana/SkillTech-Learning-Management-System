@@ -127,6 +127,38 @@ class RbacMatrixTest extends TestCase
         }
     }
 
+    public function test_every_administrative_route_is_in_the_security_inventory(): void
+    {
+        $inventory = (string) file_get_contents(base_path('../docs/ADMIN_ENDPOINT_SECURITY.md'));
+        $adminRoutes = array_filter(
+            config('rbac.route_permissions'),
+            static fn (array $permissions): bool => in_array('admin.manage', $permissions, true),
+        );
+
+        $this->assertNotEmpty($adminRoutes);
+
+        foreach (array_keys($adminRoutes) as $route) {
+            $this->assertStringContainsString(
+                $route,
+                $inventory,
+                "Administrative route [{$route}] is missing from the security inventory.",
+            );
+        }
+    }
+
+    public function test_public_admin_bootstrap_routes_are_documented_as_narrow_exceptions(): void
+    {
+        $inventory = (string) file_get_contents(base_path('../docs/ADMIN_ENDPOINT_SECURITY.md'));
+
+        foreach ([
+            'GET api/admin/check',
+            'POST api/admin-invitations/accept',
+        ] as $route) {
+            $this->assertContains($route, config('rbac.public_routes'));
+            $this->assertStringContainsString($route, $inventory);
+        }
+    }
+
     /**
      * @param  array<int, string>  $middleware
      * @return array<int, string>
