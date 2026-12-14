@@ -181,7 +181,7 @@ class UserDeletionTest extends TestCase
             ->assertJsonPath('code', 'ACCOUNT_RESTRICTED');
 
         $this->withBearer($admin)->getJson("/api/users/{$student->id}/enrollments")->assertOk()->assertJsonCount(1);
-        $this->withBearer($admin)->getJson('/api/payments')->assertOk()->assertJsonPath('data.0.student_id', $student->id);
+        $this->withBearer($admin)->getJson('/api/admin/payments')->assertOk()->assertJsonPath('data.0.student.id', $student->id);
     }
 
     public function test_deactivation_also_applies_to_staff(): void

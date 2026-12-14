@@ -175,12 +175,14 @@ class PaymentManagementTest extends AdminTestCase
         $this->asAdmin()->getJson('/api/users/' . Str::uuid() . '/payments')->assertNotFound();
     }
 
-    public function test_the_legacy_payments_list_is_unchanged(): void
+    public function test_the_old_unpaginated_payments_list_is_gone_and_the_admin_list_replaces_it(): void
     {
         $this->makePayment($this->makeUser('student'), $this->priced(), ['status' => 'pending']);
 
-        $this->asAdmin()->getJson('/api/payments')->assertOk()->assertJsonCount(1, 'data');
-        $this->asAdmin()->getJson('/api/payments?status=successful')->assertOk()->assertJsonCount(0, 'data');
+        // GET /api/payments returned up to 500 raw rows with bare ids and nothing called it (#185).
+        $this->asAdmin()->getJson('/api/payments')->assertStatus(404);
+        $this->asAdmin()->getJson('/api/admin/payments')->assertOk()->assertJsonPath('total', 1);
+        $this->asAdmin()->getJson('/api/admin/payments?status=successful')->assertOk()->assertJsonPath('total', 0);
     }
 
     // ---- Outstanding balances -----------------------------------------------------------

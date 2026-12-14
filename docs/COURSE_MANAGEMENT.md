@@ -29,7 +29,7 @@ A course is in one of three states, given by `status`: `draft`, `published` or `
 
 | | Draft or archived | Published |
 | --- | --- | --- |
-| In the catalogue (`GET /api/courses`, `?enrollable=true`, featured) | No | Yes |
+| In the catalogue (`GET /api/courses`, `?enrollable=true`) | No | Yes |
 | Course page by link (`GET /api/courses/{slug}`) | `404` for everyone except an administrator | Yes |
 | Any new payment for the course (`POST /api/payments/initiate`), including a balance payment by an enrolled student | Refused (`422`) | Yes |
 | Enrolled by an administrator (`POST /api/enrollments`) | Refused, `422 COURSE_NOT_AVAILABLE` | Yes |
