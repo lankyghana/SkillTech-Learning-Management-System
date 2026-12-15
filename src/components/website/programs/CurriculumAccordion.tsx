@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import clsx from 'clsx'
+import { publicAssetUrl } from '@/utils/assets'
 
 // The course outline as "Website / FAQ item" rows: a question line with a round toggle that
 // turns navy and rotates into a cross when the row is open.
@@ -24,7 +25,7 @@ const Row = ({ row, open, onToggle }: { row: CurriculumRow; open: boolean; onTog
             open ? 'rotate-45 border-[#172554] bg-[#172554]' : 'border-slate-300 bg-white group-hover:border-slate-400'
           )}
         >
-          <img src={open ? '/website/programs/icon-plus-white.svg' : '/website/programs/icon-plus.svg'} alt="" width={18} height={18} />
+          <img src={open ? publicAssetUrl('/website/programs/icon-plus-white.svg') : publicAssetUrl('/website/programs/icon-plus.svg')} alt="" width={18} height={18} />
         </span>
       </button>
       <div id={panelId} className={clsx('grid transition-[grid-template-rows] duration-300 ease-out', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>

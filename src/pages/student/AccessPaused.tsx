@@ -4,6 +4,7 @@ import { format, parseISO } from 'date-fns'
 import { formatCurrency } from '@/utils/format'
 import { useRestrictionStore } from '@/store/restrictionStore'
 import type { StudentRestriction } from '@/services/studentRestrictions'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Access paused" (#63), after the Figma "Student / Access paused (payment restriction)" screen,
 // in the newer portal style. Each paused course is named with its cause. An overdue balance can be
@@ -80,6 +81,9 @@ const RestrictionCard = ({ restriction }: { restriction: StudentRestriction }) =
             Pay {money(restriction.balance_due, restriction.currency)}
           </Link>
         ) : null}
+        <Link to="/dashboard/payments" className={`${button} border border-slate-300 bg-white text-slate-900 hover:bg-slate-50`}>
+          See my payments and schedule
+        </Link>
         <Link to="/help-center" className={`${button} border border-slate-300 bg-white text-slate-900 hover:bg-slate-50`}>
           {hold ? 'Contact the team' : 'Contact finance'}
         </Link>
@@ -90,7 +94,7 @@ const RestrictionCard = ({ restriction }: { restriction: StudentRestriction }) =
 
 const StaysSafe = () => (
   <section aria-labelledby="stays-safe" className="relative overflow-hidden rounded-3xl bg-blue-950 p-[22px] text-white">
-    <img src="/portal/texture-contour.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-[220px] w-[240px] max-w-none opacity-60" />
+    <img src={publicAssetUrl('/portal/texture-contour.svg')} alt="" aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-[220px] w-[240px] max-w-none opacity-60" />
     <h2 id="stays-safe" className="relative text-[17px] font-semibold text-white">
       What stays safe
     </h2>

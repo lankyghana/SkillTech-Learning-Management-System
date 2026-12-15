@@ -63,6 +63,12 @@ class NoticeController extends Controller
         return (new NoticeResource($this->notices->unpublish($request->user(), $id, $request->validated('reason'))->load(self::WITH)))->response();
     }
 
+    /** The matter is dealt with. The student keeps it as history until it is archived. */
+    public function resolve(PublicationActionRequest $request, string $id): JsonResponse
+    {
+        return (new NoticeResource($this->notices->resolve($request->user(), $id, $request->validated('reason'))->load(self::WITH)))->response();
+    }
+
     public function archive(PublicationActionRequest $request, string $id): JsonResponse
     {
         return (new NoticeResource($this->notices->archive($request->user(), $id, $request->validated('reason'))->load(self::WITH)))->response();

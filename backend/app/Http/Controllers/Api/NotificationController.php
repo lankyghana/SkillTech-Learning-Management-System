@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\NotificationResource;
+use App\Support\InstructorScope;
 use App\Support\Notifications\NotificationType;
 use Closure;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -86,7 +87,16 @@ class NotificationController extends Controller
     private function own(Request $request): MorphMany
     {
         $user = $request->user();
+        $query = $user->notifications()->whereIn('type', NotificationType::valuesFor((string) $user->role));
 
-        return $user->notifications()->whereIn('type', NotificationType::valuesFor((string) $user->role));
+        // An instructor reads course activity only for courses they still teach (#76): what was
+        // raised while they taught a course is not shown once the assignment has ended.
+        if ($user->isInstructor()) {
+            $query->where(fn ($visible) => $visible
+                ->whereNotIn('type', NotificationType::courseScoped())
+                ->orWhereIn('data->course_id', InstructorScope::courseIds($user)));
+        }
+
+        return $query;
     }
 }

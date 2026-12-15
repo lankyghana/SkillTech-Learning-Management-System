@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ElementType, type ReactNode } from 'r
 import clsx from 'clsx'
 
 // Fades and lifts its content into place the first time it scrolls into view (website redesign).
-// The motion itself lives in index.css (.site-reveal), which turns it off under reduced motion.
+// The motion itself lives in index.css (.site-reveal).
 
 type Props = {
   children: ReactNode

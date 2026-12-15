@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 import { ArrowIcon } from '../PillButton'
 import { AvatarStack } from './Avatar'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Hero accordion" (Figma 156:141): three photo panels side by side. The open one fills
 // the row and shows its story and a floating widget; the others shrink to 128px with a vertical
@@ -37,7 +38,7 @@ const PANELS: Panel[] = [
   {
     key: 'learners',
     label: 'Learners',
-    image: '/website/panel-learners.jpg',
+    image: publicAssetUrl('/website/panel-learners.jpg'),
     tint: 0.42,
     text: 'Sixteen weeks of live classes, projects you can show, and a mentor who checks in every Friday.',
     to: '/courses',
@@ -56,7 +57,7 @@ const PANELS: Panel[] = [
   {
     key: 'instructors',
     label: 'Instructors',
-    image: '/website/panel-instructors.jpg',
+    image: publicAssetUrl('/website/panel-instructors.jpg'),
     tint: 0.14,
     text: 'Teach a class that shows up. Lessons, grading and your roster in one calm place.',
     to: '/instructor-login',
@@ -81,14 +82,14 @@ const PANELS: Panel[] = [
   {
     key: 'graduates',
     label: 'Graduates',
-    image: '/website/panel-graduates.jpg',
+    image: publicAssetUrl('/website/panel-graduates.jpg'),
     tint: 0,
     text: 'Leave with a certificate, a portfolio and an alumni group that shares real jobs.',
     to: '/register',
     widget: (
       <Widget className="w-[260px]">
         <span className="flex size-9 items-center justify-center rounded-full bg-blue-100">
-          <img src="/website/icon-certificate.svg" alt="" width={20} height={20} />
+          <img src={publicAssetUrl('/website/icon-certificate.svg')} alt="" width={20} height={20} />
         </span>
         <p className="mt-3 font-portal text-[12px] font-semibold uppercase tracking-[0.1em] text-slate-600">Certificate of completion</p>
         <p className="mt-1 font-portal text-[18px] font-semibold text-slate-900">Akosua Mensah</p>
@@ -208,13 +209,13 @@ export const HeroPanels = () => {
                 src={panel.image}
                 alt=""
                 className={clsx(
-                  'absolute inset-0 size-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.65,0,0.35,1)] will-change-transform motion-reduce:transition-none',
+                  'absolute inset-0 size-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.65,0,0.35,1)] will-change-transform',
                   isOpen ? 'scale-100' : 'scale-110'
                 )}
               />
               <span
                 aria-hidden="true"
-                className="absolute inset-0 bg-[#172554] transition-opacity duration-700 motion-reduce:transition-none"
+                className="absolute inset-0 bg-[#172554] transition-opacity duration-700"
                 style={{ opacity: isOpen ? panel.tint : 0.25 }}
               />
 
@@ -226,7 +227,7 @@ export const HeroPanels = () => {
                 aria-expanded={isOpen}
                 aria-controls={`panel-${panel.key}`}
                 className={clsx(
-                  'absolute inset-0 z-10 flex items-center justify-between px-6 text-left transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white/70 motion-reduce:transition-none lg:flex-col-reverse lg:items-center lg:justify-between lg:px-0 lg:pb-12 lg:pt-6',
+                  'absolute inset-0 z-10 flex items-center justify-between px-6 text-left transition-opacity focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-white/70 lg:flex-col-reverse lg:items-center lg:justify-between lg:px-0 lg:pb-12 lg:pt-6',
                   isOpen ? 'pointer-events-none opacity-0 duration-150' : 'opacity-100 duration-500 delay-300'
                 )}
                 tabIndex={isOpen ? -1 : 0}
@@ -243,7 +244,7 @@ export const HeroPanels = () => {
                 id={`panel-${panel.key}`}
                 aria-hidden={!isOpen}
                 className={clsx(
-                  'absolute inset-y-0 left-0 flex w-full flex-col justify-between p-6 transition-[opacity,transform] ease-out sm:p-8 motion-reduce:transition-none lg:w-[560px]',
+                  'absolute inset-y-0 left-0 flex w-full flex-col justify-between p-6 transition-[opacity,transform] ease-out sm:p-8 lg:w-[560px]',
                   isOpen ? 'translate-x-0 opacity-100 duration-500 delay-[350ms]' : 'pointer-events-none -translate-x-3 opacity-0 duration-150'
                 )}
               >
@@ -253,7 +254,7 @@ export const HeroPanels = () => {
                 </div>
                 <div
                   className={clsx(
-                    'origin-bottom-left transition-[transform,opacity] ease-out motion-reduce:transition-none',
+                    'origin-bottom-left transition-[transform,opacity] ease-out',
                     isOpen ? 'translate-y-0 opacity-100 duration-500 delay-[450ms]' : 'translate-y-4 opacity-0 duration-150'
                   )}
                 >
@@ -265,7 +266,7 @@ export const HeroPanels = () => {
 
               <div
                 className={clsx(
-                  'absolute -bottom-px -right-px z-20 transition-opacity motion-reduce:transition-none',
+                  'absolute -bottom-px -right-px z-20 transition-opacity',
                   isOpen ? 'opacity-100 duration-300 delay-500' : 'pointer-events-none opacity-0 duration-150'
                 )}
               >

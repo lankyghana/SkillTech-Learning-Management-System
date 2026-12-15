@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import type { CSSProperties } from 'react'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Assets exported from the Figma design system ("SkillTech" file, Student and Instructor portals).
 // Files live in public/portal/.
@@ -32,7 +33,7 @@ export type PortalIconName =
  * follows `currentColor` (for example blue when the menu item is the current page).
  */
 export const PortalIcon = ({ name, size = 22, className }: { name: PortalIconName; size?: number; className?: string }) => {
-  const url = `url(/portal/icon-${name}.svg)`
+  const url = `url(${publicAssetUrl(`/portal/icon-${name}.svg`)})`
   const style: CSSProperties = {
     width: size,
     height: size,
@@ -50,7 +51,7 @@ export const PortalIcon = ({ name, size = 22, className }: { name: PortalIconNam
 export const PortalLogo = ({ className }: { className?: string }) => (
   <span className={clsx('relative block h-12 w-[168px] shrink-0 overflow-hidden mix-blend-multiply', className)}>
     <img
-      src="/portal/logo.jpg"
+      src={publicAssetUrl('/portal/logo.jpg')}
       alt="SkillTech Cohort"
       className="absolute left-[-10.29%] top-[-86.87%] h-[279.33%] w-[119.62%] max-w-none"
     />

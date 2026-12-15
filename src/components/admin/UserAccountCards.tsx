@@ -50,6 +50,15 @@ export const EnrollmentsCard = ({ user }: { user: AdminUserDetail }) => (
               <div className="flex flex-wrap items-center gap-2">
                 <StatusChip tone={state.tone}>{state.label}</StatusChip>
                 <StatusChip tone={payment.tone}>{payment.label}</StatusChip>
+                {!enrollment.access.withdrawn && !enrollment.access.manually_restricted && (
+                  <Link
+                    to={`/admin/restrictions?enrollment_id=${enrollment.id}&course_title=${encodeURIComponent(enrollment.course?.title ?? '')}&new=1`}
+                    aria-label={`Restrict access to ${enrollment.course?.title ?? 'this course'}`}
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    Restrict
+                  </Link>
+                )}
               </div>
             </li>
           )

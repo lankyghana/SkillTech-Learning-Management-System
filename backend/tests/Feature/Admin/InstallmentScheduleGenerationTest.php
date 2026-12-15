@@ -443,10 +443,10 @@ class InstallmentScheduleGenerationTest extends AdminTestCase
 
         $data = $this->mine($student, $enrolment)->assertOk()->json('data');
 
-        $this->assertSame(['enrollment_id', 'course', 'currency', 'total_minor', 'paid_minor', 'balance_minor', 'installments'], array_keys($data));
+        $this->assertSame(['enrollment_id', 'course', 'currency', 'total_minor', 'paid_minor', 'balance_minor', 'installments', 'overdue'], array_keys($data));
         $this->assertSame([100000, 0, 100000], [$data['total_minor'], $data['paid_minor'], $data['balance_minor']]);
         $this->assertSame(
-            ['id', 'sequence', 'amount_minor', 'paid_minor', 'outstanding_minor', 'currency', 'due_on', 'grace_ends_on', 'status'],
+            ['id', 'sequence', 'amount_minor', 'paid_minor', 'outstanding_minor', 'currency', 'due_on', 'grace_ends_on', 'status', 'overdue', 'days_overdue'],
             array_keys($data['installments'][0]),
             'No plan, issuer or payment details.',
         );

@@ -1,0 +1,1 @@
+import{j as s}from"./index-BGycCnnt.js";const i=({label:a})=>s.jsxs("div",{"aria-busy":"true",className:"space-y-4 py-2",children:[s.jsx("span",{className:"sr-only",children:a}),[0,1,2,3].map(e=>s.jsx("div",{"aria-hidden":"true",className:"h-10 animate-pulse rounded bg-slate-100"},e))]});export{i as T};

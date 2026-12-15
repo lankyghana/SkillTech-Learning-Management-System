@@ -22,7 +22,19 @@ export interface Assignment {
   course_id: string | null
   title: string
   instructions: string | null
+  requirements: string | null
+  max_marks: number | string | null
+  status: 'draft' | 'published' | 'closed' | 'archived'
+  opens_at?: string | null
   due_at: string | null
+  /** What a student may hand in (#69). */
+  submission_type?: 'text' | 'file' | 'text_and_file'
+  allow_late?: boolean
+  /** Instructor lists: how much work there is on it. */
+  submissions_count?: number
+  graded_count?: number
+  /** Student views: whether work is taken right now. */
+  accepts_submissions?: boolean
   created_by: string
   created_at: string
   updated_at: string
@@ -37,6 +49,10 @@ export interface Grade {
   max_score: number
   feedback: string | null
   graded_by: string
+  /** Null until the instructor releases it; students never receive an unreleased grade. */
+  released_at?: string | null
+  /** Student views: the grade was changed after it was released. */
+  amended?: boolean
   created_at: string
   updated_at: string
   grader?: User
@@ -64,6 +80,11 @@ export interface Submission {
   user?: User
   grade?: Grade | null
   submission_files?: SubmissionFile[]
+  /** Instructor lists (#70): handed in after the deadline, marked, and released to the student. */
+  is_late?: boolean
+  is_graded?: boolean
+  grade_released?: boolean
+  grade_outdated?: boolean
 }
 
 // Frontend convenience alias (legacy name used across pages)

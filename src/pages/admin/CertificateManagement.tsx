@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import apiClient from '@/services/apiClient'
+import { certificateErrorMessage, downloadCertificate, type IssuedCertificate } from '@/services/certificates'
 import { Award } from 'lucide-react'
+import { IssueCertificateDialog } from '@/components/admin/IssueCertificateDialog'
 
 type CertificateRow = {
   id: string
@@ -18,41 +20,70 @@ export const CertificateManagement = () => {
   const [items, setItems] = useState<CertificateRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [issuing, setIssuing] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  useEffect(() => {
-    let mounted = true
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
 
-    async function load() {
-      setLoading(true)
-      setError(null)
-
-      try {
-        const { data } = await apiClient.get<CertificateRow[]>('/api/admin/certificates')
-        if (!mounted) return
-        setItems(Array.isArray(data) ? data : [])
-      } catch (e) {
-        if (!mounted) return
-        const apiError = e as { response?: { data?: { message?: string } } }
-        setError(apiError.response?.data?.message || 'Failed to load certificates')
-        setItems([])
-      } finally {
-        if (mounted) setLoading(false)
-      }
-    }
-
-    load()
-    return () => {
-      mounted = false
+    try {
+      const { data } = await apiClient.get<CertificateRow[]>('/api/admin/certificates')
+      const rows = Array.isArray(data) ? data : []
+      setItems(rows)
+      return rows
+    } catch (e) {
+      const apiError = e as { response?: { data?: { message?: string } } }
+      setError(apiError.response?.data?.message || 'Failed to load certificates')
+      setItems([])
+      return null
+    } finally {
+      setLoading(false)
     }
   }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  // Asking for one already issued answers the same certificate, so say so instead of "issued".
+  const issued = async (certificate: IssuedCertificate) => {
+    const before = new Set(items.map((item) => item.id))
+    setIssuing(false)
+    const rows = await load()
+    const row = rows?.find((item) => item.id === certificate.id)
+    setNotice(
+      before.has(certificate.id)
+        ? `${row?.student_name ?? 'The student'} already had a certificate for ${row?.course_title ?? 'this course'}. Nothing changed.`
+        : `Certificate issued to ${row?.student_name ?? 'the student'} for ${row?.course_title ?? 'the course'}.`
+    )
+  }
+
+  const download = async (item: CertificateRow) => {
+    setBusyId(item.id)
+    setError(null)
+
+    try {
+      await downloadCertificate(item.certificate_url)
+    } catch (e) {
+      setError(certificateErrorMessage(e))
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   return (
     <div>
       <AdminPageHeader
         title="Certificate Management"
-        subtitle="Generate and download certificate PDFs."
-        actions={<Button className="gap-2"><Award size={16} /> New template</Button>}
+        subtitle="Issue a certificate to a student who has paid for a course, and download the PDFs."
+        actions={<Button type="button" className="gap-2" onClick={() => { setNotice(null); setIssuing(true) }}><Award size={16} /> Issue certificate</Button>}
       />
+
+      {notice && (
+        <div role="status" className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-sm text-emerald-800">{notice}</div>
+      )}
 
       {error && (
         <div className="mt-4 rounded-2xl border border-red-200 bg-red-50/70 p-3 text-sm text-red-600">{error}</div>
@@ -79,10 +110,8 @@ export const CertificateManagement = () => {
                   Issued {item.issued_at ? new Date(item.issued_at).toLocaleDateString() : '—'}
                 </p>
                 <div className="flex gap-2">
-                  <Button asChild size="sm">
-                    <a href={item.certificate_url} target="_blank" rel="noreferrer">
-                      Download PDF
-                    </a>
+                  <Button type="button" size="sm" onClick={() => download(item)} disabled={busyId === item.id}>
+                    {busyId === item.id ? 'Preparing…' : 'Download PDF'}
                   </Button>
                 </div>
               </div>
@@ -90,6 +119,8 @@ export const CertificateManagement = () => {
           )}
         </div>
       </Card>
+
+      {issuing && <IssueCertificateDialog onClose={() => setIssuing(false)} onIssued={issued} />}
     </div>
   )
 }

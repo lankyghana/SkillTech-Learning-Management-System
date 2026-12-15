@@ -1,6 +1,7 @@
 // Course information and learning materials an instructor manages (#67). The server only allows
 // this on courses the instructor is assigned to, and refuses administrator-only course fields.
 import apiClient from '@/services/apiClient'
+import { uploadExtensions, uploadMaxBytes, uploadProblem } from '@/lib/uploadLimits'
 
 export interface CourseMaterial {
   id: string
@@ -33,8 +34,8 @@ export type NewMaterial = {
 } & ({ file: File; url?: never } | { url: string; file?: never })
 
 /** What the shared upload rules accept for course material (backend UploadRules::COURSE_MATERIAL). */
-export const MATERIAL_EXTENSIONS = ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'zip', 'png', 'jpg', 'jpeg', 'webp', 'mp4']
-export const MATERIAL_MAX_BYTES = 10 * 1024 * 1024
+export const MATERIAL_EXTENSIONS = uploadExtensions('course_material')
+export const MATERIAL_MAX_BYTES = uploadMaxBytes('course_material')
 
 const multipart = { headers: { 'Content-Type': 'multipart/form-data' } }
 
@@ -74,14 +75,7 @@ export const reorderMaterials = async (courseId: string, ids: string[]) =>
   (await apiClient.put<{ data: CourseMaterial[] }>(`${base(courseId)}/order`, { ids })).data.data
 
 /** Checks the browser can make before sending, matching the server's rules. */
-export const fileProblem = (file: File): string | null => {
-  const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
-  if (!MATERIAL_EXTENSIONS.includes(extension)) {
-    return `This type of file is not accepted. Allowed types: ${MATERIAL_EXTENSIONS.join(', ')}.`
-  }
-  if (file.size > MATERIAL_MAX_BYTES) return 'The file may be at most 10 MB.'
-  return null
-}
+export const fileProblem = (file: File): string | null => uploadProblem('course_material', file)
 
 export const fileSize = (bytes: number | null) => {
   if (bytes === null) return ''

@@ -212,7 +212,9 @@ class CourseMaterialsTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2)
             ->assertJsonPath('0.title', 'Week 3 slides')
+            ->assertJsonPath('0.file_name', 'Week 3 slides.pdf')
             ->assertJsonPath('1.title', 'Week 1 slides');
+        $this->assertGreaterThan(0, $this->withBearer($student)->getJson("/api/courses/{$this->course->id}/resources")->json('0.size_bytes'));
 
         // A draft cannot be downloaded by a student, even with its id.
         $this->withBearer($student)->get("/api/resources/{$draft}/download")->assertNotFound();

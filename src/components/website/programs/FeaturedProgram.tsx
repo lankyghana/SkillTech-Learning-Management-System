@@ -5,6 +5,7 @@ import { PillButton } from '@/components/website/PillButton'
 import { Reveal } from '@/components/website/Reveal'
 import { SheetAvatar } from './SheetAvatar'
 import { formatShortDate, resolvePrice, type ProgramCourse } from './programData'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Featured" panel on the Programs page: the most popular course on a blue silk photo, with
 // floating widgets for its next start date, cohort size and price.
@@ -26,7 +27,7 @@ export const FeaturedProgram = ({ course }: { course: ProgramCourse }) => {
   return (
     <Reveal className="group relative flex min-h-[400px] flex-col gap-3.5 overflow-hidden rounded-[32px] px-6 py-8 sm:px-10 sm:py-9">
       <img
-        src="/website/programs/featured-panel.jpg"
+        src={publicAssetUrl('/website/programs/featured-panel.jpg')}
         alt=""
         className="pointer-events-none absolute inset-0 size-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"
       />

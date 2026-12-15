@@ -2,6 +2,8 @@
 
 This document provides details on the custom API endpoints used in the Cohort Enrollment Platform, served by the Laravel backend.
 
+What is common to every endpoint (request rules, response and error shapes, paging, and which endpoints belong to which family) is the [API integration contract](./API_CONTRACT.md). A test fails the build when the frontend calls a route the backend does not have.
+
 ## Authentication
 
 Authentication is handled via Laravel Sanctum. The client must send a bearer token in the `Authorization` header for protected routes.
@@ -33,6 +35,32 @@ An instructor who requests another instructor's course, assignment or submission
 ```
 
 ## Endpoints
+
+### Student grades and results (#59)
+
+`GET /api/student/results` requires an authenticated student with `portal.student` and `assignment.read.self`. It returns an array of courses with results. Only the signed-in student's released grades from courses they are enrolled in are included. Assignment results require `grades.released_at`; quiz results require both a released grade and the quiz's configured results release condition to have been met. Releasing the grade or quiz makes it appear on the next request.
+
+```json
+[
+  {
+    "course_id": "uuid",
+    "course_title": "Web Development",
+    "results": [
+      {
+        "id": "uuid",
+        "type": "assignment",
+        "title": "Accessible page",
+        "score": "82.00",
+        "max_score": "100.00",
+        "feedback": "Good reasoning.",
+        "released_at": "2026-12-08T12:00:00.000000Z"
+      }
+    ]
+  }
+]
+```
+
+Quiz results use `type: "quiz"` and include `questions` with the question prompt, earned and possible score, correctness (when marked), and per-question feedback. A course with no released results is omitted; no released results returns `[]`. Student assignment detail (`GET /api/student/assignments/{id}`) and submission detail (`GET /api/student/submissions/{id}`) also omit an unreleased grade. A student requesting another student's submission receives `404`.
 
 ### Payment verification (#45)
 
@@ -99,6 +127,21 @@ The payment's expected amount and currency, and the enrolment's agreed total, ar
 
 `GET /api/admin/payments/reconciliation` lists these under `verification_mismatches`: `total`, and `payments`, each with `mismatches` (`kind` as `amount_below_expected`, `amount_above_expected` or `currency_differs`, `expected_amount_minor`, `expected_currency`, `provider_amount_minor`, `provider_currency`, `recorded_at`). The list is built from the audit entries, so a case stays listed after it has been reviewed.
 
+### Sign-in, sign-out and the current user (#3)
+
+One set of routes serves the student, instructor and administrator portals. A token is sent as `Authorization: Bearer <token>`. Behaviour, lifetimes and the restricted-account rules are in [AUTHENTICATION.md](./AUTHENTICATION.md).
+
+| Route | Body | Answers |
+| --- | --- | --- |
+| `POST /api/register` | `name`, `email`, `phone`, `password` | `201` with `next_step` and `enrollment_intent_id`; no token. Always creates a `student`: a `role` in the request is ignored. `422`, `429`. |
+| `POST /api/login` | `email`, `password`, `login_as` (`student`, `instructor` or `admin`) | `200` with `user` and `token`; or `next_step: select-course` and no token for a student who has not finished enrolling. `401` for a wrong password or an unknown address, with the same body. `403 ROLE_MISMATCH` when `login_as` is not the account's role, `403 ACCOUNT_RESTRICTED`, `409 ACCOUNT_CHANGED`, `429 TOO_MANY_ATTEMPTS`. A student whose course access is paused can still sign in. |
+| `GET /api/user` | none | The signed-in account, including `role`, which the portals route by. `401` without a valid token. |
+| `POST /api/logout` | none | `200`. Deletes the presented token, so it then answers `401` everywhere. Other sessions of the account are unaffected. Allowed for a restricted or unpaid account. |
+| `POST /api/password/reset-request` | `email` | `200` with the same message for every address. |
+| `POST /api/password/reset` | `email`, `token`, `password`, `password_confirmation` | `200`, or `422` for an invalid or used link. Ends every session of the account. |
+
+Email verification is below. Password change for a signed-in user is `POST /api/user/password`.
+
 ### Email verification (#3)
 
 Public routes; behaviour and configuration are described in [AUTHENTICATION.md](./AUTHENTICATION.md).
@@ -120,6 +163,8 @@ Public routes; behaviour and configuration are described in [AUTHENTICATION.md](
 - Each change is audited as `user.deactivated` or `user.reactivated` with the administrator, the account, the reason and the time.
 
 `GET /api/users/{id}` includes `is_protected`.
+
+`GET /api/admin/roles` (`admin.manage`) lists the roles, lowest authority first: `{ "data": [{ "role", "rank", "permissions": [...], "can_grant": [...], "users": { "total", "active" } }] }`. A role an actor may not give is refused with `403` and `code: ROLE_GRANT_NOT_ALLOWED`. Rules: [RBAC.md](./RBAC.md), "Role assignment".
 
 ### Instructor assignments (#37)
 
@@ -263,7 +308,7 @@ Only instructors (`portal.instructor`). Both endpoints use `InstructorScope`, so
 | `deadlines` | Up to 5 upcoming assignments, soonest first (`id`, `title`, `course_id`, `course_title`, `due_at`, `submissions_count`). |
 | `grading_queue` | Up to 5 ungraded submissions, oldest first (`submission_id`, `assignment_id`, `assignment_title`, `course_title`, `student { id, name, avatar_url }`, `submitted_at`, `late_by_minutes`, 0 when on time). These are the items that need the instructor's action. |
 
-The platform does not record lesson progress or quizzes yet, so the dashboard has no progress or quiz figures; they can be added with #55 and #72/#73.
+Lesson progress is now recorded (#55, see `docs/COURSE_PROGRESS.md`), but this dashboard does not show student progress or quiz figures yet; they can be added with #65 and #73.
 
 ## Administrator dashboard (#28)
 
@@ -316,13 +361,15 @@ The same rules return `403` with `OUTSTANDING_BALANCE` (sent to `/pay-balance/:c
 
 ## Student installment schedule (#43)
 
-`GET /api/student/enrollments/{enrollment}/installments` (students only, `portal.student` + `financial.read.self`). The student's own schedule for one enrolment, with the enrolment's total, paid amount and balance in minor units; `installments` is `[]` when none was issued. Another student's enrolment, an unknown id or a withdrawn enrolment is `404`. Shape, statuses and how schedules are generated: [implementation/PHASE_3_INSTALLMENT_SCHEDULES.md](implementation/PHASE_3_INSTALLMENT_SCHEDULES.md).
+`GET /api/student/enrollments/{enrollment}/installments` (students only, `portal.student` + `financial.read.self`). The student's own schedule for one enrolment, with the enrolment's total, paid amount and balance in minor units; `installments` is `[]` when none was issued. Each installment also has `overdue` (boolean) and `days_overdue` (whole days since its grace period ended, `0` unless overdue), and `data.overdue` totals them: `{ installments, outstanding_minor }`. `GET /api/student/enrollments` adds `overdue_installments` to each enrolment. How overdue is decided and kept: [OVERDUE_DETECTION.md](OVERDUE_DETECTION.md). Another student's enrolment, an unknown id or a withdrawn enrolment is `404`. Shape, statuses and how schedules are generated: [implementation/PHASE_3_INSTALLMENT_SCHEDULES.md](implementation/PHASE_3_INSTALLMENT_SCHEDULES.md).
 
 ## Course information and learning materials (#67)
 
 All of these need `teaching.manage` and are limited to administrators and the instructors currently assigned to the course (`CoursePolicy::teach`); any other course returns `403`.
 
 **Course fields.** `PUT /api/courses/{id}` accepts `title`, `short_description`, `description` and the thumbnail from an instructor. `price`, `price_minor`, `currency`, `start_date`, `end_date`, `duration_weeks`, `status` and `published` are administrator-only: if an instructor sends any of them the request is refused with `403`, `code: ADMIN_ONLY_FIELDS` and the `fields` it named, and nothing is saved. Assigned instructors can edit draft courses too.
+
+**Publication and visibility.** An administrator manages every course. `status` (`draft`, `published`, `archived`) and `published` must agree if both are sent (`422` otherwise); unpublishing removes a course from the catalogue and keeps every enrolment. Rules, the start-date override and the audit events: [COURSE_MANAGEMENT.md](./COURSE_MANAGEMENT.md).
 
 **Creating a course.** A course an instructor creates with `POST /api/courses` is an unpublished draft with no price, in the platform currency: `price`, `price_minor`, `currency`, `status` and `published` are ignored, and an administrator sets them afterwards. `start_date` is still required.
 
@@ -342,6 +389,40 @@ All of these need `teaching.manage` and are limited to administrators and the in
 Each material is returned as `id`, `course_id`, `title`, `description`, `type` (`file` or `link`), `published`, `position`, `file_name`, `file_extension`, `size_bytes`, `url` (a short-lived signed download link for files) and `updated_at`.
 
 Files use the shared course-material rules (`UploadRules::COURSE_MATERIAL`: pdf, doc, docx, ppt, pptx, xls, xlsx, zip, png, jpg, jpeg, webp, mp4; content checked; at most 10 MB) and are stored privately under `course-files/{courseId}/` with a random name. Students get only published materials from `GET /api/courses/{courseId}/resources`, in the instructor's order, and `GET /api/resources/{id}/download` returns `404` for a draft unless the caller teaches the course. Every change is recorded in the audit log (`course.material.added`, `.updated`, `.replaced`, `.removed`, `.reordered`).
+
+## Quiz authoring (#72)
+
+All of these need `teaching.manage` and are limited to administrators and the instructors currently assigned to the quiz's course (`CoursePolicy::teach`); any other course returns `403`. Question types, configuration, publication and the rule for editing a quiz that has attempts: [QUIZ_AUTHORING.md](QUIZ_AUTHORING.md).
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/courses/{courseId}/quizzes` | The course's quizzes, drafts included, archived ones left out. |
+| `POST /api/courses/{courseId}/quizzes` | `title` plus any configuration. A draft. `201`. |
+| `GET /api/quizzes/{id}` | The quiz with its questions, options, correct answers and model answers. |
+| `PUT /api/quizzes/{id}` | Configuration: `title`, `instructions`, `module_id`, `opens_at`, `closes_at`, `duration_minutes`, `max_attempts`, `attempt_scoring`, `pass_marks`, `shuffle_questions`, `results_release`. |
+| `DELETE /api/quizzes/{id}` | `{"data": {"outcome": "deleted" or "archived"}}`; archived when it has attempts. |
+| `POST /api/quizzes/{id}/publish` and `/unpublish` | Show it to students or return it to draft. `422` with the reasons when it is incomplete or has attempts. |
+| `POST /api/quizzes/{id}/questions` | `type`, `prompt`, `marks`, and by type `options`, `correct_answer`, `accepted_answers`, `case_sensitive`, `model_answer`. `201`. |
+| `PUT /api/quizzes/{id}/questions/{questionId}` | The same fields (the type cannot change). With attempts only `prompt` and `model_answer`. |
+| `DELETE /api/quizzes/{id}/questions/{questionId}` | Refused with attempts. |
+| `PUT /api/quizzes/{id}/questions/order` | `ids`: every question exactly once. |
+
+Every answer is `{"data": quiz}`, the quiz with `questions`, `questions_count`, `attempts_count`, `total_marks` and `locked`.
+
+## Taking quizzes (#58)
+
+Students only (`portal.student` and `quiz.take.self`), on published quizzes of courses they are enrolled in. A draft, archived or other course's quiz, and another student's attempt, are `404`. A course the student's access to is paused (payment, restriction, start date) is refused with that course's usual `403` and `code`. Timing, the interrupted-attempt rule and marking: [QUIZ_PARTICIPATION.md](QUIZ_PARTICIPATION.md).
+
+| Method and path | Does |
+| --- | --- |
+| `GET /api/student/quizzes` | Published quizzes with `availability` (`upcoming`, `open`, `closed`), attempts used and remaining, `in_progress_attempt_id`, `can_start` and, when not, `blocked: {code, message}`. |
+| `GET /api/student/quizzes/{id}` | The same plus `instructions` and the student's own `attempts`. |
+| `POST /api/student/quizzes/{id}/attempts` | Starts an attempt (`201`), or returns the one in progress (`200`). `403` with `code` `QUIZ_NOT_OPEN`, `QUIZ_CLOSED` or `ATTEMPTS_EXHAUSTED`. |
+| `GET /api/student/quiz-attempts/{id}` | The attempt. While in progress: `questions` (no correct answers), the `answers` saved so far, `expires_at`, `server_time` and `seconds_remaining`. If time is up it is submitted first. |
+| `PUT /api/student/quiz-attempts/{id}/answers` | `answers`: a list of `{question_id, selected_option_ids}` or `{question_id, answer_text}`; each overwrites the earlier answer to that question. `409` with `code` `ATTEMPT_EXPIRED` (time is up; the attempt was submitted with what was saved) or `ATTEMPT_ENDED`. |
+| `POST /api/student/quiz-attempts/{id}/submit` | Optional final `answers`, then submits. Safe to repeat. After the deadline the answers in the request are not saved. |
+
+An attempt's `status` is `in_progress`, then `graded` (nothing left for an instructor to mark) or `awaiting_review`. `timed_out` says it ended by the clock. `result` (`score`, `total_marks`, `passed`) is present only on a graded attempt whose quiz's results are released.
 
 ## Announcements (#40)
 
@@ -376,6 +457,8 @@ Each module is returned as `id`, `title`, `description`, `published`, `position`
 An instructor's lesson `content` may not link an older upload that belongs to another course (`422`).
 
 **What students see.** A lesson reaches students only when both it and its module are published. `GET /api/courses/{id}/curriculum` leaves out draft modules and draft lessons for everyone except the people who teach the course, who also get a `published` field on each; `GET /api/student/courses/{id}/dashboard` lists published modules only. Both follow the instructor's order.
+
+**Lesson completion and progress (#55).** `PUT` and `DELETE /api/student/courses/{courseId}/lessons/{lessonId}/completion` mark a lesson complete or not for the signed-in student (repeatable; `404` unless enrolled and the lesson is visible in the course; `503` before the migration has run). `GET /api/student/dashboard`, `GET /api/student/courses` and `GET /api/student/courses/{courseId}/dashboard` all return the same `progress_percentage`, `completed_lessons` and `total_lessons`; the last also marks each lesson `completed`. The definition and rules are in `docs/COURSE_PROGRESS.md`.
 
 **Removal rule.** Removing a module or lesson never erases it. It is archived (soft deleted): it disappears for students and from the editor, but the row and its id stay, so progress recorded against it (#55) is kept. Removing a module archives its lessons too. The administrator's whole-curriculum save (`POST /api/admin/courses/{id}/curriculum`) follows the same rule for the rows it replaces, and keeps each module's and lesson's `published` value when it is sent (left out, it is published, as before).
 

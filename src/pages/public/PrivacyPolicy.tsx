@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Reveal } from '@/components/website/Reveal'
 import { Accent, Eyebrow } from '@/components/website/SectionTitle'
 import { Container, PageTitle } from '@/components/website/info/InfoShared'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Privacy policy" (Figma 159:947): header with a PDF button, then an "On this page"
 // list beside the policy. The list highlights the section in view and jumps to it on click.
@@ -247,9 +248,9 @@ export const PrivacyPolicy = () => {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 self-start rounded-full border border-slate-300 bg-white px-[18px] py-3 text-[14px] font-semibold text-slate-900 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-16px_rgba(15,23,42,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 motion-reduce:transition-none sm:self-auto print:hidden"
+              className="inline-flex items-center gap-2 self-start rounded-full border border-slate-300 bg-white px-[18px] py-3 text-[14px] font-semibold text-slate-900 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-16px_rgba(15,23,42,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:self-auto print:hidden"
             >
-              <img src="/website/info/icon-download.svg" alt="" width={18} height={18} />
+              <img src={publicAssetUrl('/website/info/icon-download.svg')} alt="" width={18} height={18} />
               Download PDF
             </button>
           </Reveal>
@@ -269,7 +270,7 @@ export const PrivacyPolicy = () => {
                     onClick={() => setActive(section.id)}
                     aria-current={active === section.id ? 'location' : undefined}
                     className={clsx(
-                      'block whitespace-nowrap rounded-[14px] px-3.5 py-[11px] text-[15px] transition-colors duration-200 motion-reduce:transition-none',
+                      'block whitespace-nowrap rounded-[14px] px-3.5 py-[11px] text-[15px] transition-colors duration-200',
                       active === section.id ? 'bg-blue-50 font-semibold text-blue-600' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                     )}
                   >

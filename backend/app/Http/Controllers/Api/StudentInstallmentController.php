@@ -42,6 +42,11 @@ class StudentInstallmentController extends Controller
                 'paid_minor' => $this->minor($row->amount_paid),
                 'balance_minor' => $this->minor($row->balance_due),
                 'installments' => $installments,
+                // What is past its due date and grace period, from the same rule as the rows above.
+                'overdue' => [
+                    'installments' => count(array_filter($installments, fn (array $i) => $i['overdue'])),
+                    'outstanding_minor' => (int) array_sum(array_map(fn (array $i) => $i['overdue'] ? $i['outstanding_minor'] : 0, $installments)),
+                ],
             ],
         ]);
     }

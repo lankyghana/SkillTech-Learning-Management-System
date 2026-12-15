@@ -3,14 +3,16 @@ import { assignmentsService } from '@/services/assignments'
 
 // Issue #103: pins each assignment call to its Laravel route (backend/routes/api.php).
 
-vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), post: vi.fn() } }))
+vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
 
 const get = vi.mocked(apiClient.get)
 const post = vi.mocked(apiClient.post)
+const put = vi.mocked(apiClient.put)
 
 beforeEach(() => {
   get.mockReset()
   post.mockReset()
+  put.mockReset()
 })
 
 describe('assignmentsService', () => {
@@ -55,5 +57,43 @@ describe('assignmentsService', () => {
     await assignmentsService.gradeSubmission('s1', { score: 85, maxScore: 100, feedback: 'Good work' })
 
     expect(post).toHaveBeenCalledWith('/api/submissions/s1/grade', { score: 85, max_score: 100, feedback: 'Good work' })
+  })
+  it('moves an assignment through its lifecycle with the lifecycle routes', async () => {
+    post.mockResolvedValue({ data: { id: 'a1' } })
+
+    await assignmentsService.publishAssignment('a1')
+    await assignmentsService.closeAssignment('a1')
+    await assignmentsService.archiveAssignment('a1')
+
+    expect(post.mock.calls.map((call) => call[0])).toEqual(['/api/assignments/a1/publish', '/api/assignments/a1/close', '/api/assignments/a1/archive'])
+  })
+
+  it('updates with PUT /api/assignments/{id}, sending only what was given', async () => {
+    put.mockResolvedValueOnce({ data: { id: 'a1' } })
+
+    await assignmentsService.updateAssignment('a1', { title: 'New title' })
+
+    expect(put).toHaveBeenCalledWith('/api/assignments/a1', { title: 'New title' })
+  })
+
+  it('lists archived work, missing work, and releases grades', async () => {
+    get.mockResolvedValue({ data: [] })
+    post.mockResolvedValue({ data: {} })
+
+    await assignmentsService.listArchived()
+    await assignmentsService.listMissing('a1')
+    await assignmentsService.releaseGrade('s1')
+    await assignmentsService.releaseAllGrades('a1')
+
+    expect(get.mock.calls.map((call) => call[0])).toEqual(['/api/assignments?status=archived', '/api/assignments/a1/missing'])
+    expect(post.mock.calls.map((call) => call[0])).toEqual(['/api/submissions/s1/grade/release', '/api/assignments/a1/grades/release'])
+  })
+
+  it('asks for a grade to be released as it is saved', async () => {
+    post.mockResolvedValueOnce({ data: { score: 9 } })
+
+    await assignmentsService.gradeSubmission('s1', { score: 9, release: true })
+
+    expect(post).toHaveBeenCalledWith('/api/submissions/s1/grade', { score: 9, release: true })
   })
 })

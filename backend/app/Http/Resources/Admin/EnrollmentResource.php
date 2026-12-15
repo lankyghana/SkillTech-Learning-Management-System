@@ -55,6 +55,10 @@ class EnrollmentResource extends JsonResource
             'balance_due' => (float) $enrollment->balance_due,
             'balance_minor' => $this->minor($enrollment->balance_due),
             'payment_deadline' => $enrollment->payment_deadline?->toIso8601String(),
+            // How many installments are overdue; null where the enrolment was not loaded with the count.
+            'overdue_installments' => $enrollment->getAttribute('overdue_installments_count') === null
+                ? null
+                : ($withdrawn ? 0 : (int) $enrollment->getAttribute('overdue_installments_count')),
             'access' => [
                 'withdrawn' => $withdrawn,
                 'overdue' => ! $withdrawn && EnrollmentAccessService::isOverdue($enrollment),

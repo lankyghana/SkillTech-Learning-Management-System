@@ -61,11 +61,12 @@ const periodOf = (course: AdminCourse) => {
 }
 
 export const CourseManagement = () => {
-  const { state, retry, refresh, removeCourse } = useAdminCourses()
+  const { state, retry, refresh, removeCourse, setCourseStatus } = useAdminCourses()
   const [managing, setManaging] = useState<AdminCourse | null>(null)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<AdminCourse['status'] | 'all'>('all')
-  const [deleteError, setDeleteError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [changing, setChanging] = useState<string | null>(null)
 
   const courses = useMemo(() => (state.status === 'ready' ? state.courses : []), [state])
 
@@ -81,12 +82,35 @@ export const CourseManagement = () => {
   const handleDelete = async (course: AdminCourse) => {
     if (!confirm('Delete this course? This action cannot be undone.')) return
 
-    setDeleteError('')
+    setActionError('')
     try {
       await apiClient.delete(`/api/courses/${course.id}`)
       removeCourse(course.id)
     } catch (error) {
-      setDeleteError(apiErrorMessage(error, 'Failed to delete the course.'))
+      setActionError(apiErrorMessage(error, 'Failed to delete the course.'))
+    }
+  }
+
+  /** Publishing offers the course in the catalogue; unpublishing takes it out and keeps every enrolment. */
+  const handlePublication = async (course: AdminCourse, status: 'published' | 'draft') => {
+    if (
+      status === 'draft' &&
+      !confirm(
+        'Unpublish this course? It leaves the catalogue and no one new can enrol. Students already enrolled keep their enrolment and their access, but no payment can be made for the course until it is published again.'
+      )
+    ) {
+      return
+    }
+
+    setActionError('')
+    setChanging(course.id)
+    try {
+      await apiClient.put(`/api/courses/${course.id}`, { status })
+      setCourseStatus(course.id, status)
+    } catch (error) {
+      setActionError(apiErrorMessage(error, status === 'published' ? 'Failed to publish the course.' : 'Failed to unpublish the course.'))
+    } finally {
+      setChanging(null)
     }
   }
 
@@ -143,9 +167,9 @@ export const CourseManagement = () => {
         )}
       </div>
 
-      {deleteError && (
+      {actionError && (
         <div role="alert" className="mb-4 rounded-[20px] border border-red-200 bg-red-50 px-5 py-3 text-sm text-red-800">
-          {deleteError}
+          {actionError}
         </div>
       )}
 
@@ -211,6 +235,15 @@ export const CourseManagement = () => {
                             <Link to={`/admin/courses/${course.id}/curriculum`} aria-label={`Curriculum for ${course.title}`} className={`${actionStyles} text-primary`}>
                               Curriculum
                             </Link>
+                            <button
+                              type="button"
+                              onClick={() => handlePublication(course, course.status === 'published' ? 'draft' : 'published')}
+                              disabled={changing === course.id}
+                              aria-label={`${course.status === 'published' ? 'Unpublish' : 'Publish'} ${course.title}`}
+                              className={`${actionStyles} text-primary disabled:opacity-50`}
+                            >
+                              {course.status === 'published' ? 'Unpublish' : 'Publish'}
+                            </button>
                             <button type="button" onClick={() => handleDelete(course)} aria-label={`Delete ${course.title}`} className={`${actionStyles} text-red-600`}>
                               Delete
                             </button>

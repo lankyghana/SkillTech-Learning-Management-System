@@ -5,16 +5,22 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseInstructor;
-use App\Support\AuditTrail;
+use App\Support\Admin\Refused;
 use App\Support\AdminRefusals;
+use App\Support\AuditTrail;
 use App\Support\CourseFields;
+use App\Support\CourseTeachers;
 use App\Support\Currency;
 use App\Support\Payments\CourseLock;
 use App\Support\UploadRules;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CourseController extends Controller
 {
@@ -86,27 +92,15 @@ class CourseController extends Controller
     public function adminIndex(Request $request)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException;
+            throw new AuthorizationException;
         }
 
         return $this->index($request);
     }
 
-    public function featured()
-    {
-        $featuredCourses = Course::where('is_featured', true)
-            ->with('instructor:id,name,email')
-            ->published()
-            ->latest()
-            ->take(3)
-            ->get();
-
-        return response()->json($featuredCourses);
-    }
-
     public function store(Request $request)
     {
-        \Illuminate\Support\Facades\Gate::authorize('create', Course::class);
+        Gate::authorize('create', Course::class);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -123,6 +117,8 @@ class CourseController extends Controller
             'max_students' => 'nullable|integer|min:1',
             'thumbnail_path' => 'nullable|string',
         ]);
+
+        $this->assertPublicationAgrees($validated);
 
         $validated['start_date'] = Carbon::parse((string) $validated['start_date'])->utc();
         if (! empty($validated['end_date'])) {
@@ -201,6 +197,9 @@ class CourseController extends Controller
             return redirect()->to('/api/courses/' . $course->slug, 301);
         }
 
+        // Who teaches it now, as they describe themselves (#77).
+        $course->setAttribute('instructors', CourseTeachers::for($course));
+
         return response()->json($course);
     }
 
@@ -210,7 +209,7 @@ class CourseController extends Controller
     public function adminShow(Request $request, string $id)
     {
         if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new \Illuminate\Auth\Access\AuthorizationException;
+            throw new AuthorizationException;
         }
 
         $course = Course::with(['instructor:id,name,email,avatar_url,bio'])
@@ -222,7 +221,7 @@ class CourseController extends Controller
     public function update(Request $request, string $id)
     {
         $course = Course::findOrFail($id);
-        \Illuminate\Support\Facades\Gate::authorize('update', $course);
+        Gate::authorize('update', $course);
 
         // An assigned instructor edits the teaching content only, on drafts too (they prepare
         // them). Price, currency, schedule and publication are refused outright (#67).
@@ -256,6 +255,10 @@ class CourseController extends Controller
             'thumbnail_path' => 'nullable|string',
             'currency' => 'nullable|string|size:3',
         ]);
+
+        if ($request->user()->isAdmin()) {
+            $this->assertPublicationAgrees($validated);
+        }
 
         if (array_key_exists('start_date', $validated) && $validated['start_date'] !== null) {
             // Do not allow changing start_date after the course has started, unless the user is an admin.
@@ -294,12 +297,13 @@ class CourseController extends Controller
 
         // Keep status/published consistent for admins.
         if ($request->user()->isAdmin()) {
-            if (array_key_exists('published', $validated)) {
-                $validated['published'] = (bool) $validated['published'];
-                $validated['status'] = $validated['published'] ? 'published' : 'draft';
-            }
+            // The status says more than the flag (a course is archived, not only unpublished), so
+            // where both are given, which must agree, the status is kept.
             if (array_key_exists('status', $validated)) {
                 $validated['published'] = ((string) $validated['status']) === 'published';
+            } elseif (array_key_exists('published', $validated)) {
+                $validated['published'] = (bool) $validated['published'];
+                $validated['status'] = $validated['published'] ? 'published' : 'draft';
             }
         }
 
@@ -349,6 +353,25 @@ class CourseController extends Controller
     }
 
     /**
+     * `status` and `published` describe the same thing (published means status is "published").
+     * A request that gives both and disagrees is refused, rather than letting one quietly win (#35).
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assertPublicationAgrees(array $validated): void
+    {
+        if (($validated['published'] ?? null) === null || ! array_key_exists('status', $validated)) {
+            return;
+        }
+
+        if ((bool) $validated['published'] !== ((string) $validated['status'] === 'published')) {
+            throw ValidationException::withMessages([
+                'status' => 'The status "' . $validated['status'] . '" contradicts published = ' . ((bool) $validated['published'] ? 'true' : 'false') . '. Send one of them.',
+            ]);
+        }
+    }
+
+    /**
      * A course's currency is fixed once anyone has paid or enrolled. What an enrolment has paid is
      * counted in the course's currency only (see PaidAmount), so changing it would make every
      * earlier payment stop counting. Setting the currency it already has is not a change.
@@ -367,7 +390,7 @@ class CourseController extends Controller
         ];
 
         if (array_sum($records) > 0) {
-            throw new \App\Support\Admin\Refused(
+            throw new Refused(
                 409,
                 'COURSE_CURRENCY_LOCKED',
                 'This course already has enrolments or payments, so its currency cannot be changed. Create a new course in the other currency instead.',
@@ -378,7 +401,7 @@ class CourseController extends Controller
 
     public function destroy(Request $request, string $id)
     {
-        \Illuminate\Support\Facades\Gate::authorize('delete', Course::findOrFail($id));
+        Gate::authorize('delete', Course::findOrFail($id));
 
         return DB::transaction(function () use ($id, $request) {
             $course = Course::query()->lockForUpdate()->findOrFail($id);
@@ -393,9 +416,9 @@ class CourseController extends Controller
                 // Tables added by the Phase 3 migrations. Their foreign keys refuse the delete, so a
                 // row is reported here instead of surfacing as a database error. Skipped until the
                 // tables exist, so deleting a course works on either side of those migrations.
-                'installment_plans' => \Illuminate\Support\Facades\Schema::hasTable('installment_plans')
+                'installment_plans' => Schema::hasTable('installment_plans')
                     ? DB::table('installment_plans')->where('course_id', $course->id)->count() : 0,
-                'notices' => \Illuminate\Support\Facades\Schema::hasTable('notices')
+                'notices' => Schema::hasTable('notices')
                     ? DB::table('notices')->where('course_id', $course->id)->count() : 0,
                 'submissions' => DB::table('submissions')
                     ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')

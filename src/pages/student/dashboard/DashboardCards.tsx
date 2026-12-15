@@ -5,6 +5,7 @@ import { format } from 'date-fns'
 import { PortalIcon } from '@/components/layouts/portal/PortalAssets'
 import { shortDate } from '@/pages/student/dashboard/dates'
 import { getStudentAnnouncements, type StudentAnnouncement } from '@/services/studentAnnouncements'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Cards for the student dashboard, laid out after the Figma "Student / Dashboard" screen.
 
@@ -39,7 +40,7 @@ type StatCardProps = {
 export const StatCard = ({ label, value, note, to, highlight }: StatCardProps) => (
   <div className={clsx('relative flex flex-col gap-2.5 overflow-hidden rounded-3xl p-[22px]', highlight ? 'bg-primary text-white' : 'bg-white text-slate-900')}>
     {highlight ? (
-      <img src="/portal/texture-rings.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -left-[37px] -top-[34px] h-[200px] w-[300px] max-w-none" />
+      <img src={publicAssetUrl('/portal/texture-rings.svg')} alt="" aria-hidden="true" className="pointer-events-none absolute -left-[37px] -top-[34px] h-[200px] w-[300px] max-w-none" />
     ) : null}
     <div className="relative flex items-center gap-3">
       <p className="flex-1 text-base font-semibold">{label}</p>
@@ -359,7 +360,7 @@ export const FocusTimerCard = ({ label }: { label: string }) => {
 
   return (
     <section aria-label="Focus timer" className="relative flex min-h-[260px] flex-col gap-2.5 overflow-hidden rounded-3xl bg-blue-950 p-[22px] text-white">
-      <img src="/portal/texture-swirl.svg" alt="" aria-hidden="true" className="pointer-events-none absolute left-5 top-[27px] h-80 w-80 max-w-none" />
+      <img src={publicAssetUrl('/portal/texture-swirl.svg')} alt="" aria-hidden="true" className="pointer-events-none absolute left-5 top-[27px] h-80 w-80 max-w-none" />
       <p className="relative text-[17px] font-semibold">Focus timer</p>
       <div className="flex-1" />
       <p className="relative font-portal-mono text-[44px] font-medium tracking-[-0.02em]" aria-live="polite" aria-atomic="true" role="timer">

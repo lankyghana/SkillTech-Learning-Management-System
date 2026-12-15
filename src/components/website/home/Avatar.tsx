@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Avatar" from the Figma file: one round crop of the shared avatar sheet (/website/avatars.jpg).
 // Each person is a fixed offset into the sheet, scaled so any size from 24 to 96px works.
@@ -27,7 +28,7 @@ export const Avatar = ({ person, size = 40, className, decorative = true }: Prop
       className={clsx('relative inline-block shrink-0 overflow-hidden rounded-full bg-blue-100', className)}
       style={{ width: size, height: size }}
     >
-      <img src="/website/avatars.jpg" alt="" className="absolute max-w-none" style={{ width: '434.78%', height: '434.78%', left: `${p.left}%`, top: `${p.top}%` }} />
+      <img src={publicAssetUrl('/website/avatars.jpg')} alt="" className="absolute max-w-none" style={{ width: '434.78%', height: '434.78%', left: `${p.left}%`, top: `${p.top}%` }} />
     </span>
   )
 }

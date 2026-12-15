@@ -9,6 +9,7 @@ import { AuthField, PasswordToggle } from '@/components/website/auth/AuthField'
 import { useAuthStore } from '@/store/authStore'
 import { usePortalRedirect } from '@/hooks/usePortalRedirect'
 import { RoleMismatchError } from '@/store/authStore'
+import { publicAssetUrl } from '@/utils/assets'
 
 interface LoginForm {
   email: string
@@ -64,7 +65,7 @@ export const AdminLogin = () => {
       }
     >
       <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-[13px] font-semibold text-slate-900">
-        <img src="/website/auth/icon-lock-small.svg" alt="" width={14} height={14} />
+        <img src={publicAssetUrl('/website/auth/icon-lock-small.svg')} alt="" width={14} height={14} />
         Restricted
       </span>
       <AuthHeading lead="Admin" accent="sign in" />
@@ -101,7 +102,7 @@ export const AdminLogin = () => {
         </AuthButton>
 
         <p className="flex w-full items-center gap-2.5 rounded-2xl bg-amber-50 px-4 py-3.5 text-sm font-semibold text-slate-900">
-          <img src="/website/auth/icon-shield.svg" alt="" width={20} height={20} className="shrink-0" />
+          <img src={publicAssetUrl('/website/auth/icon-shield.svg')} alt="" width={20} height={20} className="shrink-0" />
           Admin actions are recorded in the audit log.
         </p>
       </form>

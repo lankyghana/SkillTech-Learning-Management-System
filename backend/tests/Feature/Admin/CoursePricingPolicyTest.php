@@ -137,9 +137,14 @@ class CoursePricingPolicyTest extends AdminTestCase
         return $plan;
     }
 
+    /**
+     * What was issued: every column except the state (status, updated_at), which a payment
+     * correctly brings up to date (#46).
+     */
     private function schedule(string $enrollmentId): string
     {
-        return DB::table('student_installments')->where('enrollment_id', $enrollmentId)->orderBy('id')->get()->toJson();
+        return DB::table('student_installments')->where('enrollment_id', $enrollmentId)->orderBy('id')->get()
+            ->map(fn ($row) => collect((array) $row)->except(['status', 'updated_at'])->all())->toJson();
     }
 
     // ---- New and existing enrolments ------------------------------------------------------

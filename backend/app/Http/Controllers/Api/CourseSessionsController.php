@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseSession;
 use App\Support\CourseAccess;
 use App\Support\LessonFiles;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -17,7 +19,7 @@ class CourseSessionsController extends Controller
         $course = Course::query()->find($courseId);
 
         if (! CourseAccess::isParticipant($user, $courseId)) {
-            throw new \Illuminate\Auth\Access\AuthorizationException;
+            throw new AuthorizationException;
         }
 
         $course = Course::query()->find($courseId);
@@ -43,7 +45,7 @@ class CourseSessionsController extends Controller
                     'title' => $row->title,
                     'description' => $row->description,
                     'meeting_link' => $row->meeting_link,
-                    'scheduled_at' => (string) $row->scheduled_at,
+                    'scheduled_at' => CourseSession::iso($row->scheduled_at),
                     'duration_minutes' => (int) $row->duration_minutes,
                     'status' => $row->status,
                     'recording_url' => LessonFiles::address($row->recording_url, $course, $user, $entitled),

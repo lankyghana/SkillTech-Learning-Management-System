@@ -11,7 +11,8 @@ import { paymentStatus, shortDate } from '@/components/admin/adminStatus'
 import { useAdminQuery } from '@/hooks/useAdminQuery'
 import { useListParams } from '@/hooks/useListParams'
 import { formatMinor } from '@/lib/money'
-import { listPayments } from '@/services/adminApi'
+import { listPayments, listStudentPayments } from '@/services/adminApi'
+import type { Payment } from '@/types/adminApi'
 
 const PER_PAGE = 25
 
@@ -57,11 +58,19 @@ const CurrencyCodeInput = ({ value, onCommit, className }: { value: string; onCo
   )
 }
 
+/** The installment(s) a confirmed payment settled, in words; a payment that is not confirmed settles none. */
+const settles = (payment: Payment) => {
+  if (payment.status !== 'successful') return '—'
+  const parts = payment.installments ?? []
+  if (parts.length === 0) return 'No installment'
+  return parts.map((part) => `Installment ${part.sequence} (${formatMinor(part.amount_minor, part.currency)})`).join(', ')
+}
+
 const dateInput =
   'h-10 rounded-full border border-slate-200 bg-white px-4 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary'
 
 export const AllPaymentsView = () => {
-  const { get, set, page } = useListParams()
+  const { get, set, reset, page } = useListParams()
   const search = get('search')
   const status = get('status')
   const verified = get('verified')
@@ -70,21 +79,45 @@ export const AllPaymentsView = () => {
   // The address holds only a complete code, as the API rejects anything but three letters.
   const currency = /^[A-Za-z]{3}$/.test(get('currency')) ? get('currency').toUpperCase() : ''
   const order = SORTS[get('order')] ? get('order') : 'newest'
+  // One student's history, reached from their account page: `?student_id=7&student_name=Ama`.
+  const studentId = /^\d+$/.test(get('student_id')) ? Number(get('student_id')) : 0
+  const studentName = get('student_name')
   const setSearch = useCallback((value: string) => set('search', value), [set])
 
   const sort = SORTS[order]
-  const key = JSON.stringify([search, status, verified, from, to, currency, order, page])
+  const key = JSON.stringify([search, status, verified, from, to, currency, order, page, studentId])
   const { state, retry } = useAdminQuery(
-    (signal) => listPayments({ search, status, verified, from, to, currency, sort: sort.sort, direction: sort.direction, page, per_page: PER_PAGE }, signal),
+    (signal) => {
+      const params = { search, status, verified, from, to, currency, sort: sort.sort, direction: sort.direction, page, per_page: PER_PAGE }
+      return studentId ? listStudentPayments(studentId, params, signal) : listPayments(params, signal)
+    },
     key,
     "We couldn't load the payments. Check your connection and try again."
   )
 
   const result = state.status === 'ready' ? state.data : null
-  const filtered = Boolean(search || status || verified || from || to || currency)
+  const filtered = Boolean(search || status || verified || from || to || currency || studentId)
 
   return (
     <>
+      {studentId > 0 && (
+        <p className="mb-3 flex flex-wrap items-center gap-3 text-sm text-text">
+          Payment history for{' '}
+          <Link to={`/admin/users/${studentId}`} className="font-semibold text-primary hover:underline">
+            {studentName || 'this student'}
+          </Link>
+          <button
+            type="button"
+            onClick={() =>
+              // One update: two separate ones would each start from the same address and the second would undo the first.
+              reset(Object.fromEntries(['search', 'status', 'verified', 'from', 'to', 'currency', 'order'].map((name) => [name, get(name)]).filter(([, value]) => value)))
+            }
+            className="font-semibold text-primary underline"
+          >
+            Show everyone
+          </button>
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <DebouncedSearch label="Search payments" placeholder="Reference, student or course" value={search} onChange={setSearch} />
         <FilterTabs label="Payment status" options={STATUS_OPTIONS} value={status} onChange={(value) => set('status', value)} />
@@ -145,7 +178,7 @@ export const AllPaymentsView = () => {
             ) : (
               <>
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[900px] text-left text-sm">
+                  <table className="w-full min-w-[1000px] text-left text-sm">
                     <thead>
                       <tr className="border-b border-slate-100 text-text-soft">
                         <th scope="col" className="py-3 pr-4 font-normal">Reference</th>
@@ -153,6 +186,7 @@ export const AllPaymentsView = () => {
                         <th scope="col" className="py-3 pr-4 font-normal">Course</th>
                         <th scope="col" className="py-3 pr-4 font-normal">Amount</th>
                         <th scope="col" className="py-3 pr-4 font-normal">Status</th>
+                        <th scope="col" className="py-3 pr-4 font-normal">Settles</th>
                         <th scope="col" className="py-3 pr-4 font-normal">Created</th>
                         <th scope="col" className="py-3 font-normal">Provider check</th>
                       </tr>
@@ -179,6 +213,7 @@ export const AllPaymentsView = () => {
                                 {payment.latest_review?.decision === 'flagged' && <StatusChip tone="red">Flagged</StatusChip>}
                               </div>
                             </td>
+                            <td className="max-w-[220px] py-4 pr-4 text-text-soft">{settles(payment)}</td>
                             <td className="whitespace-nowrap py-4 pr-4 text-text-soft">{shortDate(payment.created_at)}</td>
                             <td className="whitespace-nowrap py-4 text-text-soft">
                               {payment.verified_at ? shortDate(payment.verified_at) : payment.status === 'successful' ? 'Not recorded' : '—'}

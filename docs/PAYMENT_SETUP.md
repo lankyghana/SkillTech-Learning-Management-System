@@ -42,11 +42,26 @@ A notification never supplies an amount, a currency or a status. `PaymentSettlem
 
 Only a gateway that implements both interfaces can be made active. Paystack does. Bulkclix does not, so `PUT /api/payment-gateway` refuses it.
 
+### Where the payment code lives (#99)
+
+`PaymentController` only reads the request and returns the response. The work is in services, and none of them know which provider is in use: they ask the gateway strategy above.
+
+| Class (`app/Services/Payments/` unless noted) | Does |
+| --- | --- |
+| `PaymentInitiation` | `POST /api/payments/initiate`: plan, open the checkout, record it. The three steps, and the lock and transaction boundaries between them. |
+| `PaymentPlanner` | Whether a payment may start and for how much. Every refusal and the order of the checks is here; read its class comment before reordering anything. |
+| `CheckoutOpener` | Builds the pending payment and asks the active gateway for a checkout page. No transaction or lock is held while the provider is asked. |
+| `PaymentVerification` | `POST /api/payments/verify`: who may ask, the provider's answer, and the one-time sign-in link. |
+| `PaymentRefusal`, `PaymentPlan` | The result values: a refusal's status and body, and what was priced. |
+| `Support/Payments/PaymentSettlement`, `PaymentFulfillment` | Unchanged: settling and applying a confirmed payment, shared with the webhook and re-verification. |
+
+A refusal is returned, not thrown, so that anything written before it (for example normalising a legacy account to `pending`) stays committed as it always was. `PaymentControllerCharacterisationTest` pins every response of both routes, and must keep passing unchanged when this code changes.
+
 To complete another provider:
 
 1. Implement both interfaces, and add the gateway to `GatewayManager::resolve()`. Implementing `HandlesPaymentWebhooks` is what makes it activatable, so add it only once `initialize()` and `verify()` work.
 2. Add its webhook route in `routes/api.php` with `->defaults('gateway', '<name>')` and the `webhooks` rate limit, and list the route in `config/rbac.php`.
-3. Add it to the configuration checks in `PaymentController::planPayment()`, which still names Paystack and Bulkclix.
+3. Add it to the configuration checks in `PaymentPlanner::checkConfiguration()` (`app/Services/Payments/PaymentPlanner.php`), which still names Paystack and Bulkclix.
 
 After any change to a webhook route or its controller, rebuild the route cache on the server (`php artisan route:cache`), or notifications can fail. See [the release steps](./DEPLOYMENT.md#32-update-the-server).
 

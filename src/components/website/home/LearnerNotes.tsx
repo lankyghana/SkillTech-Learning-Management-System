@@ -2,12 +2,13 @@ import type { CSSProperties, ReactNode } from 'react'
 import clsx from 'clsx'
 import { Reveal } from '../Reveal'
 import { Avatar } from './Avatar'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Learner notes" (Figma 156:357): four notes pinned to a wall, each on its own paper with tape
 // or punch holes, tilted a few degrees. On wide screens they sit where the design pins them; on
 // smaller screens they stack. Each one straightens and lifts under the pointer (.site-note).
 
-const N = '/website/notes'
+const N = publicAssetUrl('/website/notes')
 
 type NoteProps = { tilt: number; className?: string; delay: number; children: ReactNode }
 

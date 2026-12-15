@@ -4,8 +4,8 @@
 // the application's own environment variables. Prints what the application can read. Every value
 // it prints is a dummy supplied by that test.
 
-use App\Http\Controllers\Api\PaymentController;
 use App\Models\User;
+use App\Support\Payments\FrontendUrl;
 use App\Support\Payments\GatewaySettings;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Request;
@@ -24,7 +24,6 @@ if (! $app->configurationIsCached() || config('cache.default') !== 'array') {
 // No settings saved by an administrator. Seeding the settings cache means no database is touched.
 Cache::forever('settings.all', []);
 
-$returnAddress = new ReflectionMethod(PaymentController::class, 'resolveFrontendBaseUrl');
 $listed = ['email' => 'owner@example.test'];
 
 echo json_encode([
@@ -32,7 +31,7 @@ echo json_encode([
     'gateway' => GatewaySettings::activeGateway(),
     'public_key' => GatewaySettings::paystackPublicKey(),
     'secret_key' => GatewaySettings::paystackSecretKey(),
-    'return_address' => $returnAddress->invoke(new PaymentController, Request::create('/api/payments/initiate', 'POST')),
+    'return_address' => FrontendUrl::resolve(Request::create('/api/payments/initiate', 'POST')->headers->get('Origin')),
     'listed_admin_is_protected' => (new User($listed + ['role' => 'admin']))->isProtectedAdmin(),
     'listed_student_is_admin' => (new User($listed + ['role' => 'student']))->isAdmin(),
     'bootstrap' => config('admin.bootstrap'),

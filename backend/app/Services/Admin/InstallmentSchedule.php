@@ -72,6 +72,7 @@ final class InstallmentSchedule
             $covered = min($remaining, (int) $row->amount_minor);
             $remaining -= $covered;
             $outstanding = (int) $row->amount_minor - $covered;
+            $status = self::statusOf($outstanding, $row, $today);
 
             $result[] = [
                 'id' => (string) $row->id,
@@ -82,7 +83,12 @@ final class InstallmentSchedule
                 'currency' => (string) $row->currency,
                 'due_on' => $row->due_on->toDateString(),
                 'grace_ends_on' => $row->grace_ends_on->toDateString(),
-                'status' => self::statusOf($outstanding, $row, $today),
+                'status' => $status,
+                'overdue' => $status === self::OVERDUE,
+                // Whole days since the grace period ended; 0 unless overdue.
+                'days_overdue' => $status === self::OVERDUE
+                    ? (int) $row->grace_ends_on->copy()->startOfDay()->diffInDays($today->copy()->startOfDay())
+                    : 0,
             ];
         }
 

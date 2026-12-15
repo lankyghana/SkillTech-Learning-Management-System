@@ -1,5 +1,6 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react'
 import clsx from 'clsx'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Field / *" from the auth screens: a semibold label (with an optional link on the right),
 // a soft slate input that turns blue on focus, then helper or error text.
@@ -78,7 +79,7 @@ export const PasswordToggle = ({ shown, onToggle }: { shown: boolean; onToggle: 
         <path d="M2.5 2.5l15 15" />
       </svg>
     ) : (
-      <img src="/website/auth/eye.svg" alt="" width={20} height={20} />
+      <img src={publicAssetUrl('/website/auth/eye.svg')} alt="" width={20} height={20} />
     )}
   </button>
 )

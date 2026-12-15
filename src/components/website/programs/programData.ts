@@ -1,3 +1,5 @@
+import { publicAssetUrl } from '@/utils/assets'
+
 // Helpers shared by the public Programs pages (catalog and course detail).
 
 export type ProgramCourse = {
@@ -19,6 +21,8 @@ export type ProgramCourse = {
   enrollment_count?: number | null
   start_date?: string | null
   instructor?: { name?: string | null; avatar_url?: string | null } | null
+  /** Everyone teaching the course today: name, photo and the bio they chose to show (#77). */
+  instructors?: { id: number; name: string; avatar_url: string | null; bio: string | null; role: string }[]
 }
 
 export const formatDuration = (course: ProgramCourse): string => {
@@ -73,11 +77,11 @@ export const numberWord = (n: number): string => words[n] ?? String(n)
 export const programImage = (course: Pick<ProgramCourse, 'title' | 'thumbnail_url'>): string => {
   if (course.thumbnail_url) return course.thumbnail_url
   const title = course.title.toLowerCase()
-  if (/ui|ux|design/.test(title)) return '/website/programs/card-uiux.jpg'
-  if (/python|data/.test(title)) return '/website/programs/card-python.jpg'
-  if (/back-?end|api|server/.test(title)) return '/website/programs/card-backend.jpg'
-  if (/assistant|admin|marketing|business/.test(title)) return '/website/programs/card-va.jpg'
-  return '/website/programs/card-web.jpg'
+  if (/ui|ux|design/.test(title)) return publicAssetUrl('/website/programs/card-uiux.jpg')
+  if (/python|data/.test(title)) return publicAssetUrl('/website/programs/card-python.jpg')
+  if (/back-?end|api|server/.test(title)) return publicAssetUrl('/website/programs/card-backend.jpg')
+  if (/assistant|admin|marketing|business/.test(title)) return publicAssetUrl('/website/programs/card-va.jpg')
+  return publicAssetUrl('/website/programs/card-web.jpg')
 }
 
 export type ProgramCategory = 'All' | 'Development' | 'Design' | 'Business'

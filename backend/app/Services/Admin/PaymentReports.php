@@ -6,6 +6,7 @@ use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\StudentInstallment;
 use App\Support\Admin\Listing;
+use App\Support\Admin\PaymentQuery;
 use App\Support\Currency;
 use App\Support\Payments\PaymentSettlement;
 use App\Support\Payments\VerificationMismatch;
@@ -26,6 +27,45 @@ final class PaymentReports
 
     /** Most rows each reconciliation section returns; the section's `total` is always the full count. */
     public const SECTION_LIMIT = 100;
+
+    /**
+     * The platform's payment position at a glance, one entry per currency, never added together:
+     * what has been collected (every successful payment, the same figure the payments list totals
+     * show), what is still owed on open enrolments, and the installments past due date plus grace.
+     * Each figure is the one its own report gives, so any of them can be followed to its records.
+     *
+     * @return array{as_of: string, currencies: list<array<string, mixed>>, overdue_truncated: bool}
+     */
+    public function overview(?Carbon $today = null): array
+    {
+        $today ??= Carbon::today();
+        $rows = [];
+        $entry = fn (?string $currency): array => [
+            'currency' => $currency, 'collected_minor' => 0, 'collected_count' => 0,
+            'outstanding_minor' => 0, 'outstanding_enrolments' => 0, 'overdue_installments' => 0, 'overdue_minor' => 0,
+        ];
+
+        foreach (PaymentQuery::totals(PaymentQuery::filtered(new Request)) as $total) {
+            $currency = $total['currency'] ?: null;
+            $rows[(string) $currency] ??= $entry($currency);
+            $rows[(string) $currency]['collected_minor'] += (int) $total['successful_minor'];
+            $rows[(string) $currency]['collected_count'] += (int) $total['successful_count'];
+        }
+        foreach ($this->outstanding(null) as $owed) {
+            $rows[(string) $owed['currency']] ??= $entry($owed['currency']);
+            $rows[(string) $owed['currency']]['outstanding_minor'] += $owed['outstanding_minor'];
+            $rows[(string) $owed['currency']]['outstanding_enrolments'] += $owed['enrolments'];
+        }
+        $overdue = $this->overdueInstallments(new Request, $today);
+        foreach ($overdue['totals'] as $late) {
+            $rows[(string) $late['currency']] ??= $entry($late['currency']);
+            $rows[(string) $late['currency']]['overdue_installments'] += $late['installments'];
+            $rows[(string) $late['currency']]['overdue_minor'] += $late['overdue_minor'];
+        }
+        ksort($rows);
+
+        return ['as_of' => $today->toDateString(), 'currencies' => array_values($rows), 'overdue_truncated' => $overdue['truncated']];
+    }
 
     /**
      * What is still owed, by currency, on enrolments that are not withdrawn.

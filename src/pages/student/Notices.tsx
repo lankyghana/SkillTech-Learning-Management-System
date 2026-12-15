@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { format, parseISO } from 'date-fns'
+import { getResolvedNotices, type ResolvedNotice } from '@/services/studentNotices'
 import { useNoticeStore } from '@/store/noticeStore'
 
 // The notices on the student's account (#62), each in full. Bodies are plain text.
@@ -15,10 +16,24 @@ const day = (iso: string) => format(parseISO(iso), 'd MMM yyyy')
 
 export const Notices = () => {
   const { status, notices, error, refresh } = useNoticeStore()
+  // Resolved notices are history. They are read here only, so the banner and sidebar count, which
+  // are about what is still active, never include them. A failure to load them leaves the rest alone.
+  const [resolved, setResolved] = useState<ResolvedNotice[]>([])
 
   // Check again on arrival, so a notice just placed or lifted shows at once.
   useEffect(() => {
     void refresh()
+    let current = true
+    getResolvedNotices()
+      .then((list) => {
+        if (current) setResolved(list)
+      })
+      .catch(() => {
+        if (current) setResolved([])
+      })
+    return () => {
+      current = false
+    }
   }, [refresh])
 
   return (
@@ -59,6 +74,25 @@ export const Notices = () => {
           </p>
         </article>
       ))}
+
+      {resolved.length > 0 ? (
+        <section aria-labelledby="resolved-notices" className="mt-3 flex flex-col gap-4">
+          <h2 id="resolved-notices" className="text-lg font-semibold text-slate-900">
+            Resolved
+          </h2>
+          {resolved.map((notice) => (
+            <article key={notice.id} aria-labelledby={`notice-${notice.id}`} className="rounded-3xl bg-white/70 p-[22px]">
+              <p className="text-xs font-medium uppercase tracking-[0.08em] text-slate-500">
+                {CATEGORIES[notice.category] ?? notice.category} · Resolved{notice.resolved_at ? ` ${day(notice.resolved_at)}` : ''}
+              </p>
+              <h3 id={`notice-${notice.id}`} className="mt-1 break-words text-lg font-semibold text-slate-700">
+                {notice.title}
+              </h3>
+              <p className="mt-2 whitespace-pre-line break-words text-[15px] text-slate-600">{notice.body}</p>
+            </article>
+          ))}
+        </section>
+      ) : null}
     </div>
   )
 }

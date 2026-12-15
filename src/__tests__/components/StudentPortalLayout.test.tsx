@@ -60,6 +60,8 @@ describe('Student portal frame', () => {
     expect(within(nav).getByRole('link', { name: /^dashboard$/i })).toHaveAttribute('href', '/dashboard')
     expect(within(nav).getByRole('link', { name: /my courses/i })).toHaveAttribute('href', '/dashboard/courses')
     expect(within(nav).getByRole('link', { name: /assignments/i })).toHaveAttribute('href', '/dashboard/assignments')
+    expect(within(nav).getByRole('link', { name: /quizzes/i })).toHaveAttribute('href', '/dashboard/quizzes')
+    expect(within(nav).getByRole('link', { name: /payments/i })).toHaveAttribute('href', '/dashboard/payments')
     expect(within(nav).getByRole('link', { name: /profile/i })).toHaveAttribute('aria-current', 'page')
     expect(within(nav).getByRole('link', { name: /^dashboard$/i })).not.toHaveAttribute('aria-current')
   })
@@ -68,7 +70,7 @@ describe('Student portal frame', () => {
     openAt('/dashboard')
 
     const nav = sidebar()
-    for (const label of ['Quizzes', 'Grades', 'Payments', 'Settings']) {
+    for (const label of ['Settings']) {
       expect(within(nav).queryByRole('link', { name: new RegExp(label, 'i') })).not.toBeInTheDocument()
       expect(within(nav).getByTitle(`${label} is coming soon`)).toHaveAttribute('aria-disabled', 'true')
     }

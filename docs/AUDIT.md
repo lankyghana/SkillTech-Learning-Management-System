@@ -36,7 +36,7 @@ An entry for a change is written in the same transaction as the change, so neith
 
 Changes to administrator accounts are also recorded under `admin.`, so they can be reviewed on their own: `admin.created`, `admin.promoted` (console and seeder), `admin.invited`, `admin.invitation_revoked`, `admin.invitation_not_delivered`, `admin.activated` (the point at which an invited person gets the administrator role), `admin.activation_refused`, `admin.demoted`, `admin.password_changed`, `admin.password_reset`, `admin.email_changed`, `admin.deactivated`, `admin.reactivated`, `admin.deleted`.
 
-Refused attempts: `admin.change_refused` (a protected account) and `admin.access_refused` (see [RBAC](./RBAC.md)).
+Refused attempts: `admin.change_refused` (a protected account, or a role the actor may not give: `reason` is `ROLE_GRANT_NOT_ALLOWED`) and `admin.access_refused` (see [RBAC](./RBAC.md)).
 
 ### Restrictions
 
@@ -44,15 +44,15 @@ Refused attempts: `admin.change_refused` (a protected account) and `admin.access
 | --- | --- | --- |
 | `restriction.applied` | A restriction record is created | The administrator, or empty for the system |
 | `restriction.overridden` | An administrator lifts it | The administrator and their reason; refused without a reason |
-| `restriction.released` | Its release condition is met | The system |
+| `restriction.released` | Its release condition is met, or a payment lifts an overdue balance (#48) | The system; the trigger is in `after.release_trigger` |
 
 These are written by the `Restriction` model itself, so any feature that applies or releases one is audited without doing anything more. Write restrictions through the model: a query-builder insert or update would skip the audit.
 
-What produces them today: reactivating an account that has an open restriction record gives `restriction.overridden`. **No screen or endpoint applies a restriction yet**; that is #33, and automatic ones are #46. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
+What produces them today (release rules: [RESTRICTION_RELEASE.md](./RESTRICTION_RELEASE.md)): a confirmed payment, or the hourly check, gives `restriction.released`; reactivating an account that has an open restriction record gives `restriction.overridden`. An administrator applies one with `POST /api/admin/restrictions` (`restriction.applied`, with the reason they typed) and lifts one with `POST /api/admin/restrictions/{id}/release` (`restriction.overridden`, reason required); see [RESTRICTION_POLICY.md](./RESTRICTION_POLICY.md). Automatic restrictions are #47. The pause for an overdue balance is worked out on each request from the payment deadline, so there is no moment of application to record. Rows copied from older flags by migration `2026_12_06_000002` have no entry.
 
 ### Notices and announcements
 
-`notice.created`, `notice.updated`, `notice.published`, `notice.unpublished`, `notice.archived`, `notice.deleted`, `announcement.created`, `announcement.updated`, `announcement.published`, `announcement.unpublished`, `announcement.archived`.
+`notice.created`, `notice.updated`, `notice.published`, `notice.unpublished`, `notice.resolved`, `notice.archived`, `notice.deleted`, `announcement.created`, `announcement.updated`, `announcement.published`, `announcement.unpublished`, `announcement.archived`.
 
 Changing the wording of an announcement that was already live records `before.content` and `after.content`, cut at 500 characters (#40).
 
@@ -66,10 +66,12 @@ Changing the wording of an announcement that was already live records `before.co
 | `course.published`, `course.unpublished` | Publication changes, beside the entry for the change itself. Publishing a course as it is created counts |
 | `course.curriculum_replaced` | |
 | `course.material.added`, `course.material.updated`, `course.material.replaced`, `course.material.removed`, `course.material.reordered` | |
+| `quiz.created`, `quiz.updated`, `quiz.published`, `quiz.unpublished`, `quiz.archived`, `quiz.deleted`, `quiz.question.added`, `quiz.question.updated`, `quiz.question.removed`, `quiz.question.reordered` | Quiz authoring (#72); before and after hold the quiz's settings, status, marks and question count |
 | `course.module.added`, `course.module.updated`, `course.module.removed`, `course.module.reordered` | Removing archives the module and its lessons; the entry lists the lesson ids |
 | `course.lesson.added`, `course.lesson.updated`, `course.lesson.removed`, `course.lesson.reordered` | Lesson text is not copied; `course.lesson.updated` names the fields that changed |
 | `course_instructor.assigned`, `course_instructor.updated`, `course_instructor.ended` | |
 | `certificate.issued` | The first time only |
+| `session.created`, `session.updated` | A live session is scheduled, or changed (rescheduled, edited, cancelled or marked live or completed). The entry holds the title, time, duration, status and link before and after |
 
 ### Cohorts and enrolments
 
@@ -83,6 +85,9 @@ Changing the wording of an announcement that was already live records `before.co
 | `payment.reviewed`, `payment.flagged` | An administrator reviews a payment |
 | `payment.reverify_requested`, `payment.reverified` | |
 | `payment.price_review_required`, `payment.received_on_withdrawn_enrollment`, `payment.verification_mismatch` | The system flags a payment for a person |
+| `assignment.published`, `assignment.closed`, `assignment.archived` | An assignment changes who can see it or hand work in. Reopening a closed assignment is `assignment.published` again |
+| `quiz.attempt_marked` | An instructor marks questions of a quiz attempt, or corrects marks. The attempt's score before and after are kept |
+| `quiz.results_released` | An instructor releases the results of a quiz that is set to be released by its instructor |
 | `settings.payment_gateway_updated` | The active gateway or its keys change |
 | `settings.updated` | Currency, enrolment fee or another platform setting changes |
 
@@ -90,8 +95,8 @@ Changing the wording of an announcement that was already live records `before.co
 
 | Action | Why |
 | --- | --- |
-| Creating, editing and deleting assignments | Day-to-day teaching. An assignment with submissions cannot be deleted |
-| Grading | Grades keep their own history in `grade_revisions` |
+| Creating, editing and deleting assignments | Day-to-day teaching. An assignment with submissions cannot be deleted. Moving it between draft, published, closed and archived is audited |
+| Grading and releasing grades (single or for a whole assignment) | Grades keep their own history in `grade_revisions`, including when they were released |
 | File uploads (`POST /api/uploads`) | The record that uses the file is what matters |
 | Sign-in, sign-out, own profile changes, students' own submissions and payments | Not administrative changes. Payments have their own records |
 

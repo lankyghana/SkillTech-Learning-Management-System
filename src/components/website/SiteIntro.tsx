@@ -5,7 +5,8 @@ import { PortalLogo } from '@/components/layouts/portal/PortalAssets'
 // dots, the logo sweeping in, a thin blue line filling, and two lines of copy rising in one after
 // the other. It is paced to be read, then the screen parts in the middle (top half up, bottom
 // half down) to reveal the page. It plays once per browser session; add ?welcome to the address
-// to see it again. Any key, or a tap, skips it. With reduced motion it simply fades away.
+// to see it again. Any key, or a tap, skips it. It plays in full on every device, including ones set
+// to reduce motion.
 
 export const INTRO_SEEN_KEY = 'skilltech-intro-seen'
 
@@ -30,7 +31,6 @@ export const SiteIntro = () => {
   const playing = phase === 'showing'
   useEffect(() => {
     if (!playing) return
-    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const start = performance.now()
     const timers: number[] = []
     let opened = false
@@ -52,10 +52,10 @@ export const SiteIntro = () => {
       }
       setPhase('opening')
       document.body.style.overflow = previousOverflow
-      timers.push(window.setTimeout(() => setPhase('done'), reduced ? 400 : OPEN_MS))
+      timers.push(window.setTimeout(() => setPhase('done'), OPEN_MS))
     }
 
-    const ready = () => timers.push(window.setTimeout(open, Math.max(0, (reduced ? 1800 : SHOW_MS) - (performance.now() - start))))
+    const ready = () => timers.push(window.setTimeout(open, Math.max(0, SHOW_MS - (performance.now() - start))))
     if (document.readyState === 'complete') ready()
     else window.addEventListener('load', ready, { once: true })
     timers.push(window.setTimeout(open, MAX_WAIT_MS))

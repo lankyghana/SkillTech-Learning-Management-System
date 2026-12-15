@@ -78,5 +78,14 @@ export const useAdminCourses = () => {
     )
   }, [])
 
-  return { state, retry, refresh, removeCourse }
+  /** Shows a course's new status without another request, once the server has accepted it. */
+  const setCourseStatus = useCallback((id: string, status: AdminCourse['status']) => {
+    setState((current) =>
+      current.status === 'ready'
+        ? { status: 'ready', courses: current.courses.map((course) => (course.id === id ? { ...course, status } : course)) }
+        : current
+    )
+  }, [])
+
+  return { state, retry, refresh, removeCourse, setCourseStatus }
 }

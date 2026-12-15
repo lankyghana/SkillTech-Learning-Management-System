@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/authStore'
 import { listMyCourses } from '@/services/instructorCourses'
 import { PortalIcon, PortalLogo, type PortalIconName } from '@/components/layouts/portal/PortalAssets'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Instructor portal sidebar, from the Figma "Instructor / Dashboard" screen. It follows the
 // student sidebar; items whose pages do not exist yet are shown as "Soon" instead of linking to nothing.
@@ -19,11 +20,11 @@ const MENU: NavItem[] = [
   { label: 'Dashboard', icon: 'grid', to: '/instructor' },
   { label: 'My courses', icon: 'book', to: '/instructor/courses', badge: 'courses' },
   { label: 'Assignments', icon: 'clip', to: '/instructor/assignments' },
-  { label: 'Quizzes', icon: 'list' },
-  { label: 'Roster', icon: 'users' },
-  { label: 'Announcements', icon: 'mega' },
+  { label: 'Quizzes', icon: 'list', to: '/instructor/quizzes' },
+  { label: 'Roster', icon: 'users', to: '/instructor/roster' },
+  { label: 'Announcements', icon: 'mega', to: '/instructor/announcements' },
   { label: 'Schedule', icon: 'cal' },
-  { label: 'Profile', icon: 'user' },
+  { label: 'Profile', icon: 'user', to: '/instructor/profile' },
 ]
 
 const GENERAL: NavItem[] = [
@@ -76,9 +77,9 @@ const NavRow = ({ item, current, count, onNavigate }: { item: NavItem; current: 
 
 const AppPromo = () => (
   <div className="relative overflow-hidden rounded-[20px] bg-blue-950 px-4 pb-4 pt-[18px] text-white">
-    <img src="/portal/texture-contour.svg" alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
+    <img src={publicAssetUrl('/portal/texture-contour.svg')} alt="" aria-hidden="true" className="pointer-events-none absolute -left-1 -top-[30px] h-[220px] w-[240px] max-w-none" />
     <div className="relative">
-      <img src="/portal/app-icon.svg" alt="" aria-hidden="true" className="h-9 w-9" />
+      <img src={publicAssetUrl('/portal/app-icon.svg')} alt="" aria-hidden="true" className="h-9 w-9" />
       <p className="mt-3 text-xl font-semibold leading-[1.12] tracking-[-0.02em]">
         Download our
         <br />

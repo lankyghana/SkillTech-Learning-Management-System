@@ -3,12 +3,10 @@ import clsx from 'clsx'
 
 // Scroll down, cards move sideways: the section pins to the screen while a row of cards slides
 // left as you keep scrolling, then lets go once the last card is in view. The extra height it
-// needs is exactly how far the row has to travel. With reduced motion (or when everything already
-// fits) it falls back to an ordinary row you can swipe.
+// needs is exactly how far the row has to travel. When everything already fits it falls back to an
+// ordinary row you can swipe.
 
 type Props = { header: ReactNode; children: ReactNode; className?: string; trackClassName?: string }
-
-const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export const HorizontalScroll = ({ header, children, className, trackClassName }: Props) => {
   const outerRef = useRef<HTMLDivElement>(null)
@@ -16,7 +14,7 @@ export const HorizontalScroll = ({ header, children, className, trackClassName }
   const trackRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLSpanElement>(null)
   const [distance, setDistance] = useState(0)
-  const [pinned, setPinned] = useState(() => !reducedMotion())
+  const [pinned, setPinned] = useState(true)
 
   // How far the row must travel: its full width minus what the screen shows.
   useLayoutEffect(() => {
@@ -77,8 +75,8 @@ export const HorizontalScroll = ({ header, children, className, trackClassName }
   }
 
   return (
-    <div ref={outerRef} className={clsx('relative', className)} style={{ height: `calc(100vh + ${distance}px)` }}>
-      <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden pt-20">
+    <div ref={outerRef} className={clsx('relative', className)} style={{ height: `calc(100svh + ${distance}px)` }}>
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden pt-20">
         {header}
         <div ref={viewportRef} className="overflow-visible">
           <div ref={trackRef} className={clsx('flex w-max gap-5 will-change-transform', trackClassName)}>

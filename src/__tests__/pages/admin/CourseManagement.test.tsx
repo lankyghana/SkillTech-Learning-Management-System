@@ -5,10 +5,11 @@ import { MemoryRouter } from 'react-router-dom'
 import { CourseManagement } from '@/pages/admin/CourseManagement'
 import apiClient from '@/services/apiClient'
 
-vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), delete: vi.fn() } }))
+vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), delete: vi.fn(), put: vi.fn() } }))
 
 const get = vi.mocked(apiClient.get)
 const remove = vi.mocked(apiClient.delete)
+const put = vi.mocked(apiClient.put)
 
 const courses = [
   {
@@ -37,6 +38,7 @@ describe('Courses page', () => {
   beforeEach(() => {
     get.mockReset()
     remove.mockReset()
+    put.mockReset()
   })
 
   afterEach(() => {
@@ -155,5 +157,65 @@ describe('Courses page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete Old Course' }))
 
     expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('offers Publish on a draft and an archived course and Unpublish on a published one', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    renderPage()
+    await screen.findByRole('table')
+
+    expect(screen.getByRole('button', { name: 'Unpublish Web Development' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish Spreadsheets' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Publish Old Course' })).toBeInTheDocument()
+  })
+
+  it('publishes a draft at once and updates its status and the published count', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    put.mockResolvedValue({ data: {} } as never)
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Publish Spreadsheets' }))
+
+    expect(put).toHaveBeenCalledWith('/api/courses/c2', { status: 'published' })
+    expect(await screen.findByText('3 courses, 2 published.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Unpublish Spreadsheets' })).toBeInTheDocument()
+  })
+
+  it('unpublishes only after confirmation, which says enrolments are kept', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    put.mockResolvedValue({ data: {} } as never)
+    const confirmed = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Unpublish Web Development' }))
+
+    expect(confirmed).toHaveBeenCalledWith(expect.stringContaining('already enrolled keep their enrolment'))
+    expect(put).toHaveBeenCalledWith('/api/courses/c1', { status: 'draft' })
+    expect(await screen.findByText('3 courses, 0 published.')).toBeInTheDocument()
+  })
+
+  it('does not unpublish when the confirmation is declined', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Unpublish Web Development' }))
+
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it('keeps the status and shows the reason when a change is refused', async () => {
+    get.mockResolvedValue({ data: courses } as never)
+    put.mockRejectedValue({ isAxiosError: true, response: { status: 422, data: { message: 'Not allowed right now.' } } })
+    renderPage()
+    await screen.findByRole('table')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Publish Spreadsheets' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed right now.')
+    expect(screen.getByText('3 courses, 1 published.')).toBeInTheDocument()
   })
 })

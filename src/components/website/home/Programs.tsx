@@ -6,17 +6,18 @@ import { Accent, SectionTitle } from '../SectionTitle'
 import { FlipHint } from '../FlipHint'
 import { HorizontalScroll } from '../HorizontalScroll'
 import { useTapToFlip } from '../useTapToFlip'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Home programme sections: the endless track-name marquee (Figma 156:190) and the five
 // flip cards (156:212). The cards slide sideways as you scroll down, and each one turns over on
 // hover, keyboard focus or (on touch screens) a tap to show what you get.
 
 const HOME_PROGRAMS = [
-  { name: 'Web Development', price: 'GHS 600', duration: '2 months', image: '/website/program-web-development.jpg' },
-  { name: 'UI/UX Design', price: 'GHS 500', duration: '2 months', image: '/website/program-uiux-design.jpg' },
-  { name: 'Python Programming', price: 'GHS 500', duration: '2 months', image: '/website/program-python.jpg' },
-  { name: 'Backend Development', price: 'GHS 500', duration: '7 weeks', image: '/website/program-backend.jpg' },
-  { name: 'Virtual Assistant', price: 'GHS 200', duration: '2 months', image: '/website/program-virtual-assistant.jpg' },
+  { name: 'Web Development', price: 'GHS 600', duration: '2 months', image: publicAssetUrl('/website/program-web-development.jpg') },
+  { name: 'UI/UX Design', price: 'GHS 500', duration: '2 months', image: publicAssetUrl('/website/program-uiux-design.jpg') },
+  { name: 'Python Programming', price: 'GHS 500', duration: '2 months', image: publicAssetUrl('/website/program-python.jpg') },
+  { name: 'Backend Development', price: 'GHS 500', duration: '7 weeks', image: publicAssetUrl('/website/program-backend.jpg') },
+  { name: 'Virtual Assistant', price: 'GHS 200', duration: '2 months', image: publicAssetUrl('/website/program-virtual-assistant.jpg') },
 ]
 
 const PERKS = ['Live classes every Thursday', 'A mentor who checks in weekly', 'Pay in instalments, no stress']
@@ -29,7 +30,7 @@ export const ProgramMarquee = () => {
     HOME_PROGRAMS.map((p, i) => (
     <span key={`${copy}-${p.name}`} className="flex shrink-0 items-center gap-10 pr-10">
       <span className={clsx('whitespace-nowrap', i % 2 === 1 ? 'italic text-blue-600' : 'text-slate-900')}>{p.name}</span>
-      <img src="/website/star.svg" alt="" aria-hidden="true" className="size-[26px] shrink-0 sm:size-[34px]" />
+      <img src={publicAssetUrl('/website/star.svg')} alt="" aria-hidden="true" className="size-[26px] shrink-0 sm:size-[34px]" />
     </span>
   ))
 
@@ -88,7 +89,7 @@ const FlipCard = ({ program, index }: { program: (typeof HOME_PROGRAMS)[number];
             <span className="font-portal-mono text-[20px] font-medium">{program.price}</span>
             <span className="font-portal text-[13px] text-blue-100">{program.duration}</span>
           </span>
-          <img src="/website/flip-back-arrow.svg" alt="" aria-hidden="true" className="size-12" />
+          <img src={publicAssetUrl('/website/flip-back-arrow.svg')} alt="" aria-hidden="true" className="size-12" />
         </span>
       </span>
     </Link>

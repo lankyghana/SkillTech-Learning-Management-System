@@ -37,6 +37,7 @@ const renderAt = (path: string) =>
           <Route path="/admin/enrollments/:id" element={<p>enrolment page</p>} />
           <Route path="/admin/installment-plans/:id" element={<p>plan page</p>} />
           <Route path="/admin/payment-gateway" element={<p>gateway page</p>} />
+          <Route path="/admin/settings" element={<p>settings page</p>} />
         </Route>
         <Route path="/login" element={<p>login page</p>} />
         <Route path="/admin-login" element={<p>admin login page</p>} />
@@ -72,6 +73,7 @@ describe('Admin shell', () => {
     ['Schedule', '/admin/schedule'],
     ['Certificates', '/admin/certificates'],
     ['Payment gateway', '/admin/payment-gateway'],
+    ['Settings', '/admin/settings'],
   ])('links %s to %s', (name, href) => {
     renderAt('/admin')
 
@@ -84,15 +86,11 @@ describe('Admin shell', () => {
     expect(within(sidebar()).queryByText('Help')).not.toBeInTheDocument()
   })
 
-  it.each(['Notices', 'Settings'])(
-    'shows %s as unavailable rather than linking it',
-    (name) => {
-      renderAt('/admin')
+  it('links Notices now that the page exists', () => {
+    renderAt('/admin')
 
-      expect(within(sidebar()).queryByRole('link', { name: new RegExp(name) })).not.toBeInTheDocument()
-      expect(within(sidebar()).getByText(name).closest('[aria-disabled="true"]')).toHaveTextContent('not available yet')
-    }
-  )
+    expect(within(sidebar()).getByRole('link', { name: /Notices/ })).toHaveAttribute('href', '/admin/notices')
+  })
 
   it.each([
     ['/admin', 'Dashboard'],
@@ -103,6 +101,7 @@ describe('Admin shell', () => {
     ['/admin/cohorts', 'Cohorts & courses'],
     ['/admin/cohorts/abc', 'Cohorts & courses'],
     ['/admin/payment-gateway', 'Payment gateway'],
+    ['/admin/settings', 'Settings'],
   ])('marks only the matching item active on %s', (path, label) => {
     renderAt(path)
 

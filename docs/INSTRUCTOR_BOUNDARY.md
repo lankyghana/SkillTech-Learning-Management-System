@@ -15,6 +15,7 @@ A request about any other course is refused with 403. The three listings (dashbo
 | `GET api/instructor/dashboard` | `InstructorCourses::for` (`InstructorScope::courseIds`) |
 | `GET api/instructor/courses` | `InstructorCourses::for` (`InstructorScope::courseIds`) |
 | `GET api/instructor/courses/{id}` | `InstructorScope::teaches` |
+| `GET api/instructor/courses/{id}/students` | `InstructorScope::teaches`; enrolment dates and status only, never payment fields |
 | `PUT api/courses/{id}` | `CoursePolicy::update`; `CourseFields` refuses administrator-only fields |
 | `POST api/uploads` | `CoursePolicy::teach` for course files; without a course, public images only |
 | `GET api/courses/{courseId}/materials` | `CoursePolicy::teach` |
@@ -33,6 +34,23 @@ A request about any other course is refused with 403. The three listings (dashbo
 | `PUT api/courses/{courseId}/lessons/{lessonId}` | `CoursePolicy::teach`; lesson must belong to the course; file links must stay in the course |
 | `DELETE api/courses/{courseId}/lessons/{lessonId}` | `CoursePolicy::teach`; lesson must belong to the course |
 | `GET api/courses/{courseId}/resources` | `CoursePolicy::teach` |
+| `GET api/courses/{courseId}/quizzes` | `CoursePolicy::teach` |
+| `POST api/courses/{courseId}/quizzes` | `CoursePolicy::teach`; only assigned courses can receive quizzes |
+| `GET api/quizzes/{id}` | `CoursePolicy::teach` on the quiz course |
+| `PUT api/quizzes/{id}` | `CoursePolicy::teach` on the quiz course; module must belong to the course; scoring fields locked once attempted |
+| `DELETE api/quizzes/{id}` | `CoursePolicy::teach` on the quiz course; archived, not erased, once attempted |
+| `POST api/quizzes/{id}/publish` | `CoursePolicy::teach` on the quiz course |
+| `POST api/quizzes/{id}/unpublish` | `CoursePolicy::teach` on the quiz course; refused once attempted |
+| `POST api/quizzes/{id}/questions` | `CoursePolicy::teach` on the quiz course; refused once attempted |
+| `PUT api/quizzes/{id}/questions/order` | `CoursePolicy::teach` on the quiz course; every question of the quiz, once |
+| `PUT api/quizzes/{id}/questions/{questionId}` | `CoursePolicy::teach` on the quiz course; question must belong to the quiz; scoring fields locked once attempted |
+| `DELETE api/quizzes/{id}/questions/{questionId}` | `CoursePolicy::teach` on the quiz course; question must belong to the quiz; refused once attempted |
+| `GET api/courses/{courseId}/announcements` | `CoursePolicy::teach`; the caller's own announcements only |
+| `POST api/courses/{courseId}/announcements` | `CoursePolicy::teach`; audience fixed to the course |
+| `PUT api/announcements/{id}` | Own announcement of a course still taught; audience and course cannot change |
+| `POST api/announcements/{id}/publish` | Own announcement of a course still taught |
+| `POST api/announcements/{id}/unpublish` | Own announcement of a course still taught |
+| `POST api/announcements/{id}/archive` | Own announcement of a course still taught |
 | `GET api/assignments` | `InstructorScope::courseIds`, plus own assignments without a course |
 | `POST api/assignments` | `CoursePolicy::teach` on the chosen course |
 | `GET api/assignments/{id}` | `AssignmentPolicy::view` |
@@ -40,6 +58,16 @@ A request about any other course is refused with 403. The three listings (dashbo
 | `DELETE api/assignments/{id}` | `AssignmentPolicy::delete` |
 | `GET api/assignments/{id}/submissions` | `AssignmentPolicy::grade` |
 | `POST api/submissions/{id}/grade` | `SubmissionPolicy::grade` (`AssignmentPolicy::grade`) |
+| `POST api/assignments/{id}/publish` | `AssignmentPolicy::update` |
+| `POST api/assignments/{id}/close` | `AssignmentPolicy::update` |
+| `POST api/assignments/{id}/archive` | `AssignmentPolicy::update` |
+| `GET api/assignments/{id}/missing` | `AssignmentPolicy::grade` |
+| `POST api/assignments/{id}/grades/release` | `AssignmentPolicy::grade` |
+| `POST api/submissions/{id}/grade/release` | `SubmissionPolicy::grade` (`AssignmentPolicy::grade`) |
+| `GET api/quizzes/{id}/attempts` | `CoursePolicy::teach` on the quiz course |
+| `POST api/quizzes/{id}/results/release` | `CoursePolicy::teach` on the quiz course; only quizzes released by their instructor |
+| `GET api/quiz-attempts/{id}` | `CoursePolicy::teach` on the quiz course of the attempt |
+| `POST api/quiz-attempts/{id}/marks` | `CoursePolicy::teach` on the quiz course of the attempt; manual questions of that attempt only; marks within each question |
 | `GET api/resources/{resourceId}/download` | `CourseAccess::contentAccess` (`CoursePolicy::teach`) |
 | `GET api/course-files/{courseId}/legacy/{path}` | `CourseAccess::contentAccess` (`CoursePolicy::teach`) |
 | `GET api/course-files/{courseId}/{name}` | `CourseAccess::contentAccess` (`CoursePolicy::teach`) |
@@ -52,6 +80,7 @@ A request about any other course is refused with 403. The three listings (dashbo
 | `POST api/logout` | The token that sent the request |
 | `GET api/user` | The signed-in account |
 | `POST api/user/profile` | The signed-in account |
+| `POST api/user/password` | The signed-in account; the current password is required |
 | `GET api/notifications` | `NotificationController::own` |
 | `GET api/notifications/unread-count` | `NotificationController::own` |
 | `POST api/notifications/read-all` | `NotificationController::own` |

@@ -19,20 +19,33 @@ Dismissing removes the row. Deleting a user removes their notifications. Nothing
 
 ## Events
 
-The catalogue is `App\Support\Notifications\NotificationType`. **Only `admin.message`, `announcement.published` and the two payment events are raised today.** The other events are defined here for the issue named against each to wire up.
+The catalogue is `App\Support\Notifications\NotificationType`. **Raised today: `admin.message`, `announcement.published`, `session.scheduled`, the two payment events, `assignment.published`, `grade.released`, `submission.received`, `quiz.awaiting_review` and `enrollment.created`.** The rest are defined here for the issue named against each to wire up.
 
 | Type | Raised when | Recipients | Roles allowed | Wired by |
 | --- | --- | --- | --- | --- |
-| `assignment.published` | An assignment becomes available in a course | Students with an active enrolment in that course | Student | #60 |
+| `assignment.published` | An assignment is published for the first time (reopening a closed one does not repeat it) | Students with an active enrolment in that course | Student | #69 (done) |
 | `quiz.published` | A quiz becomes available in a course | Students with an active enrolment in that course | Student | #60 |
-| `grade.released` | A grade becomes visible to the student | The student whose work was graded | Student | #60 |
+| `grade.released` | A grade is released, or a released grade is amended; a quiz result becomes final and visible, or a visible one is corrected | The student whose work was graded | Student | #71, #73 (done) |
 | `announcement.published` | An announcement goes live | The announcement's audience (everyone, students, instructors, one course or one cohort) | Student, instructor, admin | #40 (done) |
 | `payment.due_soon` | An installment is approaching its due date, or course access is about to pause | The student who owes it | Student | #49 (done) |
 | `payment.overdue` | An installment is past its due date and grace period | The student who owes it | Student | #49 (done) |
-| `submission.received` | A student submits or resubmits work | Instructors currently assigned to the course | Instructor | #76 |
+| `submission.received` | A student submits or resubmits work | Instructors currently assigned to the course | Instructor | #76 (done) |
+| `quiz.awaiting_review` | A quiz attempt ends with questions that need an instructor | Instructors currently assigned to the course | Instructor | #73, #76 (done) |
+| `enrollment.created` | A student joins a course (a first payment, or an administrator enrols them) | Instructors currently assigned to the course | Instructor | #76 (done) |
 | `course.assigned` | An administrator assigns an instructor to a course | That instructor | Instructor | #76 |
 | `payment.review_required` | A payment is flagged for a person to check | Administrators | Admin | Not yet assigned to an issue |
+| `session.scheduled` | An administrator schedules a live session, changes its time, length or link, or cancels it | Students with an enrolment in that course that is not withdrawn | Student | Session scheduling (done) |
 | `admin.message` | An administrator writes to one account | That account | Student, instructor, admin | #7 (done) |
+
+### Instructor notifications and large classes (#76)
+
+An instructor is told about three kinds of course activity: `submission.received`, `quiz.awaiting_review` and `enrollment.created`. A class of 200 handing in on the same night must not become 200 notifications, so these three are **aggregated**:
+
+- While an instructor has an *unread* notification of one of these types about the same assignment, quiz or course, a new event is added to it instead of creating another. Its `count` goes up, its wording becomes "12 new submissions: Essay", and it moves back to the top of the list.
+- Once the instructor reads it, the next event starts a fresh notification, so the unread count always means "something new since you last looked".
+- An aggregated update is not emailed again; only the first notification of a group is.
+- Only instructors with a *current* assignment to the course are told. The notification carries the course id, and an instructor reads these three types only for courses they teach now, so nothing about a course they no longer teach is shown after the assignment ends.
+- Each carries the student's name and nothing about their payments.
 
 A recipient whose role is not allowed for a type is skipped. Reading is narrowed the same way, so an account that changes role no longer sees what was addressed to its old one.
 
@@ -76,7 +89,7 @@ A link outside the application, or an empty title, is a programming error and th
 
 The days are set in `config/notifications.php` under `payment_reminders`.
 
-- Overdue is decided by the same rule as the student's schedule and the administrators' overdue report (`InstallmentSchedule`). The stored `student_installments.status` column is not read or written (#46).
+- Overdue is decided by the same rule as the student's schedule and the administrators' overdue report (`InstallmentSchedule`). It does not read the stored `student_installments.status` column, which is kept by the overdue detection job (#46, [OVERDUE_DETECTION.md](./OVERDUE_DETECTION.md)); both apply the same rule, so they agree.
 - Nothing is sent between the due date and the end of grace.
 - **The warning before restriction follows `enrollments.payment_deadline`, not the installment dates**, because that is what pauses access today (#47). It states the whole outstanding balance.
 - No warning is possible where the deadline had already passed when the balance arose (for example, enrolling after the course started), or where an administrator restricted access by hand.

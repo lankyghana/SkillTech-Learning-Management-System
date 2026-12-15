@@ -219,17 +219,17 @@ class RoleAccessTest extends TestCase
             ->assertOk()
             ->assertJsonPath('balance_due', 50);
         $this->assertNotFound($this->getJson('/api/courses/' . $otherCourse->id . '/balance-summary'));
-        $this->assertForbidden($this->getJson('/api/payments'));
+        $this->assertForbidden($this->getJson('/api/admin/payments'));
 
         Sanctum::actingAs($instructor);
         $this->assertForbidden($this->getJson('/api/student/payments'));
         $this->assertForbidden($this->getJson('/api/courses/' . $course->id . '/balance-summary'));
-        $this->assertForbidden($this->getJson('/api/payments'));
+        $this->assertForbidden($this->getJson('/api/admin/payments'));
 
         Sanctum::actingAs($admin);
         $this->assertForbidden($this->getJson('/api/student/payments'));
         $this->assertForbidden($this->getJson('/api/courses/' . $course->id . '/balance-summary'));
-        $this->getJson('/api/payments')->assertOk();
+        $this->getJson('/api/admin/payments')->assertOk();
     }
 
     public function test_teaching_resources_allow_instructors_and_admins_but_deny_students(): void

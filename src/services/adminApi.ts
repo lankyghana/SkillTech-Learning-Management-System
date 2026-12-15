@@ -5,6 +5,11 @@ import apiClient from '@/services/apiClient'
 import type {
   AdminAnnouncement,
   AdminDashboardData,
+  AdminNotice,
+  PlatformSettings,
+  PlatformSettingsInput,
+  AdminRestriction,
+  NoticeCategory,
   AdminUserDetail,
   AdminUsersPage,
   AnnouncementAudience,
@@ -20,6 +25,7 @@ import type {
   OverdueInstallmentsPage,
   Paginated,
   PaymentDetail,
+  PaymentOverview,
   PaymentsPage,
   PaymentReview,
   PlanItem,
@@ -69,6 +75,12 @@ export const createEnrollment = async (body: { student_id: number; course_id: st
 export const changeEnrollmentStatus = async (id: string, status: Exclude<EnrollmentStatus, 'pending'>, reason: string) =>
   (await apiClient.put<{ data: Enrollment }>(`/api/enrollments/${id}`, { status, reason })).data.data
 
+/**
+ * Removes an enrolment made by mistake. The server refuses (409 `ENROLLMENT_HAS_RECORDS`) once it has
+ * a payment, money, submitted work, a certificate, a schedule or any history; withdraw it instead.
+ */
+export const deleteEnrollment = async (id: string) => (await apiClient.delete<{ message: string }>(`/api/enrollments/${id}`)).data
+
 export const issueInstallments = async (enrollmentId: string, planId: string, reason: string) =>
   (await apiClient.post<{ data: Installment[] }>(`/api/enrollments/${enrollmentId}/installments`, { plan_id: planId, reason })).data.data
 
@@ -117,6 +129,13 @@ export const removeCohortEnrollment = async (id: string, enrollmentId: string, r
 
 export const listPayments = async (params: Query, signal?: AbortSignal) =>
   (await apiClient.get<PaymentsPage>('/api/admin/payments', { params: clean(params), signal })).data
+
+/** One student's payments, every transaction with its reference, status and the installment it settled. */
+export const listStudentPayments = async (studentId: number, params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<PaymentsPage>(`/api/users/${studentId}/payments`, { params: clean(params), signal })).data
+
+export const getPaymentOverview = async (signal?: AbortSignal) =>
+  (await apiClient.get<{ data: PaymentOverview }>('/api/admin/payments/overview', { signal })).data.data
 
 export const getPayment = async (id: string, signal?: AbortSignal) =>
   (await apiClient.get<{ data: PaymentDetail }>(`/api/admin/payments/${id}`, { signal })).data.data
@@ -192,3 +211,64 @@ export const updateAnnouncement = async (id: string, body: AnnouncementInput) =>
 
 export const changeAnnouncement = async (id: string, action: 'publish' | 'unpublish' | 'archive') =>
   (await apiClient.post<{ data: AdminAnnouncement }>(`/api/admin/announcements/${id}/${action}`)).data.data
+
+// ---- Account notices (#32) -----------------------------------------------------------------
+
+export interface NoticeInput {
+  title?: string
+  body?: string
+  category?: NoticeCategory
+  audience?: 'student'
+  user_id?: number
+  expires_at?: string | null
+  publish_at?: string | null
+}
+
+export const listNotices = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<AdminNotice>>('/api/admin/notices', { params: clean(params), signal })).data
+
+export const createNotice = async (body: NoticeInput) => (await apiClient.post<{ data: AdminNotice }>('/api/admin/notices', body)).data.data
+
+export const updateNotice = async (id: string, body: NoticeInput) =>
+  (await apiClient.put<{ data: AdminNotice }>(`/api/admin/notices/${id}`, body)).data.data
+
+export const getPlatformSettings = async (signal?: AbortSignal) => (await apiClient.get<{ data: PlatformSettings }>('/api/admin/settings', { signal })).data.data
+
+/** Only the settings sent change; null clears one. The server refuses any setting that is not on its allow-list. */
+export const updatePlatformSettings = async (body: PlatformSettingsInput) => (await apiClient.put<{ data: PlatformSettings }>('/api/admin/settings', body)).data.data
+
+export interface NotificationInput {
+  user_id: number
+  title: string
+  body?: string
+  /** A path inside the application, such as `/dashboard/payments`. */
+  link?: string
+}
+
+/** POST /api/admin/notifications: one message to one account's notification bell (#7). */
+export const sendNotification = async (body: NotificationInput) => (await apiClient.post<{ data: { id: string } }>('/api/admin/notifications', body)).data.data
+
+/** Only a notice that was never published, and is not about payment or the account, can be deleted. */
+export const deleteNotice = async (id: string) => (await apiClient.delete<{ message: string }>(`/api/admin/notices/${id}`)).data
+
+export const changeNotice = async (id: string, action: 'publish' | 'unpublish' | 'resolve' | 'archive', reason?: string) =>
+  (await apiClient.post<{ data: AdminNotice }>(`/api/admin/notices/${id}/${action}`, reason ? { reason } : undefined)).data.data
+
+// ---- Restrictions (#33) --------------------------------------------------------------------
+
+export interface RestrictionInput {
+  /** One enrolment, or every live enrolment of one student; never both. */
+  enrollment_id?: string
+  student_id?: number
+  reason: string
+  category?: 'manual' | 'policy'
+}
+
+export const listRestrictions = async (params: Query, signal?: AbortSignal) =>
+  (await apiClient.get<Paginated<AdminRestriction>>('/api/admin/restrictions', { params: clean(params), signal })).data
+
+export const applyRestriction = async (body: RestrictionInput) =>
+  (await apiClient.post<{ data: AdminRestriction[] }>('/api/admin/restrictions', body)).data.data
+
+export const releaseRestriction = async (id: string, reason: string) =>
+  (await apiClient.post<{ data: AdminRestriction }>(`/api/admin/restrictions/${id}/release`, { reason })).data.data

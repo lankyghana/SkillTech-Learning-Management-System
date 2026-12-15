@@ -1,13 +1,14 @@
 import { PillButton } from '@/components/website/PillButton'
 import { Reveal } from '@/components/website/Reveal'
 import { SheetAvatar } from './SheetAvatar'
+import { publicAssetUrl } from '@/utils/assets'
 
 // "Advisor" call to action at the foot of the Programs page.
 
 export const AdvisorBanner = () => (
   <Reveal className="group relative flex flex-col items-start gap-6 overflow-hidden rounded-[36px] px-6 py-10 sm:px-10 md:flex-row md:items-center md:gap-8 lg:px-14 lg:py-12">
     <img
-      src="/website/programs/advisor-bg.jpg"
+      src={publicAssetUrl('/website/programs/advisor-bg.jpg')}
       alt=""
       loading="lazy"
       className="pointer-events-none absolute inset-0 size-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"

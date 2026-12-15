@@ -285,6 +285,51 @@ describe('User detail page', () => {
     expect(screen.queryByRole('button', { name: 'Reactivate' })).not.toBeInTheDocument()
   })
 
+  it('sends a notification to the account, with the title and message typed', async () => {
+    serve()
+    post.mockResolvedValue({ data: { data: { id: 'n1' } } } as never)
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send notification' }))
+    const dialog = screen.getByRole('dialog')
+    const send = within(dialog).getByRole('button', { name: 'Send notification' })
+    expect(send).toBeDisabled()
+    await userEvent.type(within(dialog).getByLabelText('Title'), 'Your balance is due')
+    await userEvent.type(within(dialog).getByLabelText(/Message/), 'Please pay by Friday.')
+    await userEvent.click(send)
+
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/api/admin/notifications', { user_id: 7, title: 'Your balance is due', body: 'Please pay by Friday.' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Notification sent to Kofi Adjei.')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows why a notification was refused and keeps what was typed', async () => {
+    serve()
+    post.mockRejectedValue({ isAxiosError: true, response: { status: 422, data: { message: 'The link must be a path inside the application, such as /dashboard.', errors: { link: ['The link must be a path inside the application, such as /dashboard.'] } } } })
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send notification' }))
+    const dialog = screen.getByRole('dialog')
+    await userEvent.type(within(dialog).getByLabelText('Title'), 'Hello')
+    await userEvent.type(within(dialog).getByLabelText(/Link/), 'https://elsewhere.test')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send notification' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('The link must be a path inside the application')
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Hello')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('offers no notification to yourself', async () => {
+    useAuthStore.setState({ appUser: { ...student, id: 7 } as never })
+    serve()
+    renderAt()
+    await screen.findByRole('heading', { name: 'Kofi Adjei' })
+
+    expect(screen.queryByRole('button', { name: 'Send notification' })).not.toBeInTheDocument()
+  })
+
   it('sends nothing when the dialog is cancelled', async () => {
     serve()
     renderAt()

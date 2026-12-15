@@ -190,7 +190,7 @@ const MobileMenu = ({ open, portal, onClose }: { open: boolean; portal: string |
       aria-label="Menu"
       aria-hidden={!open}
       className={clsx(
-        'fixed inset-0 z-[80] flex flex-col bg-white transition-[transform,visibility] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none lg:hidden',
+        'fixed inset-0 z-[80] flex flex-col bg-white transition-[transform,visibility] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] lg:hidden',
         open ? 'visible translate-x-0' : 'invisible translate-x-full'
       )}
     >
@@ -220,7 +220,7 @@ const MobileMenu = ({ open, portal, onClose }: { open: boolean; portal: string |
             onClick={onClose}
             tabIndex={open ? 0 : -1}
             className={clsx(
-              'group flex items-center justify-between border-b border-slate-100 py-5 font-portal text-[34px] font-light tracking-[-0.02em] text-slate-900 transition-[opacity,transform,color] duration-500 hover:text-blue-600 motion-reduce:transition-none',
+              'group flex items-center justify-between border-b border-slate-100 py-5 font-portal text-[34px] font-light tracking-[-0.02em] text-slate-900 transition-[opacity,transform,color] duration-500 hover:text-blue-600',
               open ? 'translate-x-0 opacity-100' : 'translate-x-8 opacity-0'
             )}
             style={{ transitionDelay: open ? `${180 + i * 70}ms` : '0ms' }}
@@ -235,7 +235,7 @@ const MobileMenu = ({ open, portal, onClose }: { open: boolean; portal: string |
 
       <div
         className={clsx(
-          'flex flex-col gap-3 px-5 pb-10 pt-6 transition-[opacity,transform] duration-500 motion-reduce:transition-none sm:px-8',
+          'flex flex-col gap-3 px-5 pb-10 pt-6 transition-[opacity,transform] duration-500 sm:px-8',
           open ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
         )}
         style={{ transitionDelay: open ? '480ms' : '0ms' }}

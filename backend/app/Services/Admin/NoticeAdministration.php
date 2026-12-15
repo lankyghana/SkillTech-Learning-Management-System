@@ -113,6 +113,11 @@ final class NoticeAdministration
         return $this->lifecycle->unpublish($actor, $id, $reason);
     }
 
+    public function resolve(User $actor, string $id, ?string $reason): Notice
+    {
+        return $this->lifecycle->resolve($actor, $id, $reason);
+    }
+
     public function archive(User $actor, string $id, ?string $reason): Notice
     {
         return $this->lifecycle->archive($actor, $id, $reason);

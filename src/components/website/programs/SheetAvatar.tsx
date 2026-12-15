@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { publicAssetUrl } from '@/utils/assets'
 
 // The Figma "Avatar" component: 3D profile pictures cropped from one sheet image.
 
@@ -18,7 +19,7 @@ export const SheetAvatar = ({ person, className }: { person: SheetPerson; classN
   return (
     <span className={clsx('relative block shrink-0 overflow-hidden rounded-full', className)} aria-hidden="true">
       <img
-        src="/website/programs/avatars-sheet.jpg"
+        src={publicAssetUrl('/website/programs/avatars-sheet.jpg')}
         alt=""
         loading="lazy"
         className="absolute max-w-none"

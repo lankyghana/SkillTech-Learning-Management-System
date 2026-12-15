@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { apiErrorMessage } from '@/lib/apiError'
 import { portalHomeFor } from '@/lib/portalRouting'
 import { useAuthStore } from '@/store/authStore'
+import { publicAssetUrl } from '@/utils/assets'
 
 // Email verification (#3). Verifying is optional: no page or payment depends on it.
 //   POST /api/email/verify                     { email, token }
@@ -19,7 +20,7 @@ const Shell = ({ title, children }: { title: string; children: ReactNode }) => {
 
   return (
     <AuthShell art={<VerifyArt />}>
-      <AuthIconTile src="/website/auth/icon-mail.svg" />
+      <AuthIconTile src={publicAssetUrl('/website/auth/icon-mail.svg')} />
       <AuthTitle title={title} />
       {children}
       <AuthSwitch>

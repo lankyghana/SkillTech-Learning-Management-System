@@ -10,6 +10,9 @@ use App\Http\Controllers\Api\Admin\InstallmentPlanController;
 use App\Http\Controllers\Api\Admin\NoticeController;
 use App\Http\Controllers\Api\Admin\NotificationController as AdminNotificationController;
 use App\Http\Controllers\Api\Admin\PaymentManagementController;
+use App\Http\Controllers\Api\Admin\RestrictionController;
+use App\Http\Controllers\Api\Admin\RoleController;
+use App\Http\Controllers\Api\Admin\SessionController;
 use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\UserDirectoryController;
 use App\Http\Controllers\Api\AdminActivationController;
@@ -27,14 +30,19 @@ use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
+use App\Http\Controllers\Api\InstructorAnnouncementController;
 use App\Http\Controllers\Api\InstructorCoursesController;
 use App\Http\Controllers\Api\InstructorCurriculumController;
 use App\Http\Controllers\Api\InstructorDashboardController;
+use App\Http\Controllers\Api\InstructorRosterController;
+use App\Http\Controllers\Api\LessonCompletionController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\PaymentGatewayController;
 use App\Http\Controllers\Api\PlatformSettingsController;
+use App\Http\Controllers\Api\QuizAssessmentController;
+use App\Http\Controllers\Api\QuizAuthoringController;
 use App\Http\Controllers\Api\SessionsController;
 use App\Http\Controllers\Api\StudentAnnouncementsController;
 use App\Http\Controllers\Api\StudentAssignmentController;
@@ -42,9 +50,13 @@ use App\Http\Controllers\Api\StudentCoursesController;
 use App\Http\Controllers\Api\StudentDashboardController;
 use App\Http\Controllers\Api\StudentInstallmentController;
 use App\Http\Controllers\Api\StudentNoticesController;
+use App\Http\Controllers\Api\StudentQuizController;
 use App\Http\Controllers\Api\StudentRestrictionsController;
+use App\Http\Controllers\Api\StudentResultsController;
 use App\Http\Controllers\Api\SubmissionController;
+use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserPasswordController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -67,7 +79,6 @@ Route::post('/email/verify', [EmailVerificationController::class, 'verify'])
 
 // Public course listing
 Route::get('/courses', [CourseController::class, 'index']);
-Route::get('/courses/featured', [CourseController::class, 'featured']);
 Route::get('/courses/{slugOrId}', [CourseController::class, 'show']);
 Route::get('/courses/{id}/curriculum', [CurriculumController::class, 'show']);
 
@@ -109,6 +120,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
     Route::middleware('permission:account.self')->group(function () {
         Route::get('/user', [AuthController::class, 'user']);
         Route::post('/user/profile', [UserProfileController::class, 'update']);
+        // The signed-in account's own password. No user id: it can only ever be the caller's.
+        Route::post('/user/password', [UserPasswordController::class, 'update'])->middleware('throttle:password-change');
     });
 
     // The signed-in account's own notifications, in every portal (#7).
@@ -129,6 +142,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/student/dashboard', StudentDashboardController::class);
         // Live announcements addressed to this student (#40).
         Route::get('/student/announcements', StudentAnnouncementsController::class);
+        Route::get('/student/results', StudentResultsController::class)
+            ->middleware('permission:assignment.read.self');
         Route::get('/enrollment-status/{courseId}', [EnrollmentController::class, 'status'])
             ->middleware('permission:enrollment.read.self');
         Route::get('/student/enrollments', [EnrollmentController::class, 'studentIndex'])
@@ -155,11 +170,27 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::post('/student/assignments/{assignmentId}/submissions', [SubmissionController::class, 'store'])
             ->middleware('permission:submission.create.self');
 
+        // Taking quizzes (#58): the student's own attempts only, with the server's clock.
+        Route::middleware('permission:quiz.take.self')->group(function () {
+            Route::get('/student/quizzes', [StudentQuizController::class, 'index']);
+            Route::get('/student/quizzes/{id}', [StudentQuizController::class, 'show'])->whereUuid('id');
+            Route::post('/student/quizzes/{id}/attempts', [StudentQuizController::class, 'start'])->whereUuid('id');
+            Route::get('/student/quiz-attempts/{id}', [StudentQuizController::class, 'attempt'])->whereUuid('id');
+            Route::put('/student/quiz-attempts/{id}/answers', [StudentQuizController::class, 'saveAnswers'])->whereUuid('id');
+            Route::post('/student/quiz-attempts/{id}/submit', [StudentQuizController::class, 'submit'])->whereUuid('id');
+        });
+
         // Student courses
         Route::get('/student/courses', [StudentCoursesController::class, 'index'])
             ->middleware('permission:course.content.read');
         Route::get('/student/courses/{courseId}/dashboard', [StudentCoursesController::class, 'dashboard'])
             ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId']);
+
+        // Lesson completion (#55). Marks the signed-in student's own lesson; repeatable.
+        Route::put('/student/courses/{courseId}/lessons/{lessonId}/completion', [LessonCompletionController::class, 'complete'])
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId'])->whereUuid(['courseId', 'lessonId']);
+        Route::delete('/student/courses/{courseId}/lessons/{lessonId}/completion', [LessonCompletionController::class, 'uncomplete'])
+            ->middleware(['permission:course.content.read', 'enrollment.content.access:course,courseId'])->whereUuid(['courseId', 'lessonId']);
 
         // Balance summary (for pay-balance screen)
         Route::get('/courses/{courseId}/balance-summary', [BalanceController::class, 'summary'])
@@ -183,11 +214,12 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/instructor/dashboard', InstructorDashboardController::class);
         Route::get('/instructor/courses', [InstructorCoursesController::class, 'index']);
         Route::get('/instructor/courses/{id}', [InstructorCoursesController::class, 'show'])->whereUuid('id');
+        Route::get('/instructor/courses/{id}/students', [InstructorRosterController::class, 'index'])->whereUuid('id');
     });
 
     Route::middleware(['permission:teaching.manage'])->group(function () {
         // File uploads (images, attachments)
-        Route::post('/uploads', [\App\Http\Controllers\Api\UploadController::class, 'store']);
+        Route::post('/uploads', [UploadController::class, 'store']);
 
         // Course management (instructors & admins)
         Route::post('/courses', [CourseController::class, 'store']);
@@ -212,6 +244,14 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/courses/{courseId}/lessons/{lessonId}', [InstructorCurriculumController::class, 'updateLesson'])->whereUuid(['courseId', 'lessonId']);
         Route::delete('/courses/{courseId}/lessons/{lessonId}', [InstructorCurriculumController::class, 'destroyLesson'])->whereUuid(['courseId', 'lessonId']);
 
+        // Course announcements from the instructors who teach the course (#75).
+        Route::get('/courses/{courseId}/announcements', [InstructorAnnouncementController::class, 'index'])->whereUuid('courseId');
+        Route::post('/courses/{courseId}/announcements', [InstructorAnnouncementController::class, 'store'])->whereUuid('courseId');
+        Route::put('/announcements/{id}', [InstructorAnnouncementController::class, 'update'])->whereUuid('id');
+        Route::post('/announcements/{id}/publish', [InstructorAnnouncementController::class, 'publish'])->whereUuid('id');
+        Route::post('/announcements/{id}/unpublish', [InstructorAnnouncementController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/announcements/{id}/archive', [InstructorAnnouncementController::class, 'archive'])->whereUuid('id');
+
         // Assignment routes
         Route::get('/assignments', [AssignmentController::class, 'index']);
         Route::post('/assignments', [AssignmentController::class, 'store']);
@@ -219,9 +259,35 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/assignments/{id}', [AssignmentController::class, 'update']);
         Route::delete('/assignments/{id}', [AssignmentController::class, 'destroy']);
         Route::get('/assignments/{id}/submissions', [AssignmentController::class, 'submissions']);
+        // Lifecycle, missing work and grade release (#69, #70, #71).
+        Route::post('/assignments/{id}/publish', [AssignmentController::class, 'publish'])->whereUuid('id');
+        Route::post('/assignments/{id}/close', [AssignmentController::class, 'close'])->whereUuid('id');
+        Route::post('/assignments/{id}/archive', [AssignmentController::class, 'archive'])->whereUuid('id');
+        Route::get('/assignments/{id}/missing', [AssignmentController::class, 'missing'])->whereUuid('id');
+        Route::post('/assignments/{id}/grades/release', [AssignmentController::class, 'releaseGrades'])->whereUuid('id');
+
+        // Quiz authoring (#72): drafts until published; administrators and the assigned instructors.
+        Route::get('/courses/{courseId}/quizzes', [QuizAuthoringController::class, 'index'])->whereUuid('courseId');
+        Route::post('/courses/{courseId}/quizzes', [QuizAuthoringController::class, 'store'])->whereUuid('courseId');
+        Route::get('/quizzes/{id}', [QuizAuthoringController::class, 'show'])->whereUuid('id');
+        Route::put('/quizzes/{id}', [QuizAuthoringController::class, 'update'])->whereUuid('id');
+        Route::delete('/quizzes/{id}', [QuizAuthoringController::class, 'destroy'])->whereUuid('id');
+        Route::post('/quizzes/{id}/publish', [QuizAuthoringController::class, 'publish'])->whereUuid('id');
+        Route::post('/quizzes/{id}/unpublish', [QuizAuthoringController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/quizzes/{id}/questions', [QuizAuthoringController::class, 'storeQuestion'])->whereUuid('id');
+        Route::put('/quizzes/{id}/questions/order', [QuizAuthoringController::class, 'reorderQuestions'])->whereUuid('id');
+        Route::put('/quizzes/{id}/questions/{questionId}', [QuizAuthoringController::class, 'updateQuestion'])->whereUuid(['id', 'questionId']);
+        Route::delete('/quizzes/{id}/questions/{questionId}', [QuizAuthoringController::class, 'destroyQuestion'])->whereUuid(['id', 'questionId']);
+
+        // Quiz assessment (#73): attempts, marking the questions that need a person, releasing results.
+        Route::get('/quizzes/{id}/attempts', [QuizAssessmentController::class, 'index'])->whereUuid('id');
+        Route::post('/quizzes/{id}/results/release', [QuizAssessmentController::class, 'release'])->whereUuid('id');
+        Route::get('/quiz-attempts/{id}', [QuizAssessmentController::class, 'show'])->whereUuid('id');
+        Route::post('/quiz-attempts/{id}/marks', [QuizAssessmentController::class, 'mark'])->whereUuid('id');
 
         // Submission routes
         Route::post('/submissions/{id}/grade', [SubmissionController::class, 'grade']);
+        Route::post('/submissions/{id}/grade/release', [SubmissionController::class, 'release'])->whereUuid('id');
     });
 
     Route::middleware(['permission:admin.manage'])->group(function () {
@@ -262,6 +328,13 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/admin/course-instructors/{id}', [CourseInstructorController::class, 'update'])->whereUuid('id');
         Route::post('/admin/course-instructors/{id}/end', [CourseInstructorController::class, 'end'])->whereUuid('id');
 
+        // Live sessions: list, schedule and change them; cancelled, never deleted. Students read them
+        // through /courses/{courseId}/sessions and /sessions/{sessionId}.
+        Route::get('/admin/session-courses', [SessionController::class, 'courses']);
+        Route::get('/admin/sessions', [SessionController::class, 'index']);
+        Route::post('/admin/sessions', [SessionController::class, 'store']);
+        Route::put('/admin/sessions/{id}', [SessionController::class, 'update'])->whereUuid('id');
+
         // Cohorts (#34): archived, never deleted. The DELETE removes a course link, not a record.
         Route::get('/admin/cohorts', [CohortController::class, 'index']);
         Route::post('/admin/cohorts', [CohortController::class, 'store']);
@@ -294,8 +367,15 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/admin/notices/{id}', [NoticeController::class, 'update'])->whereUuid('id');
         Route::post('/admin/notices/{id}/publish', [NoticeController::class, 'publish'])->whereUuid('id');
         Route::post('/admin/notices/{id}/unpublish', [NoticeController::class, 'unpublish'])->whereUuid('id');
+        Route::post('/admin/notices/{id}/resolve', [NoticeController::class, 'resolve'])->whereUuid('id');
         Route::post('/admin/notices/{id}/archive', [NoticeController::class, 'archive'])->whereUuid('id');
         Route::delete('/admin/notices/{id}', [NoticeController::class, 'destroy'])->whereUuid('id');
+
+        // Restricting and releasing a student's learning access (#33).
+        Route::get('/admin/restrictions', [RestrictionController::class, 'index']);
+        Route::post('/admin/restrictions', [RestrictionController::class, 'store']);
+        Route::get('/admin/restrictions/{id}', [RestrictionController::class, 'show'])->whereUuid('id');
+        Route::post('/admin/restrictions/{id}/release', [RestrictionController::class, 'release'])->whereUuid('id');
         Route::get('/admin/announcements', [AnnouncementController::class, 'index']);
         Route::post('/admin/announcements', [AnnouncementController::class, 'store']);
         Route::get('/admin/announcements/{id}', [AnnouncementController::class, 'show'])->whereUuid('id');
@@ -313,8 +393,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/audit-logs/{id}', [AuditLogController::class, 'show']);
 
         // Payments (admin management)
-        Route::get('/payments', [PaymentController::class, 'index']);
         Route::get('/admin/payments', [PaymentManagementController::class, 'index']);
+        Route::get('/admin/payments/overview', [PaymentManagementController::class, 'overview']);
         Route::get('/admin/payments/outstanding', [PaymentManagementController::class, 'outstanding']);
         Route::get('/admin/payments/overdue-installments', [PaymentManagementController::class, 'overdueInstallments']);
         Route::get('/admin/payments/reconciliation', [PaymentManagementController::class, 'reconciliation']);
@@ -325,6 +405,9 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
 
         // Admin dashboard metrics
         Route::get('/admin/metrics', [AdminMetricsController::class, 'index']);
+
+        // The roles, the permissions each holds and who may give which (#31). Read only.
+        Route::get('/admin/roles', [RoleController::class, 'index']);
 
         // Payment gateway configuration
         Route::get('/payment-gateway', [PaymentGatewayController::class, 'show']);

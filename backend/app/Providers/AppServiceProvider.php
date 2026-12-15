@@ -127,6 +127,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($identity);
         });
 
+        // Changing a password asks for the current one, so it is limited like sign-in: someone holding a
+        // stolen token must not be able to guess it. Limited per account; the route needs a token.
+        RateLimiter::for('password-change', function (Request $request) {
+            return Limit::perMinutes(15, 5)->by($request->user('sanctum')?->id ?: $request->ip());
+        });
+
         RateLimiter::for('payments', function (Request $request) {
             // The payment routes are public, so the Sanctum guard has to be asked explicitly.
             // Without it, every signed-in student behind one address would share the allowance.

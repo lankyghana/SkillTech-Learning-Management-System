@@ -37,4 +37,14 @@ describe('SiteIntro welcome screen', () => {
     act(() => vi.advanceTimersByTime(1500))
     expect(screen.queryByRole('status', { name: /Welcome/i })).not.toBeInTheDocument()
   })
+
+  it('plays in full even when the device asks for reduced motion', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener: () => {}, removeEventListener: () => {} }))
+    render(<SiteIntro />)
+
+    act(() => vi.advanceTimersByTime(4000))
+    expect(screen.getByRole('status', { name: /Welcome/i })).toBeInTheDocument()
+    expect(window.sessionStorage.getItem(INTRO_SEEN_KEY)).toBeNull()
+    vi.unstubAllGlobals()
+  })
 })

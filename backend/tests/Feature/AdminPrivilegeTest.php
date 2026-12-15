@@ -168,10 +168,11 @@ class AdminPrivilegeTest extends TestCase
             $this->withBearer($user)->putJson("/api/users/{$user->id}/role", ['role' => 'admin'])->assertForbidden();
             $this->withBearer($user)->postJson('/api/users/bulk-role', ['role' => 'admin', 'ids' => [$user->id]])
                 ->assertForbidden();
-            // The profile endpoint is open to every account, so it must ignore privilege fields.
+            // The profile endpoint is open to every account, so it refuses privilege fields outright (#77).
             $this->withBearer($user)->postJson('/api/user/profile', [
                 'full_name' => 'Changed', 'role' => 'admin', 'status' => 'active',
-            ])->assertOk()->assertJsonPath('role', $role);
+            ])->assertUnprocessable()->assertJsonValidationErrors(['role', 'status']);
+            $this->assertNotSame('Changed', $user->fresh()->full_name, 'a refused request changes nothing');
 
             $this->assertSame($role, $user->fresh()->role);
         }

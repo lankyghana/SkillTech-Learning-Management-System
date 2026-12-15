@@ -5,6 +5,7 @@ import { AdminErrorNotice } from '@/components/admin/AdminErrorNotice'
 import { adminButton } from '@/components/admin/adminButtonStyles'
 import { Avatar } from '@/components/admin/Avatar'
 import { ReasonDialog } from '@/components/admin/ReasonDialog'
+import { SendNotificationDialog } from '@/components/admin/SendNotificationDialog'
 import { StatusChip } from '@/components/admin/StatusChip'
 import { cardStyles, EnrollmentsCard, NoticesCard, RestrictionsCard } from '@/components/admin/UserAccountCards'
 import { UserFormModal } from '@/components/admin/UserFormModal'
@@ -31,6 +32,7 @@ export default function UserDetail() {
     "We couldn't load this account. Check your connection and try again."
   )
   const [editing, setEditing] = useState(false)
+  const [messaging, setMessaging] = useState(false)
   const [notice, setNotice] = useState('')
   const [deleteError, setDeleteError] = useState('')
   const [lifecycle, setLifecycle] = useState<'deactivate' | 'reactivate' | null>(null)
@@ -130,6 +132,26 @@ export default function UserDetail() {
           <button type="button" onClick={() => setEditing(true)} className={adminButton('outline')}>
             Edit profile
           </button>
+          {!isSelf && (
+            <button type="button" onClick={() => setMessaging(true)} className={adminButton('outline')}>
+              Send notification
+            </button>
+          )}
+          {user.role === 'student' && (
+            <Link to={`/admin/notices?student_id=${user.id}&student_name=${encodeURIComponent(name)}&new=1`} className={adminButton('outline')}>
+              Place a notice
+            </Link>
+          )}
+          {user.role === 'student' && (
+            <Link to={`/admin/restrictions?student_id=${user.id}&student_name=${encodeURIComponent(name)}&status=all`} className={adminButton('outline')}>
+              Restrictions
+            </Link>
+          )}
+          {user.role === 'student' && (
+            <Link to={`/admin/payments?student_id=${user.id}&student_name=${encodeURIComponent(name)}`} className={adminButton('outline')}>
+              Payments
+            </Link>
+          )}
           {canDeactivate && (
             <button type="button" onClick={() => setLifecycle('deactivate')} className={adminButton('danger')}>
               Deactivate
@@ -208,6 +230,17 @@ export default function UserDetail() {
           tone={lifecycle === 'deactivate' ? 'danger' : 'primary'}
           onClose={() => setLifecycle(null)}
           onConfirm={(reason) => changeAccount(lifecycle, reason)}
+        />
+      )}
+
+      {messaging && (
+        <SendNotificationDialog
+          recipient={{ id: user.id, name }}
+          onClose={() => setMessaging(false)}
+          onSent={() => {
+            setMessaging(false)
+            setNotice(`Notification sent to ${name}. It is in their notification bell now.`)
+          }}
         />
       )}
 

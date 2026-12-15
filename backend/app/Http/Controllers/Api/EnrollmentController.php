@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\StudentInstallment;
 use App\Support\EnrollmentStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,17 @@ class EnrollmentController extends Controller
                 'enrollments.payment_status',
                 'enrollments.amount_paid',
             ]);
+
+        // Installments past their due date and grace period, from the stored state (#46).
+        $overdue = DB::table('student_installments')
+            ->whereIn('enrollment_id', $enrollments->pluck('id'))
+            ->whereNull('superseded_at')
+            ->where('status', StudentInstallment::STATUS_OVERDUE)
+            ->groupBy('enrollment_id')
+            ->selectRaw('enrollment_id, COUNT(*) as installments')
+            ->pluck('installments', 'enrollment_id');
+
+        $enrollments->each(fn ($row) => $row->overdue_installments = (int) ($overdue[$row->id] ?? 0));
 
         return response()->json($enrollments);
     }
