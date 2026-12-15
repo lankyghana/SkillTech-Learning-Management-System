@@ -16,6 +16,7 @@ vi.mock('@/services/adminApi', () => ({
   createNotice: vi.fn(),
   updateNotice: vi.fn(),
   changeNotice: vi.fn(),
+  deleteNotice: vi.fn(),
 }))
 
 const list = vi.mocked(api.listNotices)
@@ -53,6 +54,7 @@ describe('Notices page', () => {
   beforeEach(() => {
     list.mockReset().mockResolvedValue(page([notice()]))
     vi.mocked(api.listUsers).mockReset().mockResolvedValue({ ...page([{ id: 7, name: 'Ama Owusu', full_name: 'Ama Owusu', email: 'ama@example.com', role: 'student', created_at: '' }]), counts: { all: 1, student: 1, instructor: 0, admin: 0 } } as never)
+    vi.mocked(api.deleteNotice).mockReset().mockResolvedValue({ message: 'Notice deleted.' })
     for (const call of [api.createNotice, api.updateNotice, api.changeNotice]) {
       vi.mocked(call).mockReset().mockResolvedValue(notice())
     }
@@ -152,6 +154,35 @@ describe('Notices page', () => {
     const [id, body] = vi.mocked(api.updateNotice).mock.calls[0]
     expect(id).toBe('n1')
     expect(Object.keys(body)).toEqual(['expires_at'])
+  })
+
+  it('offers Delete only for a notice the server would let go, after asking', async () => {
+    list.mockResolvedValue(page([
+      notice({ id: 'free', title: 'Never shown', protected: false }),
+      notice({ id: 'kept', title: 'Was shown', protected: true }),
+    ]))
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: 'Delete Never shown' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete Was shown' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Never shown' }))
+    expect(api.deleteNotice).not.toHaveBeenCalled()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect(api.deleteNotice).toHaveBeenCalledWith('free')
+    expect(list).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows why the server would not delete a notice', async () => {
+    vi.mocked(api.deleteNotice).mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: 'This notice was published or concerns payment or the account, so it is kept. Archive it instead.' } } })
+    list.mockResolvedValue(page([notice({ protected: false })]))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Balance due' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('so it is kept. Archive it instead.')
   })
 
   it('shows what the server refused', async () => {

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Course;
 use App\Models\Grade;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -14,14 +15,19 @@ use Tests\Concerns\CreatesPlatformData;
 use Tests\TestCase;
 
 /**
- * Exercises database/migrations-proposed on a throwaway in-memory SQLite database. It does not
- * use RefreshDatabase: SQLite behaves differently inside the transaction that trait opens.
+ * Exercises the restrict-historical-record-deletes migration (#20) on a throwaway in-memory SQLite
+ * database. It was proposed in database/migrations-proposed and promoted into database/migrations,
+ * so a normal migrate applies it; each test rolls it back first to start from the old delete rules.
+ * It does not use RefreshDatabase: SQLite behaves differently inside the transaction that trait opens.
  */
-class ProposedRetentionMigrationTest extends TestCase
+class RestrictHistoricalDeletesMigrationTest extends TestCase
 {
     use CreatesPlatformData;
 
-    private const PATH = 'database/migrations-proposed';
+    private const PATH = 'database/migrations/2026_12_04_000001_restrict_historical_record_deletes.php';
+
+    /** The delete rule a plain `migrate` left on payments.student_id. */
+    private string $ruleAfterNormalMigrate = '';
 
     private const TABLES = [
         'users', 'courses', 'enrollments', 'payments', 'certificates', 'assignments',
@@ -35,6 +41,8 @@ class ProposedRetentionMigrationTest extends TestCase
         parent::setUp();
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $this->ruleAfterNormalMigrate = $this->deleteRule('payments', 'student_id');
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--path' => self::PATH, '--force' => true]));
         $this->seedHistory();
     }
 
@@ -103,14 +111,28 @@ class ProposedRetentionMigrationTest extends TestCase
         }
     }
 
-    public function test_the_proposal_is_not_applied_by_a_normal_migrate(): void
+    public function test_a_normal_migrate_applies_it_and_rolling_it_back_restores_the_old_rule(): void
     {
+        $this->assertSame('restrict', $this->ruleAfterNormalMigrate);
         $this->assertSame('cascade', $this->deleteRule('payments', 'student_id'));
+    }
+
+    /** @return array<string, list<string>> every CHECK clause of every table, by table */
+    private function checkConstraints(): array
+    {
+        return collect(DB::select("select name, sql from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name"))
+            ->mapWithKeys(function (object $table) {
+                preg_match_all('/check\s*\((?:[^()]|\([^()]*\))*\)/i', (string) $table->sql, $matches);
+
+                return [$table->name => $matches[0]];
+            })
+            ->all();
     }
 
     public function test_applying_it_keeps_every_row_constraint_and_index(): void
     {
         $before = $this->snapshot();
+        $checksBefore = $this->checkConstraints();
 
         $this->assertSame(0, $this->migrateProposal());
 
@@ -121,10 +143,10 @@ class ProposedRetentionMigrationTest extends TestCase
         $this->assertSame(1, (int) DB::scalar('PRAGMA foreign_keys'));
         $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
 
-        // The payment status check survives the table rebuild.
-        $this->expectException(QueryException::class);
-        $this->expectExceptionMessage('CHECK constraint failed');
-        DB::table('payments')->where('id', $this->ids['payment'])->update(['status' => 'invented']);
+        // Rebuilding a table to change a delete rule must not drop a CHECK it already had. (The
+        // payments status check is not among them: an earlier migration already removed it on SQLite.)
+        $this->assertSame($checksBefore, $this->checkConstraints());
+        $this->assertNotSame([], array_filter($checksBefore), 'The comparison needs at least one CHECK to mean anything.');
     }
 
     public function test_unique_indexes_survive(): void
@@ -133,7 +155,7 @@ class ProposedRetentionMigrationTest extends TestCase
 
         $this->expectException(QueryException::class);
         $this->expectExceptionMessage('UNIQUE constraint failed');
-        $this->makeEnrollment(User::find($this->ids['student']), \App\Models\Course::find($this->ids['course']));
+        $this->makeEnrollment(User::find($this->ids['student']), Course::find($this->ids['course']));
     }
 
     public function test_direct_deletes_can_no_longer_destroy_history(): void

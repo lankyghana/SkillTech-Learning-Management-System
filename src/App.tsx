@@ -64,6 +64,7 @@ const CreateEditCourse = lazy(() => import('@/pages/admin/CreateEditCourse').the
 const CourseCurriculum = lazy(() => import('@/pages/admin/CourseCurriculum').then((m) => ({ default: m.CourseCurriculum })))
 const StudentManagement = lazy(() => import('@/pages/admin/StudentManagement').then((m) => ({ default: m.StudentManagement })))
 const PaymentManagement = lazy(() => import('@/pages/admin/PaymentManagement').then((m) => ({ default: m.PaymentManagement })))
+const PlatformSettings = lazy(() => import('@/pages/admin/PlatformSettings').then((m) => ({ default: m.PlatformSettings })))
 const PaymentGatewaySettings = lazy(() => import('@/pages/admin/PaymentGatewaySettings').then((m) => ({ default: m.PaymentGatewaySettings })))
 const ScheduleManagement = lazy(() => import('@/pages/admin/ScheduleManagement').then((m) => ({ default: m.ScheduleManagement })))
 const CertificateManagement = lazy(() => import('@/pages/admin/CertificateManagement').then((m) => ({ default: m.CertificateManagement })))
@@ -194,6 +195,7 @@ function App() {
               <Route path="/admin/installment-plans" element={<InstallmentPlans />} />
               <Route path="/admin/installment-plans/:id" element={<InstallmentPlanEditor />} />
               <Route path="/admin/payment-gateway" element={<PaymentGatewaySettings />} />
+              <Route path="/admin/settings" element={<PlatformSettings />} />
               <Route path="/admin/announcements" element={<Announcements />} />
               <Route path="/admin/notices" element={<AdminNotices />} />
               <Route path="/admin/restrictions" element={<AdminRestrictions />} />
@@ -217,6 +219,7 @@ function App() {
               <Route path="/instructor/courses/:id/curriculum" element={<CourseContent />} />
               <Route path="/instructor/assignments" element={<InstructorAssignments />} />
               <Route path="/instructor/assignments/new" element={<NewAssignment />} />
+              <Route path="/instructor/assignments/:id/edit" element={<NewAssignment />} />
               <Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} />
               <Route path="/instructor/quizzes" element={<InstructorQuizzes />} />
               <Route path="/instructor/quizzes/:id" element={<QuizEditor />} />

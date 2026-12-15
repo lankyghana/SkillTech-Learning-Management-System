@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- SubmissionFileTest and the full suite need more than the 128M default of the php.ini. -->
+        <ini name="memory_limit" value="2G"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

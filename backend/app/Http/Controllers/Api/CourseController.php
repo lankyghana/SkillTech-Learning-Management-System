@@ -98,18 +98,6 @@ class CourseController extends Controller
         return $this->index($request);
     }
 
-    public function featured()
-    {
-        $featuredCourses = Course::where('is_featured', true)
-            ->with('instructor:id,name,email')
-            ->published()
-            ->latest()
-            ->take(3)
-            ->get();
-
-        return response()->json($featuredCourses);
-    }
-
     public function store(Request $request)
     {
         Gate::authorize('create', Course::class);

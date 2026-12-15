@@ -312,6 +312,21 @@ class AssignmentLifecycleTest extends TestCase
         $this->withBearer($this->student)->post("/api/student/assignments/{$fileOnly->id}/submissions", ['file' => $pdf()], ['Accept' => 'application/json'])->assertCreated();
     }
 
+    public function test_one_assignment_reports_how_much_work_it_holds_so_an_edit_screen_knows_what_is_locked(): void
+    {
+        $assignment = $this->makeAssignment($this->course, $this->instructor);
+        $graded = $this->makeSubmission($assignment, $this->student);
+        Grade::create(['submission_id' => $graded->id, 'score' => 70, 'max_score' => 100, 'graded_by' => $this->instructor->id]);
+        $this->makeSubmission($assignment, $this->makeUser());
+
+        $this->withBearer($this->instructor)->getJson("/api/assignments/{$assignment->id}")
+            ->assertOk()->assertJsonPath('submissions_count', 2)->assertJsonPath('graded_count', 1);
+
+        $empty = $this->makeAssignment($this->course, $this->instructor);
+        $this->withBearer($this->instructor)->getJson("/api/assignments/{$empty->id}")
+            ->assertOk()->assertJsonPath('submissions_count', 0)->assertJsonPath('graded_count', 0);
+    }
+
     public function test_the_maximum_marks_cannot_change_once_work_has_been_graded(): void
     {
         $id = $this->create(['publish' => true, 'max_marks' => 50]);

@@ -120,7 +120,12 @@ class AssignmentController extends Controller
      */
     public function show(Request $request, string $id)
     {
+        // The counts tell an editing screen which fields the server will refuse to change.
         $assignment = Assignment::with(['creator:id,name,email', 'course:id,title'])
+            ->withCount([
+                'submissions',
+                'submissions as graded_count' => fn ($submissions) => $submissions->whereHas('grade'),
+            ])
             ->findOrFail($id);
 
         if ($request->user()->cannot('view', $assignment)) {

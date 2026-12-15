@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Controllers\Api\CourseController;
 use App\Models\Course;
 use App\Models\SecurityAuditLog;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,14 @@ class AdminCourseManagementTest extends AdminTestCase
         $request = $as ? $this->withBearer($as) : $this->asGuest();
 
         return array_map('strval', array_column($request->getJson('/api/courses')->assertOk()->json(), 'id'));
+    }
+
+    public function test_there_is_no_featured_courses_endpoint(): void
+    {
+        // It queried a column that no migration creates and nothing ever called it (#185). The
+        // catalogue picks its own highlighted course, so the path now reads as an unknown course.
+        $this->asGuest()->getJson('/api/courses/featured')->assertNotFound();
+        $this->assertFalse(method_exists(CourseController::class, 'featured'));
     }
 
     // ---- Authority over every course ------------------------------------------------------

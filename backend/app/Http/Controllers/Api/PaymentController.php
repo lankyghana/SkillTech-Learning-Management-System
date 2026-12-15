@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Payments\PaymentInitiation;
 use App\Services\Payments\PaymentRefusal;
 use App\Services\Payments\PaymentVerification;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -19,29 +18,6 @@ use Illuminate\Http\Request;
  */
 class PaymentController extends Controller
 {
-    public function index(Request $request)
-    {
-        // Payments are admin-only for this management view.
-        if (! $request->user() || ! $request->user()->isAdmin()) {
-            throw new AuthorizationException;
-        }
-
-        $limit = (int) $request->query('limit', 100);
-        $limit = max(1, min($limit, 500));
-
-        $query = Payment::query()->latest();
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->query('status'));
-        }
-
-        $payments = $query->limit($limit)->get();
-
-        return response()->json([
-            'data' => $payments,
-        ]);
-    }
-
     public function studentIndex(Request $request)
     {
         $payments = Payment::query()

@@ -79,7 +79,6 @@ Route::post('/email/verify', [EmailVerificationController::class, 'verify'])
 
 // Public course listing
 Route::get('/courses', [CourseController::class, 'index']);
-Route::get('/courses/featured', [CourseController::class, 'featured']);
 Route::get('/courses/{slugOrId}', [CourseController::class, 'show']);
 Route::get('/courses/{id}/curriculum', [CurriculumController::class, 'show']);
 
@@ -394,7 +393,6 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/audit-logs/{id}', [AuditLogController::class, 'show']);
 
         // Payments (admin management)
-        Route::get('/payments', [PaymentController::class, 'index']);
         Route::get('/admin/payments', [PaymentManagementController::class, 'index']);
         Route::get('/admin/payments/overview', [PaymentManagementController::class, 'overview']);
         Route::get('/admin/payments/outstanding', [PaymentManagementController::class, 'outstanding']);
