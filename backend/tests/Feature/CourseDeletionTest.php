@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -96,6 +98,53 @@ class CourseDeletionTest extends TestCase
         $this->withBearer($this->makeUser('admin'))->deleteJson("/api/courses/{$course->id}")->assertOk();
 
         $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+        // Its unsubmitted assignment goes with it rather than being left with no course (#11).
+        $this->assertSame(0, DB::table('assignments')->count());
+    }
+
+    public function test_admin_can_delete_a_course_whose_quiz_nobody_has_attempted(): void
+    {
+        $instructor = $this->makeUser('instructor');
+        $course = $this->makeCourse($instructor);
+        $quizId = $this->insertQuiz($course, $instructor);
+        DB::table('quiz_questions')->insert([
+            'id' => (string) Str::uuid(), 'quiz_id' => $quizId, 'type' => 'single_choice', 'marking' => 'auto', 'prompt' => 'Q1',
+        ]);
+
+        $this->withBearer($this->makeUser('admin'))->deleteJson("/api/courses/{$course->id}")->assertOk();
+
+        $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+        $this->assertSame(0, DB::table('quizzes')->count());
+        $this->assertSame(0, DB::table('quiz_questions')->count());
+    }
+
+    public function test_a_course_with_quiz_attempts_cannot_be_deleted(): void
+    {
+        $instructor = $this->makeUser('instructor');
+        $course = $this->makeCourse($instructor);
+        $quizId = $this->insertQuiz($course, $instructor);
+        DB::table('quiz_attempts')->insert([
+            'id' => (string) Str::uuid(), 'quiz_id' => $quizId, 'student_id' => $this->makeUser()->id,
+            'attempt_no' => 1, 'started_at' => now(),
+        ]);
+
+        $this->withBearer($this->makeUser('admin'))->deleteJson("/api/courses/{$course->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'COURSE_HAS_RECORDS')
+            ->assertJsonPath('records.quiz_attempts', 1);
+
+        $this->assertDatabaseHas('courses', ['id' => $course->id]);
+        $this->assertSame(1, DB::table('quizzes')->count());
+    }
+
+    private function insertQuiz(Course $course, User $instructor): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('quizzes')->insert([
+            'id' => $id, 'course_id' => (string) $course->id, 'created_by' => $instructor->id, 'title' => 'Quiz',
+        ]);
+
+        return $id;
     }
 
     public function test_instructors_cannot_delete_courses(): void

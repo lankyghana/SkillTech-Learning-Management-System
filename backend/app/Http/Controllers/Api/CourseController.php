@@ -424,11 +424,16 @@ class CourseController extends Controller
                     ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')
                     ->where('assignments.course_id', $course->id)
                     ->count(),
+                'quiz_attempts' => Schema::hasTable('quiz_attempts')
+                    ? DB::table('quiz_attempts')
+                        ->join('quizzes', 'quizzes.id', '=', 'quiz_attempts.quiz_id')
+                        ->where('quizzes.course_id', $course->id)
+                        ->count() : 0,
             ];
 
             if (array_sum($records) > 0) {
                 return response()->json([
-                    'message' => 'This course has enrollment, payment, certificate, submission, announcement or message records and cannot be deleted. Archive it instead.',
+                    'message' => 'This course has enrollment, payment, certificate, submission, quiz attempt, announcement or message records and cannot be deleted. Archive it instead.',
                     'code' => 'COURSE_HAS_RECORDS',
                     'records' => $records,
                 ], 409);
@@ -448,6 +453,13 @@ class CourseController extends Controller
 
             AuditTrail::log('course.deleted', $request->user(), 'course', $course->id, before: $before);
             $course->instructorAssignments()->delete();
+            // Assignments and quizzes no student has worked on are course content, so they go with
+            // the course rather than being left attached to no course (#11). Both refuse a course
+            // delete at the database level, and quiz questions and options cascade from the quiz.
+            DB::table('assignments')->where('course_id', $course->id)->delete();
+            if (Schema::hasTable('quizzes')) {
+                DB::table('quizzes')->where('course_id', $course->id)->delete();
+            }
             $course->delete();
 
             return response()->json(['message' => 'Course deleted successfully']);
