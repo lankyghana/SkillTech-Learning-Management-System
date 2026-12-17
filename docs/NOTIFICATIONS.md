@@ -19,12 +19,12 @@ Dismissing removes the row. Deleting a user removes their notifications. Nothing
 
 ## Events
 
-The catalogue is `App\Support\Notifications\NotificationType`. **Raised today: `admin.message`, `announcement.published`, `session.scheduled`, the two payment events, `assignment.published`, `grade.released`, `submission.received`, `quiz.awaiting_review` and `enrollment.created`.** The rest are defined here for the issue named against each to wire up.
+The catalogue is `App\Support\Notifications\NotificationType`. **Raised today: `admin.message`, `announcement.published`, `session.scheduled`, the two payment events, `assignment.published`, `quiz.published`, `grade.released`, `submission.received`, `quiz.awaiting_review` and `enrollment.created`.** The rest are defined here for the issue named against each to wire up.
 
 | Type | Raised when | Recipients | Roles allowed | Wired by |
 | --- | --- | --- | --- | --- |
 | `assignment.published` | An assignment is published for the first time (reopening a closed one does not repeat it) | Students with an active enrolment in that course | Student | #69 (done) |
-| `quiz.published` | A quiz becomes available in a course | Students with an active enrolment in that course | Student | #60 |
+| `quiz.published` | A quiz becomes available in a course | Students with an active enrolment in that course | Student | #60 (done). Sent when a quiz is first published; publishing it again after a return to draft does not repeat it |
 | `grade.released` | A grade is released, or a released grade is amended; a quiz result becomes final and visible, or a visible one is corrected | The student whose work was graded | Student | #71, #73 (done) |
 | `announcement.published` | An announcement goes live | The announcement's audience (everyone, students, instructors, one course or one cohort) | Student, instructor, admin | #40 (done) |
 | `payment.due_soon` | An installment is approaching its due date, or course access is about to pause | The student who owes it | Student | #49 (done) |
