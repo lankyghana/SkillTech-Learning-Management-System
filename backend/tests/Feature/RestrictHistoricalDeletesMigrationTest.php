@@ -139,7 +139,9 @@ class RestrictHistoricalDeletesMigrationTest extends TestCase
         $this->assertSame($before, $this->snapshot());
         $this->assertSame('restrict', $this->deleteRule('payments', 'student_id'));
         $this->assertSame('restrict', $this->deleteRule('enrollments', 'payment_id'));
-        $this->assertSame('set null', $this->deleteRule('assignments', 'course_id'));
+        // Not one of this migration's rules: left as it was. The #11 integrity migration
+        // (2026_12_17_000001) made it restrict, and that one stays applied in these tests.
+        $this->assertSame('restrict', $this->deleteRule('assignments', 'course_id'));
         $this->assertSame(1, (int) DB::scalar('PRAGMA foreign_keys'));
         $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
 
