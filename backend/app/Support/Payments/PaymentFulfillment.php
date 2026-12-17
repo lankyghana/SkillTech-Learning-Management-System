@@ -11,6 +11,7 @@ use App\Services\Admin\InstallmentPlans;
 use App\Services\EnrollmentAccessService;
 use App\Services\InstallmentOverdue;
 use App\Services\PaymentReminders;
+use App\Services\Payments\PaymentAllocator;
 use App\Services\RestrictionRelease;
 use App\Support\EnrollmentStatus;
 use App\Support\InstructorAlerts;
@@ -122,6 +123,15 @@ class PaymentFulfillment
 
             self::flagPriceProblems($payment, $student, $enrollmentId, $unpriced, $existing ? $totalPrice : null, $fromCourse, (float) $course->price);
 
+            // Money above the agreed total is kept as the enrolment's credit, never dropped silently:
+            // the balance shows it and an administrator decides whether to refund it (#44).
+            $creditMinor = (int) round($totalPaid * 100) - (int) round($totalPrice * 100);
+            if (! $unpriced && $totalPrice > 0 && $creditMinor > 0) {
+                PriceContext::flag($payment, PriceContext::OVERPAID,
+                    "Successful payments for this enrolment now exceed its agreed total by {$creditMinor} (minor units). The balance is 0 and the difference is shown as credit. Refund it in the provider and record the refund, or leave it as credit.",
+                    ['enrollment_id' => $enrollmentId, 'credit_minor' => $creditMinor], $student);
+            }
+
             if ($withdrawn) {
                 // Recorded, but never silent: an administrator has to decide what happens to the money.
                 WithdrawnEnrollmentPayment::flag($payment, $enrollmentId, $student, $course);
@@ -160,6 +170,10 @@ class PaymentFulfillment
 
             return [$enrollmentId, $withdrawn, $before];
         });
+
+        // The stored record of which installment this payment paid (#44). Safe to repeat; a failure is
+        // reported and the next confirmation, refund or `payments:sync-allocations` run catches up.
+        DB::afterCommit(fn () => rescue(fn () => app(PaymentAllocator::class)->sync($enrollmentId)));
 
         // A reminder about what has now been paid comes down at once (#49). A failure here is
         // reported and left for the daily run: it must never affect the payment.

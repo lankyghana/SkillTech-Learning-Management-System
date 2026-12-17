@@ -201,7 +201,7 @@ class PaymentManagementTest extends AdminTestCase
         $data = $this->asAdmin()->getJson('/api/admin/payments/outstanding')->assertOk()->json('data');
 
         $this->assertCount(2, $data);
-        $this->assertSame(['currency' => 'GHS', 'enrolments' => 2, 'outstanding_minor' => 125000, 'overdue_enrolments' => 1, 'overdue_minor' => 25000], $data[0]);
+        $this->assertSame(['currency' => 'GHS', 'enrolments' => 2, 'outstanding_minor' => 125000, 'overdue_enrolments' => 1, 'overdue_minor' => 25000, 'credit_enrolments' => 0, 'credit_minor' => 0], $data[0]);
         $this->assertSame('USD', $data[1]['currency']);
         $this->assertSame(20000, $data[1]['outstanding_minor']);
 

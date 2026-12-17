@@ -84,6 +84,7 @@ Changing the wording of an announcement that was already live records `before.co
 | `installment_plan.created`, `installment_plan.updated`, `installment_plan.activated`, `installment_plan.deactivated` | |
 | `payment.reviewed`, `payment.flagged` | An administrator reviews a payment |
 | `payment.reverify_requested`, `payment.reverified` | |
+| `payment.refund_recorded` | An administrator records a refund already made in the payment provider (#44). The refunded total and the enrolment's paid amount, balance and payment status before and after are kept |
 | `payment.price_review_required`, `payment.received_on_withdrawn_enrollment`, `payment.verification_mismatch` | The system flags a payment for a person |
 | `assignment.published`, `assignment.closed`, `assignment.archived` | An assignment changes who can see it or hand work in. Reopening a closed assignment is `assignment.published` again |
 | `quiz.attempt_marked` | An instructor marks questions of a quiz attempt, or corrects marks. The attempt's score before and after are kept |

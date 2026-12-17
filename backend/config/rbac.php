@@ -344,6 +344,7 @@ return [
         'GET api/admin/payments/{id}' => ['admin.manage'],
         'POST api/admin/payments/{id}/review' => ['admin.manage'],
         'POST api/admin/payments/{id}/reverify' => ['admin.manage'],
+        'POST api/admin/payments/{id}/refunds' => ['admin.manage'],
         'GET api/users/{id}/payments' => ['admin.manage'],
         'GET api/admin/metrics' => ['admin.manage'],
         'GET api/payment-gateway' => ['admin.manage'],

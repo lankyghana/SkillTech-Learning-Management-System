@@ -39,6 +39,9 @@ class PaymentResource extends JsonResource
             'amount' => $payment->amountMinor() / 100,
             'amount_minor' => $payment->amountMinor(),
             'currency' => $payment->currency,
+            // Refunds recorded against it (#44); the amount above is what the provider confirmed.
+            'refunded_minor' => $payment->refundedMinor(),
+            'net_minor' => $payment->netMinor(),
             'status' => $payment->status,
             'payment_method' => $payment->payment_method,
             'gateway' => $payment->gateway,

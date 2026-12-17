@@ -162,7 +162,7 @@ class AdminDashboardMetricsTest extends AdminTestCase
         $data = $this->dashboard();
 
         $this->assertSame(
-            [['currency' => 'GHS', 'enrolments' => 1, 'outstanding_minor' => 100000, 'overdue_enrolments' => 1, 'overdue_minor' => 100000]],
+            [['currency' => 'GHS', 'enrolments' => 1, 'outstanding_minor' => 100000, 'overdue_enrolments' => 1, 'overdue_minor' => 100000, 'credit_enrolments' => 0, 'credit_minor' => 0]],
             $data['outstanding'],
         );
         $this->assertSame(

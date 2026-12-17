@@ -23,7 +23,10 @@ class PaymentAllocation extends Model
 
     public const SOURCE_BACKFILL = 'backfill';
 
-    public const SOURCES = [self::SOURCE_PAYMENT, self::SOURCE_ADMIN, self::SOURCE_BACKFILL];
+    /** A negative row written because a refund was recorded or the schedule was replaced (#44). */
+    public const SOURCE_CORRECTION = 'correction';
+
+    public const SOURCES = [self::SOURCE_PAYMENT, self::SOURCE_ADMIN, self::SOURCE_BACKFILL, self::SOURCE_CORRECTION];
 
     protected $fillable = [
         'payment_id',

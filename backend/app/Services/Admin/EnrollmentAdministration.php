@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Payments\PaymentAllocator;
 use App\Support\Admin\Refused;
 use App\Support\AuditTrail;
 use App\Support\InstructorAlerts;
@@ -126,6 +127,8 @@ final class EnrollmentAdministration
 
             // Same transaction: the enrolment and its schedule appear together or not at all.
             app(InstallmentPlans::class)->generateForNewEnrollment($enrollmentId, $course, (int) round($price * 100), $student, $actor);
+            // Payments made before the enrolment existed are recorded against its new schedule (#44).
+            DB::afterCommit(fn () => rescue(fn () => app(PaymentAllocator::class)->sync($enrollmentId, $actor)));
 
             InstructorAlerts::studentEnrolled($course, $student);
 

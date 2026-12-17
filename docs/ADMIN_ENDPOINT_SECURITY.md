@@ -116,6 +116,7 @@ Every listed endpoint uses the named permission **`admin.manage`**.
 - `GET api/admin/payments/{id}`
 - `POST api/admin/payments/{id}/review`
 - `POST api/admin/payments/{id}/reverify`
+- `POST api/admin/payments/{id}/refunds`
 - `GET api/users/{id}/payments`
 - `GET api/admin/metrics`
 - `GET api/payment-gateway`

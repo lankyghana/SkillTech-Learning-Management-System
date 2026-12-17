@@ -43,6 +43,7 @@ final class PaymentInstallments
             ->get()
             ->groupBy('enrollment_id');
         $allPayments = Payment::query()
+            ->withRefunded()
             ->whereIn('student_id', $students)->whereIn('course_id', $courses)
             ->where('status', Payment::SUCCESSFUL)
             ->get()
@@ -63,7 +64,7 @@ final class PaymentInstallments
             $at = 0;
 
             foreach ($ordered as $payment) {
-                $remaining = $payment->amountMinor();
+                $remaining = $payment->netMinor();
                 $parts = [];
 
                 while ($remaining > 0 && $at < count($room)) {

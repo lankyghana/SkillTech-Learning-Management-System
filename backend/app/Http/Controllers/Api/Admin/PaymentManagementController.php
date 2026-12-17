@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ListPaymentsRequest;
 use App\Http\Requests\Admin\PaymentReportRequest;
+use App\Http\Requests\Admin\RefundPaymentRequest;
 use App\Http\Requests\Admin\ReverifyPaymentRequest;
 use App\Http\Requests\Admin\ReviewPaymentRequest;
 use App\Http\Resources\Admin\EnrollmentResource;
@@ -14,6 +15,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Admin\PaymentAdministration;
 use App\Services\Admin\PaymentInstallments;
+use App\Services\Admin\PaymentRefunds;
 use App\Services\Admin\PaymentReports;
 use App\Support\Admin\Listing;
 use App\Support\Admin\PaymentQuery;
@@ -32,6 +34,7 @@ class PaymentManagementController extends Controller
         private readonly PaymentAdministration $payments,
         private readonly PaymentReports $reports,
         private readonly PaymentInstallments $installments,
+        private readonly PaymentRefunds $refunds,
     ) {}
 
     public function index(ListPaymentsRequest $request): JsonResponse
@@ -167,6 +170,48 @@ class PaymentManagementController extends Controller
             'outcome' => $result['outcome'],
             'message' => $result['message'],
         ]);
+    }
+
+    /** Records a refund already made in the provider (#44). Nothing is sent to the provider. */
+    public function refund(RefundPaymentRequest $request, string $id): JsonResponse
+    {
+        $result = $this->refunds->record(
+            $request->user(),
+            $id,
+            (int) $request->validated('amount_minor'),
+            (string) $request->validated('reason'),
+            $request->validated('provider_reference'),
+        );
+
+        $refund = $result['refund'];
+        $payment = $result['payment'];
+        $enrollment = $result['enrollment'];
+
+        return response()->json([
+            'data' => [
+                'id' => (string) $refund->id,
+                'payment_id' => (string) $refund->payment_id,
+                'amount_minor' => (int) $refund->amount_minor,
+                'currency' => $refund->currency,
+                'reason' => $refund->reason,
+                'provider_reference' => $refund->provider_reference,
+                'refunded_at' => $refund->refunded_at?->toIso8601String(),
+            ],
+            'payment' => [
+                'id' => (string) $payment->id,
+                'amount_minor' => $payment->amountMinor(),
+                'refunded_minor' => $payment->refundedMinor(),
+                'net_minor' => $payment->netMinor(),
+            ],
+            'enrollment' => $enrollment === null ? null : [
+                'id' => (string) $enrollment['id'],
+                'total_price' => (float) $enrollment['total_price'],
+                'amount_paid' => (float) $enrollment['amount_paid'],
+                'balance_due' => (float) $enrollment['balance_due'],
+                'payment_status' => $enrollment['payment_status'],
+            ],
+            'message' => 'The refund was recorded. The balance and installments were updated. Nothing was sent to the payment provider.',
+        ], 201);
     }
 
     private function listing(ListPaymentsRequest $request): JsonResponse

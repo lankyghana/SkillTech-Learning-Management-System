@@ -401,6 +401,8 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::get('/admin/payments/{id}', [PaymentManagementController::class, 'show'])->whereUuid('id');
         Route::post('/admin/payments/{id}/review', [PaymentManagementController::class, 'review'])->whereUuid('id');
         Route::post('/admin/payments/{id}/reverify', [PaymentManagementController::class, 'reverify'])->whereUuid('id')->middleware('throttle:payments');
+        // Records a refund already made in the provider (#44); nothing is sent to the provider.
+        Route::post('/admin/payments/{id}/refunds', [PaymentManagementController::class, 'refund'])->whereUuid('id');
         Route::get('/users/{id}/payments', [PaymentManagementController::class, 'forStudent']);
 
         // Admin dashboard metrics
