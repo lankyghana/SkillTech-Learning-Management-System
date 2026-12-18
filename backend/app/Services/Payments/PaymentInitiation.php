@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Models\EnrollmentIntent;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Discounts\DiscountReservations;
 use App\Support\Payments\PlatformCurrencyLock;
 use Illuminate\Support\Facades\DB;
 
@@ -80,6 +81,11 @@ class PaymentInitiation
         $record = clone $payment;
         $record->save();
 
+        // The use of the discount code this payment is for is held until it is confirmed, fails or lapses.
+        if ($current->discount) {
+            app(DiscountReservations::class)->reserve($current->discount, $current->user, $current->course, $record);
+        }
+
         // Persist selected course + payment linkage for resume-safe onboarding.
         if ($intent = $current->intent) {
             $intent->state = 'awaiting_payment';
@@ -118,6 +124,7 @@ class PaymentInitiation
         $ids = $earlier->pluck('id');
         if ($ids->isNotEmpty()) {
             Payment::query()->whereKey($ids->all())->where('status', 'pending')->update(['status' => 'failed']);
+            app(DiscountReservations::class)->releaseForPayments($ids);
         }
     }
 }

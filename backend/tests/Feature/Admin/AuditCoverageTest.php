@@ -77,6 +77,10 @@ class AuditCoverageTest extends AdminTestCase
         'PUT api/admin/installment-plans/{id}' => ['installment_plan.updated'],
         'POST api/admin/installment-plans/{id}/activate' => ['installment_plan.activated'],
         'POST api/admin/installment-plans/{id}/deactivate' => ['installment_plan.deactivated'],
+        'POST api/admin/discount-codes' => ['discount_code.created'],
+        'PUT api/admin/discount-codes/{id}' => ['discount_code.updated'],
+        'POST api/admin/discount-codes/{id}/activate' => ['discount_code.activated'],
+        'POST api/admin/discount-codes/{id}/deactivate' => ['discount_code.deactivated'],
         'POST api/quiz-attempts/{id}/marks' => ['quiz.attempt_marked'],
         'POST api/quizzes/{id}/results/release' => ['quiz.results_released'],
         'POST api/assignments/{id}/publish' => ['assignment.published'],
@@ -128,6 +132,7 @@ class AuditCoverageTest extends AdminTestCase
         'user.registered', 'admin.activated', 'admin.activation_refused', 'admin.invitation_not_delivered',
         'admin.created', 'admin.promoted', 'admin.password_reset', 'admin.change_refused', 'admin.access_refused',
         'restriction.applied', 'restriction.released',
+        'enrollment.free_enrolled', 'enrollment.discount_enrolled',
         'payment.price_review_required', 'payment.received_on_withdrawn_enrollment', 'payment.verification_mismatch',
     ];
 

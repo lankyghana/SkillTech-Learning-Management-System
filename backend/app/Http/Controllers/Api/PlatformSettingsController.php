@@ -41,11 +41,7 @@ class PlatformSettingsController extends Controller
         $supported = Currency::supported();
         if (empty($supported)) {
             // Derive a stable list from stored course currencies plus platform currency.
-            $derived = Course::query()
-                ->select('currency')
-                ->whereNotNull('currency')
-                ->distinct()
-                ->pluck('currency')
+            $derived = collect(Currency::courseCurrencies())
                 ->map(fn ($c) => Currency::normalize((string) $c))
                 ->filter()
                 ->values()

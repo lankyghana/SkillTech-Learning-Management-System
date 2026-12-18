@@ -1,8 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTapToFlip } from '../useTapToFlip'
 import clsx from 'clsx'
-import { formatCurrency } from '@/utils/format'
-import { formatDuration, isPublished, programImage, resolvePrice, type ProgramCourse } from './programData'
+import { formatDuration, isPublished, programImage, priceText, type ProgramCourse } from './programData'
 import { publicAssetUrl } from '@/utils/assets'
 
 // "Website / Program card": a white card that flips over on hover to a navy "What you get" side.
@@ -10,8 +9,7 @@ import { publicAssetUrl } from '@/utils/assets'
 const perks = ['Live classes every week', 'A mentor who checks in weekly', 'Pay in instalments, no stress']
 
 export const ProgramCard = ({ course }: { course: ProgramCourse }) => {
-  const price = resolvePrice(course)
-  const priceLabel = price ? formatCurrency(price.amount, price.currency) : '—'
+  const priceLabel = priceText(course)
   const duration = formatDuration(course)
   const tap = useTapToFlip<HTMLAnchorElement>()
   const open = isPublished(course) && Boolean(course.slug)

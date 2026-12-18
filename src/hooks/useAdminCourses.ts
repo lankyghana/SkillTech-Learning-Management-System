@@ -9,8 +9,12 @@ export interface AdminCourse {
   title: string
   short_description?: string | null
   price: number | string
+  /** Tagged free by an administrator: students enrol without paying. */
+  is_free?: boolean | null
   currency: string
   duration_weeks?: number | null
+  duration_value?: number | null
+  duration_unit?: string | null
   status: 'draft' | 'published' | 'archived'
   instructor?: { id: number; name: string; email: string } | null
   /** Instructors assigned to teach the course today, with their period (#37). */

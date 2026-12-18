@@ -42,6 +42,7 @@ class PaymentController extends Controller
             'enrollment_intent_id' => 'nullable|uuid|exists:enrollment_intents,id',
             'course_id' => 'required|uuid',
             'payment_type' => 'nullable|in:enrollment_fee,full,balance',
+            'discount_code' => 'nullable|string|max:60',
         ]);
 
         // This route is public (guest checkout uses an enrollment intent), so the default guard

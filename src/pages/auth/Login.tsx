@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 
 import { AuthError, AuthHeading, AuthLead, AuthShell, AuthSwitch, authLinkClass } from '@/components/website/AuthShell'
@@ -18,6 +18,7 @@ interface LoginForm {
 
 export const Login = () => {
   const navigate = useNavigate()
+  const notice = (useLocation().state as { notice?: string } | null)?.notice
   const { destinationAfterSignIn, signedInRedirect } = usePortalRedirect('student')
   const { signIn, initialize } = useAuthStore()
   const [error, setError] = useState<string | null>(null)
@@ -77,6 +78,12 @@ export const Login = () => {
     >
       <AuthHeading lead="Welcome" accent="back" size="lg" />
       <AuthLead>Sign in with the email you registered with.</AuthLead>
+
+      {notice && !error && (
+        <div role="status" className="w-full rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          {notice}
+        </div>
+      )}
 
       {error && <AuthError>{error}</AuthError>}
 

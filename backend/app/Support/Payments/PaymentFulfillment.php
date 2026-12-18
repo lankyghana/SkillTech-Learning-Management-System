@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Admin\InstallmentPlans;
 use App\Services\EnrollmentAccessService;
+use App\Services\Discounts\DiscountReservations;
 use App\Services\InstallmentOverdue;
 use App\Services\PaymentReminders;
 use App\Services\Payments\PaymentAllocator;
@@ -99,11 +100,18 @@ class PaymentFulfillment
                     'updated_at' => now(),
                 ] + (EnrollmentStatus::supported() ? ['status' => 'active', 'activated_at' => now()] : []));
 
-                // From the course's active plan, for the total this enrolment was agreed at.
-                app(InstallmentPlans::class)->generateForNewEnrollment($enrollmentId, $course, (int) round($totalPrice * 100), $student);
+                // The use of a discount code this payment held is redeemed with the enrolment it paid for.
+                $discounted = app(DiscountReservations::class)->redeemForPayment($payment, $student, $enrollmentId) !== null;
+
+                // From the course's active plan, for the total this enrolment was agreed at. A discounted
+                // total is smaller than the plan's, so the plan's installments are scaled down to it.
+                app(InstallmentPlans::class)->generateForNewEnrollment($enrollmentId, $course, (int) round($totalPrice * 100), $student, scaleToTotal: $discounted);
 
                 InstructorAlerts::studentEnrolled($course, $student);
             } else {
+                // The enrolment already existed, so the discounted price was not used for it: the use is given back.
+                app(DiscountReservations::class)->releaseForPayments([$payment->id]);
+
                 DB::table('enrollments')
                     ->where('id', $existing->id)
                     ->update([
@@ -240,7 +248,7 @@ class PaymentFulfillment
         }
     }
 
-    private static function queueConfirmationOnce(User $user, Course $course, string $enrollmentId): void
+    public static function queueConfirmationOnce(User $user, Course $course, string $enrollmentId): void
     {
         // By primary key: see StudentPaymentLock.
         $enrollment = fn () => DB::table('enrollments')->where('id', $enrollmentId);

@@ -407,3 +407,19 @@
 @keyframes site-intro-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes site-intro-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes site-intro-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Course descriptions: the editor and the published page share these rules, so what an
+   administrator sees while writing is what a student reads. Tailwind's reset removes list
+   markers and heading sizes, so they are put back here for the tags a description may use. */
+@layer components {
+  .rich-text > * + * { margin-top: 0.85em; }
+  .rich-text h2 { font-size: 1.35em; font-weight: 600; line-height: 1.25; color: #0f172a; }
+  .rich-text h3 { font-size: 1.12em; font-weight: 600; line-height: 1.3; color: #0f172a; }
+  .rich-text h2:not(:first-child), .rich-text h3:not(:first-child) { margin-top: 1.4em; }
+  .rich-text strong { font-weight: 700; }
+  .rich-text em { font-style: italic; }
+  .rich-text ul { list-style: disc; padding-left: 1.4em; }
+  .rich-text ol { list-style: decimal; padding-left: 1.4em; }
+  .rich-text li + li { margin-top: 0.3em; }
+  .rich-text li > p { margin: 0; }
+}

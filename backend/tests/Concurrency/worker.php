@@ -275,6 +275,23 @@ $actions = [
         'deadlocks' => $deadlocks(),
     ],
 
+    // Discount codes: one is made directly, and what it holds and has given out is read back.
+    'create_code' => function (array $args) {
+        $code = \App\Models\DiscountCode::create([
+            'code' => $args['code'], 'type' => 'percent', 'percent_bp' => $args['percent_bp'] ?? 1000,
+            'all_courses' => true, 'active' => true, 'max_uses' => $args['max_uses'] ?? null,
+        ]);
+
+        return ['code_id' => $code->id];
+    },
+
+    'inspect_code' => fn (array $args) => [
+        'redemptions' => DB::table('discount_redemptions')->where('discount_code_id', $args['code_id'])
+            ->get(['student_id', 'status', 'payment_id'])->map(fn ($row) => (array) $row)->all(),
+        'payments' => DB::table('payments')->where('course_id', $args['course_id'])->count(),
+        'deadlocks' => $deadlocks(),
+    ],
+
     // Installment plans: an administrator makes one, edits or retires it, and issues its schedule.
     'create_plan' => function (array $args) use ($send) {
         $auth = ['HTTP_AUTHORIZATION' => 'Bearer ' . $args['token']];

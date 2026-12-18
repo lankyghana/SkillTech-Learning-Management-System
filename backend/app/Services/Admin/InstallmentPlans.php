@@ -321,7 +321,7 @@ final class InstallmentPlans
      * this enrolment's debt, no schedule is made and the audit log says why; the enrolment is never
      * repriced and never refused for it.
      */
-    public function generateForNewEnrollment(string $enrollmentId, Course $course, int $agreedTotalMinor, User $student, ?User $actor = null): void
+    public function generateForNewEnrollment(string $enrollmentId, Course $course, int $agreedTotalMinor, User $student, ?User $actor = null, bool $scaleToTotal = false): void
     {
         // False until the installment migration has run, so enrolling works on either side of it.
         if (! Schema::hasTable('student_installments') || $agreedTotalMinor <= 0) {
@@ -349,7 +349,9 @@ final class InstallmentPlans
             // Only from data older than the one-active-plan rule: which one was meant is not known.
             $plans->count() > 1 => 'SEVERAL_ACTIVE_PLANS',
             ! self::reconciles($plan, $course) => 'PLAN_OUT_OF_SYNC',
-            (int) $plan->total_minor !== $agreedTotalMinor => 'PLAN_FEE_MISMATCH',
+            // A discounted enrolment is below the plan's total on purpose: its installments are scaled to it.
+            ! $scaleToTotal && (int) $plan->total_minor !== $agreedTotalMinor => 'PLAN_FEE_MISMATCH',
+            $scaleToTotal && $agreedTotalMinor > (int) $plan->total_minor => 'PLAN_FEE_MISMATCH',
             default => null,
         };
 
@@ -363,10 +365,11 @@ final class InstallmentPlans
             return;
         }
 
-        $this->copy($plan, $enrollmentId, $actor?->id);
+        $this->copy($plan, $enrollmentId, $actor?->id, $scaleToTotal ? $agreedTotalMinor : null);
 
         AuditTrail::log('enrollment.installments_issued', $actor, 'enrollment', $enrollmentId,
-            after: ['plan_id' => $plan->id, 'plan_version' => $plan->version, 'installment_count' => $plan->installment_count, 'total_minor' => (int) $plan->total_minor],
+            after: ['plan_id' => $plan->id, 'plan_version' => $plan->version, 'installment_count' => $plan->installment_count, 'total_minor' => (int) $plan->total_minor]
+                + ($scaleToTotal ? ['scaled_to_minor' => $agreedTotalMinor] : []),
             reason: self::GENERATED,
             context: ['automatic' => true, 'balance_unchanged' => true],
             subject: $student,
@@ -374,23 +377,50 @@ final class InstallmentPlans
     }
 
     /** Writes an enrolment's own rows from a plan the caller has locked. */
-    private function copy(InstallmentPlan $plan, string $enrollmentId, ?int $issuedBy): void
+    private function copy(InstallmentPlan $plan, string $enrollmentId, ?int $issuedBy, ?int $scaledToMinor = null): void
     {
         // A locking read, like the plan's own: the items of the version just read, never a snapshot
         // taken before an edit.
-        foreach ($plan->items()->sharedLock()->get() as $item) {
+        $items = $plan->items()->sharedLock()->orderBy('sequence')->get();
+        $amounts = $this->scaledAmounts($items->pluck('amount_minor')->map(fn ($a) => (int) $a)->all(), (int) $plan->total_minor, $scaledToMinor);
+
+        foreach ($items as $index => $item) {
+            // An installment scaled down to nothing is left out; the others keep their sequence numbers.
+            if ($amounts[$index] <= 0) {
+                continue;
+            }
+
             StudentInstallment::query()->create([
                 'enrollment_id' => $enrollmentId,
                 'plan_id' => $plan->id,
                 'plan_version' => $plan->version,
                 'sequence' => $item->sequence,
-                'amount_minor' => $item->amount_minor,
+                'amount_minor' => $amounts[$index],
                 'currency' => $plan->currency,
                 'due_on' => $item->due_on,
                 'grace_ends_on' => Carbon::parse($item->due_on)->addDays((int) $plan->grace_days),
                 'issued_by' => $issuedBy,
             ]);
         }
+    }
+
+    /**
+     * The plan's amounts scaled so they add up to $targetMinor: each is shrunk in proportion, rounded
+     * down, and the last takes the remainder. With no target the amounts are returned as they are.
+     *
+     * @param  list<int>  $amounts
+     * @return list<int>
+     */
+    private function scaledAmounts(array $amounts, int $planTotal, ?int $targetMinor): array
+    {
+        if ($targetMinor === null || $targetMinor === $planTotal || $planTotal <= 0) {
+            return $amounts;
+        }
+
+        $scaled = array_map(fn (int $amount) => intdiv($amount * $targetMinor, $planTotal), $amounts);
+        $scaled[array_key_last($scaled)] += $targetMinor - array_sum($scaled);
+
+        return $scaled;
     }
 
     private function courseCurrency(Course $course): string

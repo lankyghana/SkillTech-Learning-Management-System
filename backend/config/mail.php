@@ -45,7 +45,10 @@ return [
             'port' => env('MAIL_PORT', 2525),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
-            'timeout' => null,
+            // Seconds to wait on the mail server. With QUEUE_CONNECTION=sync mail is sent inside the
+            // request, which keeps its database connection open meanwhile, so a short limit stops a
+            // slow mail server from holding connections. Unset (or not a number): PHP's socket default.
+            'timeout' => is_numeric(env('MAIL_TIMEOUT')) ? (float) env('MAIL_TIMEOUT') : null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 

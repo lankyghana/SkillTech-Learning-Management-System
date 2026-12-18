@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useForm } from 'react-hook-form'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
 import { instructorService } from '@/services/instructor'
 import CourseThumbnail from '@/components/ui/CourseThumbnail'
 import { useAuth } from '@/hooks/useAuth'
@@ -44,6 +45,11 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const { appUser } = useAuth()
+
+  // The description is written in the rich-text editor, not a native input, so it is registered by hand.
+  useEffect(() => {
+    register('description')
+  }, [register])
   const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   /* ---------------------- IMAGE UPLOAD ---------------------- */
@@ -204,14 +210,15 @@ export const CourseForm = ({ initial, onSubmit, onCancel }: Props) => {
           </div>
 
           <div>
-            <label htmlFor="instructor-course-description" className="text-xs font-semibold uppercase text-text-soft tracking-[0.3em]">
+            <span className="text-xs font-semibold uppercase text-text-soft tracking-[0.3em]">
               Description
-            </label>
-            <textarea
+            </span>
+            <RichTextEditor
               id="instructor-course-description"
-              className="mt-2 w-full min-h-[160px] rounded-2xl border border-slate-200 bg-white/80 px-5 py-3 text-sm shadow-inner transition"
-              placeholder="Outline cohort details"
-              {...register('description')}
+              label="Description"
+              className="mt-2"
+              value={watch('description') ?? ''}
+              onChange={(html) => setValue('description', html, { shouldDirty: true })}
             />
           </div>
 

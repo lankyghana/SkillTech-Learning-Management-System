@@ -44,6 +44,22 @@ class ScheduleTest extends TestCase
         }
     }
 
+    public function test_a_task_still_running_is_not_started_again(): void
+    {
+        foreach ($this->events() as $event) {
+            $this->assertTrue($event->withoutOverlapping, "{$event->description} must use withoutOverlapping().");
+
+            // The first run takes the lock, so a second one while it holds it is skipped.
+            $this->assertFalse($event->shouldSkipDueToOverlapping(), $event->description);
+            $this->assertTrue($event->shouldSkipDueToOverlapping(), "{$event->description} started twice.");
+
+            // Once released, the next run goes ahead.
+            $event->mutex->forget($event);
+            $this->assertFalse($event->shouldSkipDueToOverlapping(), $event->description);
+            $event->mutex->forget($event);
+        }
+    }
+
     /** @return list<\Illuminate\Console\Scheduling\Event> */
     private function events(): array
     {

@@ -319,6 +319,32 @@ class StudentQuizAttemptTest extends TestCase
         $this->assertSame('1.00', QuizAttempt::query()->findOrFail($mine)->auto_score);
     }
 
+    public function test_one_scheduled_run_submits_every_expired_attempt_across_pages(): void
+    {
+        // More than one page (the command works 100 at a time), with ids rising while the
+        // deadlines fall, so paging by id must not depend on the deadline order.
+        $rows = [];
+        for ($i = 1; $i <= 150; $i++) {
+            $rows[] = [
+                'id' => sprintf('00000000-0000-4000-8000-%012d', $i),
+                'quiz_id' => $this->quiz->id,
+                'student_id' => $this->student->id,
+                'attempt_no' => $i,
+                'started_at' => Carbon::parse(self::T0)->subHours(2),
+                'expires_at' => Carbon::parse(self::T0)->subMinutes($i),
+                'status' => QuizAttempt::STATUS_IN_PROGRESS,
+                'created_at' => Carbon::parse(self::T0),
+                'updated_at' => Carbon::parse(self::T0),
+            ];
+        }
+        QuizAttempt::query()->insert($rows);
+
+        Artisan::call('quizzes:finalize-expired');
+
+        $this->assertSame(0, QuizAttempt::query()->where('status', QuizAttempt::STATUS_IN_PROGRESS)->count());
+        $this->assertSame(150, QuizAttempt::query()->whereNotNull('submitted_at')->count());
+    }
+
     // ------------------------------------------------------ interruption and refresh
 
     public function test_answers_survive_a_refresh_and_a_restart(): void

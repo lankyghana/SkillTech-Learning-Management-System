@@ -12,7 +12,7 @@ class CourseFields
     public const INSTRUCTOR_EDITABLE = ['title', 'description', 'short_description', 'thumbnail', 'thumbnail_url', 'thumbnail_path'];
 
     /** Price, currency, schedule and publication. */
-    public const ADMIN_ONLY = ['price', 'price_minor', 'currency', 'start_date', 'end_date', 'duration_weeks', 'status', 'published'];
+    public const ADMIN_ONLY = ['price', 'price_minor', 'is_free', 'currency', 'start_date', 'end_date', 'duration_weeks', 'status', 'published'];
 
     /**
      * Administrator-only fields present in a request.

@@ -76,6 +76,17 @@ describe('Courses page', () => {
     expect(get).toHaveBeenCalledWith('/api/admin/courses')
   })
 
+  it('shows Free instead of a price for a course tagged free', async () => {
+    get.mockResolvedValue({ data: [{ ...courses[1], price: 0, is_free: true }, { ...courses[2], price: 0 }] } as never)
+    renderPage()
+    await screen.findByRole('table')
+
+    const [tagged, untagged] = rows()
+    expect(tagged).toHaveTextContent('Free')
+    // A price of 0 on its own is not free: it is shown as the amount, which is how an admin sees the gap.
+    expect(untagged).not.toHaveTextContent('Free')
+  })
+
   it('understands a paginated reply', async () => {
     get.mockResolvedValue({ data: { data: courses, current_page: 1 } } as never)
     renderPage()

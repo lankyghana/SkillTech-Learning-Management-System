@@ -2,10 +2,20 @@
 
 namespace App\Support;
 
+use App\Models\Course;
 use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 
 class Currency
 {
+    /** Cache key for the raw currency codes stored on courses (see courseCurrencies()). */
+    public const COURSE_CURRENCIES_CACHE_KEY = 'currency.course_currencies';
+
+    /**
+     * Seconds the course currency list is kept. Saving or deleting a course clears it at once
+     * (Course::boot()); the limit only covers writes that bypass the model, such as a seeder.
+     */
+    private const COURSE_CURRENCIES_TTL = 600;
     /** The setting the platform currency endpoint writes, locks (PlatformCurrencyLock) and audits. */
     public const PLATFORM_KEY = 'platform_currency';
 
@@ -107,6 +117,29 @@ class Currency
         } catch (\RuntimeException) {
             return '';
         }
+    }
+
+    /**
+     * The distinct currency codes stored on courses, as stored (not normalised: aliases are config
+     * and are applied by the caller, so changing them needs no cache clear). Cached, because the
+     * public platform settings endpoint asks on every app load and the answer rarely changes.
+     *
+     * @return list<string>
+     */
+    public static function courseCurrencies(): array
+    {
+        return Cache::remember(self::COURSE_CURRENCIES_CACHE_KEY, self::COURSE_CURRENCIES_TTL, fn () => Course::query()
+            ->whereNotNull('currency')
+            ->distinct()
+            ->pluck('currency')
+            ->map(fn ($c) => (string) $c)
+            ->values()
+            ->all());
+    }
+
+    public static function forgetCourseCurrencies(): void
+    {
+        Cache::forget(self::COURSE_CURRENCIES_CACHE_KEY);
     }
 
     /**

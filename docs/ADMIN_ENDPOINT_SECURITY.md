@@ -61,6 +61,14 @@ Every listed endpoint uses the named permission **`admin.manage`**.
 - `PUT api/admin/installment-plans/{id}`
 - `POST api/admin/installment-plans/{id}/activate`
 - `POST api/admin/installment-plans/{id}/deactivate`
+- `GET api/admin/discount-codes`
+- `GET api/admin/discount-codes/suggest`
+- `POST api/admin/discount-codes`
+- `GET api/admin/discount-codes/{id}`
+- `PUT api/admin/discount-codes/{id}`
+- `POST api/admin/discount-codes/{id}/activate`
+- `POST api/admin/discount-codes/{id}/deactivate`
+- `GET api/admin/discount-codes/{id}/redemptions`
 
 ### Sessions and cohorts
 

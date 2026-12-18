@@ -4,6 +4,7 @@ import { apiErrorMessage } from '@/lib/apiError'
 import { formatCurrency } from '@/utils/format'
 import { updateCourseDetails, type CourseDetailsInput } from '@/services/courseMaterials'
 import type { InstructorCourseDetail } from '@/services/instructorCourses'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
 import { card, cardTitle, field, primaryButton } from '@/pages/instructor/course/styles'
 
 // Course information (#67). The instructor edits the teaching content; what a student pays, when
@@ -62,10 +63,15 @@ export const CourseDetailsCard = ({ course, onSaved }: Props) => {
           Short description
           <input className={field} value={values.short_description} onChange={set('short_description')} placeholder="One line for course cards" />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
+        <div className="flex flex-col gap-1.5 text-sm font-medium text-slate-700">
           Description
-          <textarea className={`${field} min-h-[140px]`} value={values.description} onChange={set('description')} placeholder="What students will learn and how the course runs" />
-        </label>
+          <RichTextEditor
+            id="instructor-course-details-description"
+            label="Description"
+            value={values.description}
+            onChange={(html) => setValues((current) => ({ ...current, description: html }))}
+          />
+        </div>
 
         {state.status === 'error' ? (
           <p role="alert" className="text-sm text-red-700">

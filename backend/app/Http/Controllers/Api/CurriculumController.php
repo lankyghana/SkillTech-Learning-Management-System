@@ -90,8 +90,8 @@ class CurriculumController extends Controller
 
         $validated = $request->validate([
             'duration_value' => 'nullable|integer|min:1',
-            'duration_unit' => 'nullable|string|in:weeks,months',
-            'modules' => 'required|array',
+            'duration_unit' => 'nullable|string|in:minutes,hours,weeks,months',
+            'modules' => 'present|array',
             'modules.*.title' => 'required|string|max:255',
             'modules.*.description' => 'nullable|string',
             'modules.*.order_index' => 'nullable|integer|min:0',
@@ -115,9 +115,13 @@ class CurriculumController extends Controller
             $course->duration_value = $durationValue;
             $course->duration_unit = $durationUnit;
             if ($durationValue && $durationUnit) {
-                $course->duration_weeks = $durationUnit === 'months'
-                    ? ((int) $durationValue) * 4
-                    : (int) $durationValue;
+                // duration_weeks is a count of weeks (0 means none), so a length in hours or minutes
+                // has none; the screens that show it read duration_value and duration_unit instead.
+                $course->duration_weeks = match ($durationUnit) {
+                    'months' => ((int) $durationValue) * 4,
+                    'weeks' => (int) $durationValue,
+                    default => 0,
+                };
             }
             $course->save();
 

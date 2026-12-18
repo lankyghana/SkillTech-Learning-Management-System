@@ -12,6 +12,7 @@ use App\Support\CourseFields;
 use App\Support\CourseTeachers;
 use App\Support\Currency;
 use App\Support\Payments\CourseLock;
+use App\Support\RichText;
 use App\Support\UploadRules;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
@@ -98,16 +99,30 @@ class CourseController extends Controller
         return $this->index($request);
     }
 
+    /**
+     * An empty editor still sends "<p></p>", which is not empty to the `required` rule. The check is on
+     * the text a student would see, so a description of only tags or only spaces is refused.
+     */
+    private function descriptionNotBlank(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail): void {
+            if (is_string($value) && RichText::isBlank($value)) {
+                $fail('The description field is required.');
+            }
+        };
+    }
+
     public function store(Request $request)
     {
         Gate::authorize('create', Course::class);
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'description' => 'required|string',
+            'description' => ['required', 'string', 'max:12000', $this->descriptionNotBlank()],
             'short_description' => 'nullable|string',
             'price' => 'nullable|numeric|min:0',
             'price_minor' => 'nullable|integer|min:0',
+            'is_free' => 'nullable|boolean',
             'currency' => 'nullable|string|size:3',
             'duration_weeks' => 'nullable|integer|min:1',
             'status' => 'nullable|in:draft,published,archived',
@@ -128,8 +143,11 @@ class CourseController extends Controller
         // Pricing and publication are administrator decisions (#67, #78): a course an instructor
         // creates is an unpublished draft with no price, whatever the request says.
         if (! $request->user()->isAdmin()) {
-            unset($validated['price'], $validated['price_minor'], $validated['currency'], $validated['status'], $validated['published']);
+            unset($validated['price'], $validated['price_minor'], $validated['is_free'], $validated['currency'], $validated['status'], $validated['published']);
         }
+
+        $this->applyFreeTag($validated, null);
+        $validated['is_free'] = (bool) ($validated['is_free'] ?? false);
 
         $defaultCurrency = Currency::platform();
         $currency = Currency::normalize((string) ($validated['currency'] ?? $defaultCurrency)) ?: $defaultCurrency;
@@ -242,10 +260,11 @@ class CourseController extends Controller
 
         $validated = $request->validate([
             'title' => 'sometimes|string|max:255',
-            'description' => 'sometimes|string',
+            'description' => ['sometimes', 'string', 'max:12000', $this->descriptionNotBlank()],
             'short_description' => 'nullable|string',
             'price' => 'sometimes|numeric|min:0',
             'price_minor' => 'nullable|integer|min:0',
+            'is_free' => 'sometimes|boolean',
             'duration_weeks' => 'nullable|integer|min:1',
             'status' => 'sometimes|in:draft,published,archived',
             'published' => 'nullable|boolean',
@@ -306,6 +325,8 @@ class CourseController extends Controller
                 $validated['status'] = $validated['published'] ? 'published' : 'draft';
             }
         }
+
+        $this->applyFreeTag($validated, $course);
 
         if (array_key_exists('price_minor', $validated)) {
             // Prefer minor-unit pricing when provided.
@@ -472,9 +493,38 @@ class CourseController extends Controller
      *
      * @return array<string, mixed>
      */
+    /**
+     * A course marked free has no price: tagging it sets the price to 0, and a price above 0 is
+     * refused for a course that is, or is being made, free. Untagging leaves the price at 0 for the
+     * administrator to set.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function applyFreeTag(array &$validated, ?Course $course): void
+    {
+        $free = array_key_exists('is_free', $validated) && $validated['is_free'] !== null
+            ? (bool) $validated['is_free']
+            : (bool) $course?->is_free;
+
+        if (! $free) {
+            return;
+        }
+
+        $priced = (isset($validated['price']) && (float) $validated['price'] > 0)
+            || (isset($validated['price_minor']) && (int) $validated['price_minor'] > 0);
+        if ($priced) {
+            throw ValidationException::withMessages(['price' => ['A free course has no price. Remove the free tag to set one.']]);
+        }
+
+        if (array_key_exists('is_free', $validated)) {
+            $validated['price'] = 0;
+            $validated['price_minor'] = 0;
+        }
+    }
+
     private function courseSnapshot(Course $course): array
     {
-        $fields = $course->only(['title', 'price', 'price_minor', 'currency', 'status', 'published', 'duration_weeks', 'start_date', 'end_date', 'instructor_id']);
+        $fields = $course->only(['title', 'price', 'price_minor', 'is_free', 'currency', 'status', 'published', 'duration_weeks', 'start_date', 'end_date', 'instructor_id']);
 
         return array_map(fn ($value) => $value instanceof \DateTimeInterface ? $value->format(DATE_ATOM) : $value, $fields);
     }
