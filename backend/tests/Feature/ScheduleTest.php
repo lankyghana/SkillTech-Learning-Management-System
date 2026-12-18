@@ -16,6 +16,7 @@ class ScheduleTest extends TestCase
         'payments:send-reminders' => '0 7 * * *',
         'announcements:deliver' => '*/5 * * * *',
         'quizzes:finalize-expired' => '* * * * *',
+        'queue:drain' => '* * * * *',
     ];
 
     public function test_every_task_runs_inside_the_scheduler_process(): void
