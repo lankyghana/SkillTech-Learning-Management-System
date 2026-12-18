@@ -1,0 +1,1 @@
+import{j as e}from"./index-Di6TKnDQ.js";import{c as r}from"./utils-CHLpN5K2.js";const m=({published:t})=>e.jsx("span",{className:r("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold",t?"bg-emerald-50 text-emerald-700":"bg-amber-50 text-amber-700"),children:t?"Published":"Draft"});export{m as S};
