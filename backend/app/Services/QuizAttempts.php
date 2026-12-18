@@ -234,14 +234,19 @@ class QuizAttempts
         return $count;
     }
 
-    /** For the scheduled command: every attempt in the system whose time has run out. */
+    /**
+     * For the scheduled command: every attempt in the system whose time has run out.
+     *
+     * No other order is added: chunkById pages by "id after the last one seen", which only holds
+     * when the rows are in id order. Ordering by expires_at first left some expired attempts for a
+     * later run.
+     */
     public function finalizeAllExpired(): int
     {
         $count = 0;
         QuizAttempt::query()
             ->where('status', QuizAttempt::STATUS_IN_PROGRESS)
             ->whereNotNull('expires_at')->where('expires_at', '<=', now())
-            ->orderBy('expires_at')
             ->chunkById(100, function ($attempts) use (&$count) {
                 foreach ($attempts as $attempt) {
                     $this->finalizeIfExpired($attempt);
