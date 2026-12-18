@@ -125,3 +125,17 @@ No schema change. `payments.amount_minor` and `payments.currency` keep what was 
 | More than expected | `successful` | The expected amount only. The excess is not credited, allocated or refunded automatically |
 
 What the provider reported is stored in the `payment.verification_mismatch` audit entry (`security_audit_logs`), with a `flagged` row in `payment_reviews`. For Paystack, the provider response is also kept in `payments.paystack_response`. Behaviour and responses: `docs/API.md`.
+
+## 7. Confirmed payments, credit and refunds (#44)
+
+**Allocation rule.** Successful payments of the enrolment's student for its course, in the schedule's currency, oldest first (`verified_at`, else `created_at`, then id), each less any refund recorded against it, fill the current installments in sequence order. A payment that does not match an installment amount simply spills into the next one. The same rule is used by `InstallmentSchedule::allocate()`, `PaymentInstallments` and `PaymentAllocator`, so the screens and the stored record agree.
+
+**Stored allocations.** `App\Services\Payments\PaymentAllocator::sync()` compares the rule's result with `payment_allocations` and appends only the difference: positive `payment` rows for money newly allocated, negative `correction` rows (with `reverses_id`) for money taken back by a refund or a replaced schedule. It runs after every confirmation, recorded refund, schedule issue and admin enrolment, under the student's payment lock, and a second run writes nothing. `php artisan payments:sync-allocations` fills allocations for payments confirmed before #44; run it once after deploying.
+
+**Only confirmed money counts.** Pending and failed payments never touch the balance or allocations. Confirming the same reference twice recomputes the same totals and writes no new allocation.
+
+**Overpayment = credit.** When successful payments exceed the agreed total, `balance_due` is 0, `amount_paid` keeps the real total, and the difference is credit: `credit` in `GET /api/courses/{id}/balance-summary`, `credit_enrolments` / `credit_minor` in `GET /api/admin/payments/outstanding`, and a `flagged` payment review (*Paid more than the agreed total.*). Credit is not allocated to any installment.
+
+**Refunds** (`payment_refunds`, append-only). A refund is made in the provider's dashboard and recorded with `POST /api/admin/payments/{id}/refunds` (`amount_minor`, `reason`, optional `provider_reference`, admin only, audited as `payment.refund_recorded`). Nothing is sent to the provider and the payment row is never changed: what it still contributes is `amount - SUM(refunds)` (`Payment::netMinor()`). Recording one recomputes the enrolment's `amount_paid`, `balance_due` and `payment_status` (its agreed total never changes) and reverses the refunded money from the newest allocations. Refused: a payment that is not successful (409), more than is left of the payment (422), a provider reference already recorded (422).
+
+**Aggregate.** The outstanding report sums `enrollments.balance_due`, which every confirmation and refund keeps current, so it always equals the sum of the individual balances (tested).

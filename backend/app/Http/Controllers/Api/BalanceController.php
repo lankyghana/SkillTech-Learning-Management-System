@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Services\EnrollmentAccessService;
 use App\Support\Currency;
 use App\Support\EnrollmentStatus;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +17,7 @@ class BalanceController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            throw new \Illuminate\Auth\AuthenticationException;
+            throw new AuthenticationException;
         }
 
         $enrollment = EnrollmentStatus::exceptWithdrawn(DB::table('enrollments'))
@@ -39,6 +40,8 @@ class BalanceController extends Controller
             ], 404);
         }
 
+        $total = $enrollment->total_price ?? (float) $course->price;
+
         $defaultCurrency = Currency::platform();
         $currency = Currency::normalize((string) ($course->currency ?: $defaultCurrency)) ?: $defaultCurrency;
 
@@ -48,9 +51,11 @@ class BalanceController extends Controller
                 'title' => (string) $course->title,
             ],
             'currency' => $currency,
-            'total_price' => (float) ($enrollment->total_price ?? (float) $course->price),
+            'total_price' => (float) $total,
             'amount_paid' => (float) ($enrollment->amount_paid ?? 0),
             'balance_due' => (float) ($enrollment->balance_due ?? 0),
+            // Paid above the agreed total (#44): kept as credit until refunded, never lost.
+            'credit' => (float) $total > 0.0 ? max(0.0, round((float) ($enrollment->amount_paid ?? 0) - (float) $total, 2)) : 0.0,
             'payment_deadline' => $enrollment->payment_deadline ? (string) $enrollment->payment_deadline : null,
             // access_locked is the effective state (overdue or manual), matching EnrollmentAccessService.
             'access_locked' => EnrollmentAccessService::isOverdue($enrollment)

@@ -32,6 +32,9 @@ final class PriceContext
 
     public const NOT_RECORDED = 'No price was recorded when this payment was started.';
 
+    /** Payments now add up to more than the enrolment's agreed total (#44). */
+    public const OVERPAID = 'Paid more than the agreed total.';
+
     /**
      * False until the migration has run, so payments work on either side of it. Not cached: it is
      * asked once per payment started, and a stale answer would silently drop the price.

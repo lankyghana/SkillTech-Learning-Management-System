@@ -103,6 +103,7 @@ class AuditCoverageTest extends AdminTestCase
         'POST api/admin/announcements/{id}/archive' => ['announcement.archived'],
         'POST api/admin/payments/{id}/review' => ['payment.reviewed', 'payment.flagged'],
         'POST api/admin/payments/{id}/reverify' => ['payment.reverify_requested', 'payment.reverified'],
+        'POST api/admin/payments/{id}/refunds' => ['payment.refund_recorded'],
         'PUT api/payment-gateway' => ['settings.payment_gateway_updated'],
         'PUT api/admin/settings' => ['settings.updated'],
         'PUT api/platform-settings/currency' => ['settings.updated'],

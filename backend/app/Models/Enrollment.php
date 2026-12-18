@@ -94,8 +94,8 @@ class Enrollment extends Model
             return (int) $current->sum(fn (StudentInstallment $installment) => $installment->outstandingMinor());
         }
 
-        $paid = (int) $this->payments()->where('status', Payment::SUCCESSFUL)->get()
-            ->sum(fn (Payment $payment) => $payment->amountMinor());
+        $paid = (int) $this->payments()->withRefunded()->where('status', Payment::SUCCESSFUL)->get()
+            ->sum(fn (Payment $payment) => $payment->netMinor());
 
         return max(0, (int) round(((string) $this->total_price) * 100) - $paid);
     }

@@ -8,7 +8,9 @@ use App\Models\InstallmentPlan;
 use App\Models\InstallmentPlanItem;
 use App\Models\StudentInstallment;
 use App\Models\User;
+use App\Services\Payments\PaymentAllocator;
 use App\Support\Admin\Refused;
+use App\Support\Admin\SettingsRegistry;
 use App\Support\AuditTrail;
 use App\Support\Currency;
 use App\Support\Payments\CourseLock;
@@ -67,7 +69,7 @@ final class InstallmentPlans
             $course = Course::query()->findOrFail($data['course_id']);
             $currency = $this->courseCurrency($course);
             $items = $this->checkedItems($data['items'], $course, $currency);
-            $grace = (int) ($data['grace_days'] ?? \App\Support\Admin\SettingsRegistry::defaultGraceDays());
+            $grace = (int) ($data['grace_days'] ?? SettingsRegistry::defaultGraceDays());
 
             $plan = InstallmentPlan::query()->create([
                 'course_id' => (string) $course->id,
@@ -299,6 +301,12 @@ final class InstallmentPlans
 
             return true;
         }, 3);
+
+        // Payments already made move onto the new schedule: the old rows' allocations are reversed
+        // and the new ones filled by the same rule (#44). A failure is reported, never undoes the issue.
+        if ($created) {
+            rescue(fn () => app(PaymentAllocator::class)->sync($enrollmentId, $actor));
+        }
 
         return ['created' => $created, 'schedule' => InstallmentSchedule::forEnrollment($enrollmentId, $studentId, (string) $owner->course_id)];
     }

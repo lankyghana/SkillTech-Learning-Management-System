@@ -70,7 +70,7 @@ final class PaymentReports
     /**
      * What is still owed, by currency, on enrolments that are not withdrawn.
      *
-     * @return list<array{currency: ?string, enrolments: int, outstanding_minor: int, overdue_enrolments: int, overdue_minor: int}>
+     * @return list<array{currency: ?string, enrolments: int, outstanding_minor: int, overdue_enrolments: int, overdue_minor: int, credit_enrolments: int, credit_minor: int}>
      */
     public function outstanding(?string $courseId): array
     {
@@ -92,16 +92,34 @@ final class PaymentReports
             )
             ->get();
 
+        // Paid above the agreed total (#44), by currency: credit an administrator may refund.
+        $credits = DB::table('enrollments')
+            ->join('courses', 'courses.id', '=', 'enrollments.course_id')
+            ->where('enrollments.total_price', '>', 0)
+            ->whereColumn('enrollments.amount_paid', '>', 'enrollments.total_price')
+            ->when($courseId, fn ($query) => $query->where('enrollments.course_id', $courseId))
+            ->groupBy('courses.currency')
+            ->selectRaw('courses.currency as currency, COUNT(*) as enrolments, SUM(ROUND((enrollments.amount_paid - enrollments.total_price) * 100)) as credit_minor')
+            ->get();
+
         // A course with no currency of its own uses the platform currency: merge those into one entry.
+        $empty = fn (?string $currency) => ['currency' => $currency, 'enrolments' => 0, 'outstanding_minor' => 0, 'overdue_enrolments' => 0, 'overdue_minor' => 0, 'credit_enrolments' => 0, 'credit_minor' => 0];
         $byCurrency = [];
         foreach ($rows as $row) {
             $currency = Currency::forCourse($row->currency) ?: null;
             $key = (string) $currency;
-            $byCurrency[$key] ??= ['currency' => $currency, 'enrolments' => 0, 'outstanding_minor' => 0, 'overdue_enrolments' => 0, 'overdue_minor' => 0];
+            $byCurrency[$key] ??= $empty($currency);
             $byCurrency[$key]['enrolments'] += (int) $row->enrolments;
             $byCurrency[$key]['outstanding_minor'] += (int) round((float) $row->outstanding_minor);
             $byCurrency[$key]['overdue_enrolments'] += (int) $row->overdue_enrolments;
             $byCurrency[$key]['overdue_minor'] += (int) round((float) $row->overdue_minor);
+        }
+        foreach ($credits as $row) {
+            $currency = Currency::forCourse($row->currency) ?: null;
+            $key = (string) $currency;
+            $byCurrency[$key] ??= $empty($currency);
+            $byCurrency[$key]['credit_enrolments'] += (int) $row->enrolments;
+            $byCurrency[$key]['credit_minor'] += (int) round((float) $row->credit_minor);
         }
         ksort($byCurrency);
 
@@ -148,9 +166,10 @@ final class PaymentReports
         $enrolments = DB::table('enrollments')->whereIn('id', $ids)->get(['id', 'student_id', 'course_id'])->keyBy('id');
         $schedules = StudentInstallment::query()->whereIn('enrollment_id', $ids)->whereNull('superseded_at')->get()->groupBy('enrollment_id');
         $payments = Payment::query()
+            ->withRefunded()
             ->whereIn('student_id', $enrolments->pluck('student_id')->unique()->all())
             ->where('status', Payment::SUCCESSFUL)
-            ->get(['student_id', 'course_id', 'amount', 'amount_minor', 'currency'])
+            ->get(['id', 'student_id', 'course_id', 'amount', 'amount_minor', 'currency'])
             ->groupBy(fn (Payment $payment) => $payment->student_id . '|' . $payment->course_id);
         $students = DB::table('users')->whereIn('id', $enrolments->pluck('student_id')->unique()->all())->get(['id', 'name', 'full_name', 'email'])->keyBy('id');
         $courses = DB::table('courses')->whereIn('id', $enrolments->pluck('course_id')->unique()->all())->get(['id', 'title'])->keyBy('id');

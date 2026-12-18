@@ -7,7 +7,8 @@ use App\Models\Payment;
 use App\Support\Currency;
 
 /**
- * What a student has paid for a course: successful payments in the course's own currency only.
+ * What a student has paid for a course: successful payments in the course's own currency only,
+ * less any refunds recorded against them (#44).
  *
  * Payments in any other currency are left out, never converted and never added in. A balance is a
  * comparison between a price and payments, which only means something in one currency. The
@@ -41,12 +42,14 @@ final class PaidAmount
         $currency = self::currencyFor($course, $fallbackCurrency, $platformCurrency);
 
         return (int) Payment::query()
+            ->withRefunded()
             ->where('student_id', $studentId)
             ->where('course_id', $course->getKey())
             ->where('status', Payment::SUCCESSFUL)
-            ->get(['amount', 'currency'])
+            ->get(['id', 'amount', 'currency'])
             // A payment recorded without a currency predates currencies and was in the course's.
             ->filter(fn (Payment $payment) => Currency::normalize($payment->currency) === null || Currency::normalize($payment->currency) === $currency)
-            ->sum(fn (Payment $payment) => (int) round(((float) $payment->amount) * 100));
+            // Refunds recorded against a payment are no longer paid (#44).
+            ->sum(fn (Payment $payment) => max(0, (int) round(((float) $payment->amount) * 100) - $payment->refundedMinor()));
     }
 }

@@ -35,10 +35,11 @@ final class InstallmentSchedule
     {
         return self::sumMinor(
             Payment::query()
+                ->withRefunded()
                 ->where('student_id', $studentId)
                 ->where('course_id', $courseId)
                 ->where('status', Payment::SUCCESSFUL)
-                ->get(['amount', 'amount_minor', 'currency']),
+                ->get(['id', 'amount', 'amount_minor', 'currency']),
             $currency,
         );
     }
@@ -53,7 +54,8 @@ final class InstallmentSchedule
     {
         return Collection::make($payments)
             ->filter(fn (Payment $payment) => strtoupper((string) ($payment->currency ?: $currency)) === strtoupper($currency))
-            ->sum(fn (Payment $payment) => $payment->amountMinor());
+            // Less refunds recorded against each payment (#44).
+            ->sum(fn (Payment $payment) => $payment->netMinor());
     }
 
     /**
