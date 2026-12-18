@@ -120,12 +120,29 @@ class Course extends Model
         return asset($raw);
     }
 
+    /**
+     * The address a course is served at. Two courses may share a title (a new run of the same
+     * course), but the slug is unique, so a title already in use gets -2, -3 and so on. A title with
+     * no letters or digits to build a slug from falls back to "course".
+     */
+    public static function uniqueSlug(string $title): string
+    {
+        $base = Str::limit(Str::slug($title), 240, '') ?: 'course';
+        $slug = $base;
+
+        for ($suffix = 2; static::query()->where('slug', $slug)->exists(); $suffix++) {
+            $slug = $base . '-' . $suffix;
+        }
+
+        return $slug;
+    }
+
     protected static function boot()
     {
         parent::boot();
         static::creating(function ($course) {
             if (! $course->slug) {
-                $course->slug = Str::slug($course->title);
+                $course->slug = static::uniqueSlug((string) $course->title);
             }
         });
 
