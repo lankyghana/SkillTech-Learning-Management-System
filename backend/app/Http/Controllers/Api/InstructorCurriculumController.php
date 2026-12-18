@@ -8,6 +8,8 @@ use App\Models\CourseLesson;
 use App\Models\CourseModule;
 use App\Support\AuditTrail;
 use App\Support\LessonFiles;
+use App\Support\RichText;
+use App\Support\YouTube;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -222,6 +224,8 @@ class InstructorCurriculumController extends Controller
                     'title' => $lesson->title,
                     'description' => $lesson->description,
                     'content' => $lesson->content,
+                    'video_url' => $lesson->video_url,
+                    'video_title' => $lesson->video_title,
                     'published' => (bool) $lesson->published,
                     // A published lesson inside a draft module is still hidden from students.
                     'visible_to_students' => (bool) $lesson->published && (bool) $module->published,
@@ -240,18 +244,34 @@ class InstructorCurriculumController extends Controller
             'title' => "{$required}|string|max:255",
             'description' => 'sometimes|nullable|string|max:5000',
             'content' => 'sometimes|nullable|string|max:200000',
+            // One YouTube video per lesson. Any YouTube link form is accepted and stored in one canonical form.
+            'video_url' => ['sometimes', 'nullable', 'string', 'max:500', YouTube::rule()],
+            'video_title' => 'sometimes|nullable|string|max:255',
             'published' => 'sometimes|boolean',
         ];
     }
 
-    /** Title, description and content, with file links stored in their canonical form. */
+    /**
+     * Title, description, content and video, ready to store: file links in their canonical form,
+     * content reduced to the formats the editor offers (and links), the video as a canonical YouTube address.
+     */
     private function lessonFields(array $validated): array
     {
-        $fields = array_intersect_key($validated, array_flip(['title', 'description', 'content']));
+        $fields = array_intersect_key($validated, array_flip(['title', 'description', 'content', 'video_url', 'video_title']));
         foreach (['description', 'content'] as $key) {
             if (isset($fields[$key])) {
                 $fields[$key] = LessonFiles::canonicalize($fields[$key]);
             }
+        }
+        if (isset($fields['content'])) {
+            $fields['content'] = RichText::sanitizeLesson($fields['content']);
+        }
+        if (array_key_exists('video_url', $fields)) {
+            $fields['video_url'] = YouTube::normalize($fields['video_url']);
+        }
+        if (array_key_exists('video_title', $fields)) {
+            $title = trim((string) $fields['video_title']);
+            $fields['video_title'] = $title === '' ? null : $title;
         }
 
         return $fields;

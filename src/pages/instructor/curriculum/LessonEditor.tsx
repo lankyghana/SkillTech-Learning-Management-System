@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
+import { canonicalLessonHtml } from '@/lib/richText'
+import { isYoutubeLinkOrEmpty, youtubeId, youtubeWatchUrl } from '@/lib/youtube'
+import { LessonVideoFields } from '@/pages/instructor/curriculum/LessonVideoFields'
 import type { CurriculumLesson, CurriculumModule, LessonChanges } from '@/services/curriculum'
 import { card, cardTitle, field, primaryButton, secondaryButton, smallButton } from '@/pages/instructor/course/styles'
 import { StatusChip } from '@/pages/instructor/course/StatusChip'
@@ -9,17 +13,31 @@ import { StatusChip } from '@/pages/instructor/course/StatusChip'
 // says plainly whether students can see it. The page gives it key={lesson.id}, so opening
 // another lesson starts a fresh form; refreshing the outline never discards what is typed.
 
-type Draft = { title: string; description: string; content: string }
+type Draft = { title: string; description: string; content: string; video_url: string; video_title: string }
 
 const draftOf = (lesson: CurriculumLesson): Draft => ({
   title: lesson.title,
   description: lesson.description ?? '',
   content: lesson.content ?? '',
+  video_url: lesson.video_url ?? '',
+  video_title: lesson.video_title ?? '',
 })
+
+/** Any usual YouTube link as the one form the server keeps, so a saved link does not look edited. */
+const canonicalVideo = (value: string) => {
+  const id = youtubeId(value)
+  return id ? youtubeWatchUrl(id) : value.trim()
+}
 
 export const isDirty = (lesson: CurriculumLesson, draft: Draft) => {
   const saved = draftOf(lesson)
-  return saved.title !== draft.title || saved.description !== draft.description || saved.content !== draft.content
+  return (
+    saved.title !== draft.title ||
+    saved.description !== draft.description ||
+    canonicalLessonHtml(saved.content) !== canonicalLessonHtml(draft.content) ||
+    canonicalVideo(saved.video_url) !== canonicalVideo(draft.video_url) ||
+    saved.video_title.trim() !== draft.video_title.trim()
+  )
 }
 
 type Props = {
@@ -42,14 +60,33 @@ export const LessonEditor = ({ lesson, module, label, busy, onSave, onRemove, on
     onDirtyChange(dirty)
   }, [dirty, onDirtyChange])
 
+  const videoOk = isYoutubeLinkOrEmpty(draft.video_url)
+
   const save = async (published?: boolean) => {
-    if (!draft.title.trim()) return
-    const changes: LessonChanges = { title: draft.title.trim(), description: draft.description || null, content: draft.content || null }
+    if (!draft.title.trim() || !videoOk) return
+    const video_url = canonicalVideo(draft.video_url)
+    const changes: LessonChanges = {
+      title: draft.title.trim(),
+      description: draft.description || null,
+      content: draft.content || null,
+      video_url: video_url || null,
+      video_title: video_url ? draft.video_title.trim() || null : null,
+    }
     if (published !== undefined) changes.published = published
     const ok = await onSave(changes)
-    if (ok) setDraft({ title: changes.title ?? '', description: changes.description ?? '', content: changes.content ?? '' })
+    if (ok) {
+      setDraft({
+        title: changes.title ?? '',
+        description: changes.description ?? '',
+        content: changes.content ?? '',
+        video_url: changes.video_url ?? '',
+        video_title: changes.video_title ?? '',
+      })
+    }
     setSaved(ok)
   }
+
+  const canSave = !!draft.title.trim() && videoOk
 
   const status = dirty ? 'Unsaved changes' : saved ? 'Saved' : ''
 
@@ -83,36 +120,37 @@ export const LessonEditor = ({ lesson, module, label, busy, onSave, onRemove, on
         <label htmlFor="lesson-content" className="text-sm font-medium text-slate-700">
           Lesson content
         </label>
-        <textarea
-          id="lesson-content"
-          aria-describedby="lesson-content-hint"
-          className={clsx(field, 'min-h-[260px] leading-relaxed')}
-          value={draft.content}
-          onChange={(e) => setDraft({ ...draft, content: e.target.value })}
-        />
+        <RichTextEditor id="lesson-content" label="Lesson content" links value={draft.content} onChange={(html) => setDraft({ ...draft, content: html })} className="[&_.rich-text]:min-h-[260px]" />
         <p id="lesson-content-hint" className="text-xs text-slate-500">
-          Plain text or HTML. Link course files from the materials list to share them.
+          Use the toolbar for bold, italics, headings, lists and links. To share a course file, select some text and add its link.
         </p>
       </div>
+
+      <LessonVideoFields
+        idPrefix="lesson"
+        url={draft.video_url}
+        title={draft.video_title}
+        onChange={(video) => setDraft({ ...draft, ...video })}
+      />
 
       <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center">
         <p className="text-xs text-slate-500 sm:max-w-[200px]">Students only see this lesson once it and its module are published.</p>
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           {lesson.published ? (
             <>
-              <button type="button" className={secondaryButton} disabled={busy} onClick={() => save(false)}>
+              <button type="button" className={secondaryButton} disabled={busy || !canSave} onClick={() => save(false)}>
                 Unpublish
               </button>
-              <button type="button" className={primaryButton} disabled={busy || !dirty || !draft.title.trim()} onClick={() => save()}>
+              <button type="button" className={primaryButton} disabled={busy || !dirty || !canSave} onClick={() => save()}>
                 Save changes
               </button>
             </>
           ) : (
             <>
-              <button type="button" className={secondaryButton} disabled={busy || !draft.title.trim()} onClick={() => save()}>
+              <button type="button" className={secondaryButton} disabled={busy || !canSave} onClick={() => save()}>
                 Save draft
               </button>
-              <button type="button" className={primaryButton} disabled={busy || !draft.title.trim()} onClick={() => save(true)}>
+              <button type="button" className={primaryButton} disabled={busy || !canSave} onClick={() => save(true)}>
                 Publish lesson
               </button>
             </>

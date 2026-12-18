@@ -45,3 +45,27 @@ export const setLessonCompletion = async (courseId: string, lessonId: string, co
     : await apiClient.delete<{ data: LessonCompletion }>(`/api/student/courses/${courseId}/lessons/${lessonId}/completion`)
   return response.data.data
 }
+
+/** One lesson as its entitled student reads it: formatted text and an optional YouTube video. */
+export type LessonDetail = {
+  id: string
+  title: string
+  description: string | null
+  /** Sanitised HTML, or plain text from before the editor existed. Null when the student may not read it. */
+  content: string | null
+  video_url: string | null
+  video_title: string | null
+  order_index: number
+}
+
+export type LessonModuleDetail = { id: string; title: string; order_index: number; lessons: LessonDetail[] }
+
+export type CourseLessons = {
+  course_id: string
+  /** Lesson content, video included, is only sent when allowed is true. */
+  content_access: { allowed: boolean; reason: string | null }
+  modules: LessonModuleDetail[]
+}
+
+export const getCourseLessons = async (courseId: string, signal?: AbortSignal) =>
+  (await apiClient.get<CourseLessons>(`/api/courses/${courseId}/curriculum`, { signal })).data

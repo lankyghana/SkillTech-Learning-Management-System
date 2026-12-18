@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRichTextEmpty, richTextExcerpt, richTextToPlain, sanitizeRichText, toDisplayHtml } from '@/lib/richText'
+import { canonicalLessonHtml, isRichTextEmpty, richTextExcerpt, richTextToPlain, sanitizeRichText, toDisplayHtml } from '@/lib/richText'
 
 describe('sanitizeRichText', () => {
   it('keeps the formats the editor offers', () => {
@@ -60,5 +60,38 @@ describe('plain text helpers', () => {
     expect(excerpt.endsWith('…')).toBe(true)
     expect(excerpt.length).toBeLessThanOrEqual(51)
     expect(excerpt).not.toMatch(/wor…$/)
+  })
+})
+
+describe('lesson content (links allowed)', () => {
+  it('keeps a safe link and opens it in a new tab without handing over the page', () => {
+    const html = sanitizeRichText('<p>See <a href="https://example.com/guide" onclick="x()" style="color:red">the guide</a>.</p>', { links: true })
+    expect(html).toBe('<p>See <a href="https://example.com/guide" target="_blank" rel="noopener noreferrer">the guide</a>.</p>')
+  })
+
+  it('keeps a link to a file on this site', () => {
+    expect(sanitizeRichText('<a href="/api/course-files/abc/notes.pdf">notes</a>', { links: true })).toContain('href="/api/course-files/abc/notes.pdf"')
+  })
+
+  it.each(['javascript:alert(1)', 'data:text/html,x', '//evil.example/x', 'vbscript:x'])('drops the address %s but keeps the words', (href) => {
+    const html = sanitizeRichText(`<p><a href="${href}">click</a></p>`, { links: true })
+    expect(html).not.toContain('href')
+    expect(html).toContain('click')
+  })
+
+  it('still removes links from a course description', () => {
+    expect(sanitizeRichText('<p><a href="https://example.com">guide</a></p>')).toBe('<p>guide</p>')
+  })
+
+  it('does not let the link rule leak into the next description', () => {
+    sanitizeRichText('<a href="https://example.com">x</a>', { links: true })
+    expect(sanitizeRichText('<a href="https://example.com" target="_blank">x</a>')).toBe('x')
+  })
+
+  it('reads the same text as the same whatever order a link writes its attributes', () => {
+    const fromEditor = '<p>Read <a target="_blank" rel="noopener noreferrer nofollow" href="https://example.com">this</a></p>'
+    const fromServer = '<p>Read <a href="https://example.com" target="_blank" rel="noopener noreferrer">this</a></p>'
+    expect(canonicalLessonHtml(fromEditor)).toBe(canonicalLessonHtml(fromServer))
+    expect(canonicalLessonHtml(fromEditor)).not.toBe(canonicalLessonHtml('<p>Read <a href="https://example.org">this</a></p>'))
   })
 })

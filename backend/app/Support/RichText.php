@@ -31,7 +31,16 @@ class RichText
     /** Nesting deeper than this is flattened to its text. */
     private const MAX_DEPTH = 12;
 
-    public static function sanitize(?string $value): ?string
+    /**
+     * Lesson content allows the same tags plus links. A link keeps only its address, which must be an
+     * http(s) or mailto address or a path on this site, and is written out with rel and target set by us.
+     */
+    public static function sanitizeLesson(?string $value): ?string
+    {
+        return self::sanitize($value, true);
+    }
+
+    public static function sanitize(?string $value, bool $links = false): ?string
     {
         if ($value === null) {
             return null;
@@ -54,7 +63,7 @@ class RichText
             $document->loadHTML('<?xml encoding="utf-8"?><body>' . $value . '</body>', LIBXML_NONET | LIBXML_COMPACT);
             $body = $document->getElementsByTagName('body')->item(0);
 
-            return $body === null ? '' : self::children($body, 0);
+            return $body === null ? '' : self::children($body, 0, $links);
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
@@ -76,17 +85,33 @@ class RichText
         return self::plainText($value) === '';
     }
 
-    private static function children(DOMNode $parent, int $depth): string
+    /** An address a lesson link may point to, or null. Scripts, data and protocol-relative addresses never pass. */
+    private static function safeHref(string $href): ?string
+    {
+        $href = trim($href);
+        // Control characters and spaces inside the scheme are how "java\tscript:" gets past a naive check.
+        if ($href === '' || preg_match('/[\x00-\x1f\x7f]/', $href)) {
+            return null;
+        }
+
+        if (preg_match('#^/(?!/)#', $href)) {
+            return $href;
+        }
+
+        return preg_match('#^(https?://|mailto:)[^\s]+$#i', $href) ? $href : null;
+    }
+
+    private static function children(DOMNode $parent, int $depth, bool $links): string
     {
         $out = '';
         foreach ($parent->childNodes as $node) {
-            $out .= self::node($node, $depth);
+            $out .= self::node($node, $depth, $links);
         }
 
         return $out;
     }
 
-    private static function node(DOMNode $node, int $depth): string
+    private static function node(DOMNode $node, int $depth, bool $links): string
     {
         if ($node->nodeType === XML_TEXT_NODE || $node->nodeType === XML_CDATA_SECTION_NODE) {
             return htmlspecialchars($node->nodeValue ?? '', ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -108,7 +133,14 @@ class RichText
         }
 
         $name = self::RENAME[$name] ?? $name;
-        $inner = self::children($node, $depth + 1);
+        $inner = self::children($node, $depth + 1, $links);
+
+        if ($name === 'a' && $links && $depth < self::MAX_DEPTH) {
+            $href = self::safeHref($node instanceof \DOMElement ? $node->getAttribute('href') : '');
+
+            // A link with no usable address is just its text.
+            return $href === null ? $inner : '<a href="' . htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" target="_blank" rel="noopener noreferrer">' . $inner . '</a>';
+        }
 
         if (! in_array($name, self::KEEP, true) || $depth >= self::MAX_DEPTH) {
             // Unknown or too deep: the tag goes, its text stays. Past the depth limit the text is flattened too.

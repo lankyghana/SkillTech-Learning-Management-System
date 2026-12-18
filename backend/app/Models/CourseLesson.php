@@ -22,6 +22,8 @@ class CourseLesson extends Model
         'title',
         'description',
         'content',
+        'video_url',
+        'video_title',
         'order_index',
         'published',
         'topics',
