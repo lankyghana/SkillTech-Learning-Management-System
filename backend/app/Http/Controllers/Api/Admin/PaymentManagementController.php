@@ -121,7 +121,7 @@ class PaymentManagementController extends Controller
 
         foreach (['successful_without_enrolment', 'stale_pending', 'successful_unverified', 'received_on_withdrawn_enrolment'] as $section) {
             if (isset($report[$section])) {
-                $payments = $report[$section]['payments']->load(['student:id,name,full_name,email', 'course:id,title']);
+                $payments = Payment::loadRefunded($report[$section]['payments']->load(['student:id,name,full_name,email', 'course:id,title']));
                 $report[$section]['payments'] = PaymentResource::collection($payments)->resolve();
             }
         }
@@ -129,7 +129,7 @@ class PaymentManagementController extends Controller
         // Each mismatched payment carries what the provider reported; amounts are never summed.
         $details = $report['verification_mismatches']['details'];
         unset($report['verification_mismatches']['details']);
-        $payments = $report['verification_mismatches']['payments']->load(['student:id,name,full_name,email', 'course:id,title']);
+        $payments = Payment::loadRefunded($report['verification_mismatches']['payments']->load(['student:id,name,full_name,email', 'course:id,title']));
         $report['verification_mismatches']['payments'] = $payments->map(
             fn (Payment $payment) => (new PaymentResource($payment))->resolve() + ['mismatches' => $details[(string) $payment->id] ?? []]
         )->all();

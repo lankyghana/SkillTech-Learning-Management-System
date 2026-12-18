@@ -91,6 +91,21 @@ class Payment extends Model
     }
 
     /**
+     * Adds the refunded total to payments that are already loaded, in one query for all of them.
+     * Use it where a query could not call withRefunded() itself (a relation, a prepared collection).
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Payment>  $payments
+     */
+    public static function loadRefunded($payments)
+    {
+        if ($payments->isNotEmpty() && PaymentRefund::supported()) {
+            $payments->loadSum('refunds', 'amount_minor');
+        }
+
+        return $payments;
+    }
+
+    /**
      * What has been refunded of this payment, in minor units. Uses a loaded
      * withSum('refunds', 'amount_minor') or the refunds relation when present, so lists stay one query.
      */
