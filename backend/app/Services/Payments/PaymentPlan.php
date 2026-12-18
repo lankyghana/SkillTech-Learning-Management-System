@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Models\Course;
 use App\Models\EnrollmentIntent;
 use App\Models\User;
+use App\Services\Discounts\DiscountApplication;
 
 /**
  * Whether a payment may start, and for how much: the result of PaymentPlanner (#99).
@@ -24,13 +25,14 @@ final class PaymentPlan
         public readonly string $currency,
         public readonly string $gateway,
         public readonly string $frontendUrl,
+        public readonly ?DiscountApplication $discount = null,
     ) {}
 
     /**
      * What was priced. The total as well as the amount: an enrolment fee is the same whatever the
      * course costs.
      *
-     * @return array{amount_minor: int, currency: string, gateway: string, agreed_total_minor: int}
+     * @return array<string, mixed>
      */
     public function terms(): array
     {
@@ -39,6 +41,10 @@ final class PaymentPlan
             'currency' => $this->currency,
             'gateway' => $this->gateway,
             'agreed_total_minor' => $this->agreedTotalMinor,
-        ];
+        ] + ($this->discount ? [
+            // A different code or discount between the two plannings means the price changed.
+            'discount_code_id' => (string) $this->discount->code->getKey(),
+            'discount_minor' => $this->discount->discountMinor,
+        ] : []);
     }
 }

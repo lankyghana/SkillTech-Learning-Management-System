@@ -90,6 +90,8 @@ class PaymentSettlement
                 $locked->save();
 
                 if ($outcome !== self::SUCCESSFUL) {
+                    app(\App\Services\Discounts\DiscountReservations::class)->releaseForPayments([$locked->getKey()]);
+
                     return $outcome;
                 }
             }

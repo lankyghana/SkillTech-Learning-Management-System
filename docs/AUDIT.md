@@ -81,6 +81,7 @@ Changing the wording of an announcement that was already live records `before.co
 
 | Event | Recorded when |
 | --- | --- |
+| `discount_code.created`, `discount_code.updated`, `discount_code.activated`, `discount_code.deactivated` | An administrator changes a discount code. Codes are never deleted. Before and after values are kept |
 | `installment_plan.created`, `installment_plan.updated`, `installment_plan.activated`, `installment_plan.deactivated` | |
 | `payment.reviewed`, `payment.flagged` | An administrator reviews a payment |
 | `payment.reverify_requested`, `payment.reverified` | |

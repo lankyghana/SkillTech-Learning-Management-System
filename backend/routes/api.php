@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AnnouncementController;
 use App\Http\Controllers\Api\Admin\AuditLogController;
 use App\Http\Controllers\Api\Admin\CohortController;
 use App\Http\Controllers\Api\Admin\CourseInstructorController;
+use App\Http\Controllers\Api\Admin\DiscountCodeController;
 use App\Http\Controllers\Api\Admin\EnrollmentInstallmentController;
 use App\Http\Controllers\Api\Admin\EnrollmentManagementController;
 use App\Http\Controllers\Api\Admin\InstallmentPlanController;
@@ -359,6 +360,16 @@ Route::middleware(['auth:sanctum', 'active.enrollment'])->group(function () {
         Route::put('/admin/installment-plans/{id}', [InstallmentPlanController::class, 'update'])->whereUuid('id');
         Route::post('/admin/installment-plans/{id}/activate', [InstallmentPlanController::class, 'activate'])->whereUuid('id');
         Route::post('/admin/installment-plans/{id}/deactivate', [InstallmentPlanController::class, 'deactivate'])->whereUuid('id');
+
+        // Discount codes: created, switched on and off, and reported on. Never deleted.
+        Route::get('/admin/discount-codes', [DiscountCodeController::class, 'index']);
+        Route::get('/admin/discount-codes/suggest', [DiscountCodeController::class, 'suggest']);
+        Route::post('/admin/discount-codes', [DiscountCodeController::class, 'store']);
+        Route::get('/admin/discount-codes/{id}', [DiscountCodeController::class, 'show'])->whereUuid('id');
+        Route::put('/admin/discount-codes/{id}', [DiscountCodeController::class, 'update'])->whereUuid('id');
+        Route::post('/admin/discount-codes/{id}/activate', [DiscountCodeController::class, 'activate'])->whereUuid('id');
+        Route::post('/admin/discount-codes/{id}/deactivate', [DiscountCodeController::class, 'deactivate'])->whereUuid('id');
+        Route::get('/admin/discount-codes/{id}/redemptions', [DiscountCodeController::class, 'redemptions'])->whereUuid('id');
 
         // Notices (to students) and announcements (broadcasts): lifecycle managed by administrators
         Route::get('/admin/notices', [NoticeController::class, 'index']);

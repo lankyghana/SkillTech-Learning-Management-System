@@ -35,6 +35,9 @@ final class PriceContext
     /** Payments now add up to more than the enrolment's agreed total (#44). */
     public const OVERPAID = 'Paid more than the agreed total.';
 
+    /** A discount code's use was honoured after its reservation lapsed and the limit was reached. */
+    public const DISCOUNT_HONOURED_LATE = 'Discount honoured after its reservation lapsed.';
+
     /**
      * False until the migration has run, so payments work on either side of it. Not cached: it is
      * asked once per payment started, and a stale answer would silently drop the price.

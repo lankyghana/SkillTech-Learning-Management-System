@@ -6,6 +6,9 @@ use App\Models\Course;
 use App\Models\EnrollmentIntent;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Discounts\DiscountApplication;
+use App\Services\Discounts\DiscountPricing;
+use App\Services\Discounts\DiscountRefusal;
 use App\Support\Currency;
 use App\Support\EnrollmentStatus;
 use App\Support\Payments\CourseLock;
@@ -31,7 +34,7 @@ use RuntimeException;
 class PaymentPlanner
 {
     /**
-     * @param  array{enrollment_intent_id?: ?string, course_id: string}  $validated
+     * @param  array{enrollment_intent_id?: ?string, course_id: string, discount_code?: ?string}  $validated
      */
     public function plan(array $validated, string $paymentType, ?User $authUser, int|string|null $payerId, ?string $origin): PaymentPlan|PaymentRefusal
     {
@@ -74,7 +77,22 @@ class PaymentPlanner
         }
         ['course' => $course, 'currency' => $currency, 'agreed_total' => $agreedTotal, 'enrolment' => $enrolment] = $terms;
 
+        // A discount code takes effect only on a full payment for an enrolment that does not exist yet,
+        // and it is worked out here, under the code's lock, never taken from the request.
+        $discount = null;
+        if (! empty($validated['discount_code'])) {
+            $applied = $this->applyDiscount((string) $validated['discount_code'], $paymentType, $user, $course, $enrolment, $agreedTotal, $currency);
+            if ($applied instanceof PaymentRefusal) {
+                return $applied;
+            }
+            $discount = $applied;
+            $agreedTotal = $discount->finalMinor / 100;
+        }
+
         $amount = $this->amountToCharge($paymentType, $enrolment, $agreedTotal);
+        if ($discount && $discount->finalMinor <= 0) {
+            return PaymentRefusal::of(422, ['message' => 'This code covers the whole price. Enrol without paying.', 'code' => DiscountRefusal::COVERS_TOTAL]);
+        }
         if ($amount <= 0) {
             return PaymentRefusal::of(422, ['message' => 'There is no payable amount for this enrollment.']);
         }
@@ -89,7 +107,22 @@ class PaymentPlanner
             currency: $currency,
             gateway: $gatewayName,
             frontendUrl: (string) $frontendUrl,
+            discount: $discount,
         );
+    }
+
+    private function applyDiscount(string $codeText, string $paymentType, User $user, Course $course, ?object $enrolment, float $agreedTotal, string $currency): DiscountApplication|PaymentRefusal
+    {
+        if ($paymentType !== 'full') {
+            return PaymentRefusal::of(422, ['message' => 'A discount code can only be used when paying the full amount.', 'code' => DiscountRefusal::FULL_PAYMENT_ONLY]);
+        }
+        if ($enrolment) {
+            return PaymentRefusal::of(422, ['message' => 'A discount code can only be used when you first enrol in a course.', 'code' => DiscountRefusal::NOT_APPLICABLE]);
+        }
+
+        $result = app(DiscountPricing::class)->evaluate($codeText, $user, $course, (int) round($agreedTotal * 100), $currency, lock: true);
+
+        return $result instanceof DiscountRefusal ? PaymentRefusal::of(422, $result->body()) : $result;
     }
 
     /**

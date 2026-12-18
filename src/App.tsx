@@ -79,6 +79,8 @@ const AdminNotices = lazy(() => import('@/pages/admin/Notices').then((m) => ({ d
 const AdminRestrictions = lazy(() => import('@/pages/admin/Restrictions').then((m) => ({ default: m.Restrictions })))
 const AuditLog = lazy(() => import('@/pages/admin/AuditLog').then((m) => ({ default: m.AuditLog })))
 const CohortDetail = lazy(() => import('@/pages/admin/CohortDetail').then((m) => ({ default: m.CohortDetail })))
+const DiscountCodes = lazy(() => import('@/pages/admin/DiscountCodes').then((m) => ({ default: m.DiscountCodes })))
+const DiscountCodeEditor = lazy(() => import('@/pages/admin/DiscountCodeEditor').then((m) => ({ default: m.DiscountCodeEditor })))
 const InstallmentPlans = lazy(() => import('@/pages/admin/InstallmentPlans').then((m) => ({ default: m.InstallmentPlans })))
 const InstallmentPlanEditor = lazy(() => import('@/pages/admin/InstallmentPlanEditor').then((m) => ({ default: m.InstallmentPlanEditor })))
 const InstructorAssignments = lazy(() => import('@/pages/instructor/Assignments'))
@@ -192,6 +194,8 @@ function App() {
               <Route path="/admin/payments/:id" element={<PaymentDetail />} />
               <Route path="/admin/enrollments" element={<EnrollmentManagement />} />
               <Route path="/admin/enrollments/:id" element={<EnrollmentDetail />} />
+              <Route path="/admin/discount-codes" element={<DiscountCodes />} />
+              <Route path="/admin/discount-codes/:id" element={<DiscountCodeEditor />} />
               <Route path="/admin/installment-plans" element={<InstallmentPlans />} />
               <Route path="/admin/installment-plans/:id" element={<InstallmentPlanEditor />} />
               <Route path="/admin/payment-gateway" element={<PaymentGatewaySettings />} />
