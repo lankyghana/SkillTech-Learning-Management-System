@@ -16,6 +16,7 @@ import {
   type DueItem,
   type NextSession,
 } from '@/pages/student/dashboard/DashboardCards'
+import { useAnnouncementsFeed } from '@/pages/student/dashboard/useAnnouncementsFeed'
 import { shortDate } from '@/pages/student/dashboard/dates'
 
 // Student dashboard (issue #51), laid out after the Figma "Student / Dashboard" screen.
@@ -120,6 +121,9 @@ export const StudentDashboard = () => {
     if (user) load()
   }, [user, load])
 
+  // Started with the page, in parallel with the three requests above, not by the card once they are in.
+  const announcements = useAnnouncementsFeed()
+
   const firstName = useMemo(() => (user?.full_name || user?.name || '').trim().split(/\s+/)[0] || '', [user?.full_name, user?.name])
   const courses = data?.courses ?? []
   const hasCourses = courses.length > 0
@@ -179,7 +183,7 @@ export const StudentDashboard = () => {
               Browse catalogue
             </Link>
           </section>
-          <AnnouncementsCard />
+          <AnnouncementsCard feed={announcements} />
         </>
       ) : null}
 
@@ -219,7 +223,7 @@ export const StudentDashboard = () => {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_300px_330px]">
-            <AnnouncementsCard />
+            <AnnouncementsCard feed={announcements} />
             <NextUpCard session={nextSession} />
             <DueSoonCard items={data.due.slice(0, 5)} failed={data.dueFailed} />
           </div>

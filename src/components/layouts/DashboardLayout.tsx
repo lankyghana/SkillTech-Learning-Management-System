@@ -1,5 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
+import { RouteFallback } from '@/components/layouts/RouteFallback'
+import { usePrefetchPages } from '@/hooks/usePrefetchPages'
 import { DashboardHeader } from '@/components/layouts/DashboardHeader'
 import { DashboardSidebar } from '@/components/layouts/DashboardSidebar'
 import { PortalLogo } from '@/components/layouts/portal/PortalAssets'
@@ -14,6 +16,7 @@ import { useRestrictionStore, useRestrictionWatcher } from '@/store/restrictionS
 
 export const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  usePrefetchPages('student')
   const openSidebar = useCallback(() => setSidebarOpen(true), [])
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
   const { pathname } = useLocation()
@@ -44,7 +47,9 @@ export const DashboardLayout = () => {
           {pathname !== '/dashboard/access' ? <AccessPausedBanner restrictions={restrictions} /> : null}
           {pathname !== '/dashboard/notices' ? <NoticesBanner notices={notices} /> : null}
           <div className="min-w-0">
-            <Outlet />
+            <Suspense fallback={<RouteFallback />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>
