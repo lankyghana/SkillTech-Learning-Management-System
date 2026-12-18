@@ -128,6 +128,7 @@ Portals: student, admin. Services: `adminApi.ts`, `studentFees.ts`. Detail: [API
 | --- | --- |
 | `GET /api/student/enrollments`, `GET /api/enrollment-status/{courseId}` | `enrollment.read.self` |
 | `POST /api/enrollment/quote` | public |
+| `POST /api/enrollment/free` | public (like the payment routes: the enrolment intent names the student) |
 | `GET /api/enrollments`, `POST /api/enrollments`, `GET /api/enrollments/{enrollment}`, `PUT /api/enrollments/{enrollment}`, `DELETE /api/enrollments/{enrollment}` | `admin.manage` |
 | `GET /api/admin/cohorts`, `POST /api/admin/cohorts`, `POST /api/admin/cohorts/{id}/enrollments` | `admin.manage` |
 | `GET /api/admin/users`, `GET /api/admin/users/{id}`, `GET /api/users`, `POST /api/users/{id}/deactivate` | `admin.manage` |

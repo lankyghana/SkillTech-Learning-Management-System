@@ -2,8 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { QuoteSummary, type EnrollmentQuote } from '@/components/onboarding/QuoteSummary'
+import { useDiscountCode } from '@/components/onboarding/useDiscountCode'
 import { useAuthStore } from '@/store/authStore'
 import { api } from '@/lib/api'
+import { apiErrorMessage } from '@/lib/apiError'
+import { durationText } from '@/lib/courseDuration'
+import { richTextExcerpt } from '@/lib/richText'
 import { formatCurrency } from '@/utils/format'
 import { isValidUrl } from '@/utils/validation'
 import axios from 'axios'
@@ -14,28 +19,32 @@ type EnrollableCourse = {
   short_description: string | null
   description: string | null
   duration_weeks: number
+  duration_value?: number | null
+  duration_unit?: string | null
   thumbnail_url: string | null
   price?: number | string | null
   currency?: string | null
+  is_free?: boolean | null
 }
 
-type EnrollmentQuote = {
-  course_id: string
-  currency: string
-  total_price: number
-  enrollment_fee: number
-  balance_due: number
-  start_date?: string | null
+const discountCodeOf = (err: unknown): { code: string; message: string } | null => {
+  if (!axios.isAxiosError(err)) return null
+  const data = err.response?.data as { code?: unknown; message?: unknown } | undefined
+  return typeof data?.code === 'string' && data.code.startsWith('DISCOUNT_')
+    ? { code: data.code, message: typeof data.message === 'string' ? data.message : 'This discount code cannot be used.' }
+    : null
 }
 
 export const SelectCourse = () => {
   const navigate = useNavigate()
-  const { token, enrollmentIntentId } = useAuthStore()
+  const { token, enrollmentIntentId, setEnrollmentIntentId } = useAuthStore()
   const verificationEmailRequested = Boolean(
     (useLocation().state as { verificationEmailRequested?: boolean } | null)?.verificationEmailRequested
   )
 
   const selectedCardRef = useRef<HTMLDivElement | null>(null)
+  // Set once a free enrolment succeeds, so clearing the intent is not mistaken for a lost one.
+  const enrolledRef = useRef(false)
 
   const [courses, setCourses] = useState<EnrollableCourse[]>([])
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null)
@@ -45,6 +54,8 @@ export const SelectCourse = () => {
   const [error, setError] = useState<string | null>(null)
   const [pendingPaymentUrl, setPendingPaymentUrl] = useState<string | null>(null)
   const [pendingPaymentMessage, setPendingPaymentMessage] = useState<string | null>(null)
+  const discount = useDiscountCode()
+  const appliedCode = discount.applied
 
   const canContinue = useMemo(
     () => Boolean(selectedCourseId) && Boolean(enrollmentIntentId),
@@ -68,7 +79,7 @@ export const SelectCourse = () => {
     }
 
     if (!enrollmentIntentId) {
-      navigate('/register', { replace: true })
+      if (!enrolledRef.current) navigate('/register', { replace: true })
       return
     }
 
@@ -117,9 +128,16 @@ export const SelectCourse = () => {
         const response = await api.post<EnrollmentQuote>(`/enrollment/quote`, {
           course_id: selectedCourseId,
           enrollment_intent_id: enrollmentIntentId,
+          ...(appliedCode ? { discount_code: appliedCode } : {}),
         })
         if (isMounted) setQuote(response.data)
       } catch (err) {
+        const refused = discountCodeOf(err)
+        if (refused && appliedCode) {
+          // The code is no longer good: show why and go back to the price without it.
+          if (isMounted) discount.refuse(refused.message)
+          return
+        }
         if (isMounted) {
           const msg = err instanceof Error ? err.message : String(err)
           setError(msg || 'Failed to load pricing')
@@ -133,7 +151,9 @@ export const SelectCourse = () => {
     return () => {
       isMounted = false
     }
-  }, [selectedCourseId, enrollmentIntentId])
+    // `discount` is a new object each render; only its refuse() is read, when the quote is refused.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCourseId, enrollmentIntentId, appliedCode])
 
   useEffect(() => {
     if (!selectedCourseId) return
@@ -155,6 +175,7 @@ export const SelectCourse = () => {
     setError(null)
     setPendingPaymentUrl(null)
     setPendingPaymentMessage(null)
+    discount.reset()
   }
 
   const startPayment = async (courseId: string, paymentType: 'enrollment_fee' | 'full') => {
@@ -171,6 +192,8 @@ export const SelectCourse = () => {
         course_id: courseId,
         enrollment_intent_id: enrollmentIntentId,
         payment_type: paymentType,
+        // A code works on a full payment only; the server checks it again and works out the amount.
+        ...(appliedCode && paymentType === 'full' ? { discount_code: appliedCode } : {}),
       })
 
       const url = response.data.authorization_url || response.data.payment_url
@@ -178,6 +201,12 @@ export const SelectCourse = () => {
 
       window.location.href = url
     } catch (err) {
+      const refused = discountCodeOf(err)
+      if (refused) {
+        discount.refuse(refused.message)
+        return
+      }
+
       if (axios.isAxiosError(err)) {
         const status = err.response?.status
         const data = err.response?.data as unknown
@@ -209,38 +238,46 @@ export const SelectCourse = () => {
 
           return
         }
-
-        if (data && typeof data === 'object') {
-          const maybeMessage = (data as { message?: unknown }).message
-          if (typeof maybeMessage === 'string' && maybeMessage.trim()) {
-            setError(maybeMessage)
-            return
-          }
-
-          const maybeErrors = (data as { errors?: unknown }).errors
-          if (maybeErrors && typeof maybeErrors === 'object') {
-            const errorsObj = maybeErrors as Record<string, unknown>
-            const firstKey = Object.keys(errorsObj)[0]
-            const firstVal = firstKey ? errorsObj[firstKey] : undefined
-            if (Array.isArray(firstVal) && typeof firstVal[0] === 'string') {
-              setError(firstVal[0])
-              return
-            }
-            if (typeof firstVal === 'string') {
-              setError(firstVal)
-              return
-            }
-          }
-        }
-
-        if (typeof err.message === 'string' && err.message.trim()) {
-          setError(err.message)
-          return
-        }
       }
 
-      const msg = err instanceof Error ? err.message : String(err)
-      setError(msg || 'Unable to start payment')
+      // The server's own explanation (a refusal, or the first invalid field), else what the browser said.
+      setError(apiErrorMessage(err, err instanceof Error && err.message.trim() ? err.message : 'Unable to start payment'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  // A free course has no payment step: the server enrols the student directly.
+  const enrolFree = async (courseId: string) => {
+    if (!enrollmentIntentId || !courseId) return
+
+    try {
+      setSubmitting(true)
+      setError(null)
+
+      await api.post(`/enrollment/free`, {
+        course_id: courseId,
+        enrollment_intent_id: enrollmentIntentId,
+        ...(appliedCode ? { discount_code: appliedCode } : {}),
+      })
+
+      // No session is created by enrolling (only a confirmed payment does that), and this student
+      // has none yet. They are enrolled, so signing in now takes them straight to the course.
+      enrolledRef.current = true
+      navigate('/login', {
+        replace: true,
+        state: { notice: 'You are enrolled. Sign in to start learning.' },
+      })
+      setEnrollmentIntentId(null)
+    } catch (err) {
+      const refused = discountCodeOf(err)
+      if (refused) {
+        discount.refuse(refused.message)
+        return
+      }
+      const data = axios.isAxiosError(err) ? (err.response?.data as { message?: unknown } | undefined) : undefined
+      const message = typeof data?.message === 'string' && data.message.trim() ? data.message : null
+      setError(message || (err instanceof Error && err.message) || 'Unable to enrol in this course')
     } finally {
       setSubmitting(false)
     }
@@ -251,7 +288,7 @@ export const SelectCourse = () => {
       <div className="rounded-[24px] border border-white/60 bg-white/90 px-4 py-4 shadow-shell md:rounded-[32px] md:px-8 md:py-10">
         <p className="pill bg-primary/10 text-primary">Enrollment</p>
         <h1 className="mt-2 text-2xl font-heading font-semibold text-text md:mt-4 md:text-4xl">Choose your course</h1>
-        <p className="mt-1 text-sm text-text-soft md:mt-2 md:text-base">Select exactly one course to continue to payment.</p>
+        <p className="mt-1 text-sm text-text-soft md:mt-2 md:text-base">Select exactly one course to continue. Paid courses go to payment; free courses enrol straight away.</p>
 
         {verificationEmailRequested && (
           <p className="mt-2 text-sm text-text-soft">
@@ -342,12 +379,14 @@ export const SelectCourse = () => {
                       <h3 className="text-base font-semibold text-text md:text-xl">{course.title}</h3>
 
                       <p className="mt-0.5 hidden text-sm text-text-soft md:block line-clamp-1">
-                        {course.short_description || course.description}
+                        {course.short_description || richTextExcerpt(course.description)}
                       </p>
 
                       <div className="mt-1 flex items-center gap-3 text-xs text-text-soft md:mt-2 md:text-sm">
-                        <span>{course.duration_weeks} weeks</span>
-                          {course.price === null || course.price === undefined ? (
+                        <span>{durationText(course.duration_value, course.duration_unit, course.duration_weeks) ?? 'Length to be confirmed'}</span>
+                          {course.is_free ? (
+                            <span className="font-medium text-green-700">Free</span>
+                          ) : course.price === null || course.price === undefined ? (
                             <span>Pricing shown at checkout</span>
                           ) : (
                             <span className="font-medium text-text">
@@ -387,42 +426,56 @@ export const SelectCourse = () => {
       {selectedCourse && (
         <div className="sticky bottom-0 z-10 -mx-4 px-4 pb-4 md:static md:mx-0 md:px-0 md:pb-0">
           <Card className="space-y-3 p-4">
-            {quote ? (
+            {quote?.is_free ? (
               <>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-text-soft">Course total</span>
-                    <span className="font-semibold text-text">{formatCurrency(Number(quote.total_price), quote.currency)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-text-soft">Enrollment fee today</span>
-                    <span className="font-semibold text-text">{formatCurrency(Number(quote.enrollment_fee), quote.currency)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-text-soft">Balance due later</span>
-                    <span className="font-semibold text-text">{formatCurrency(Number(quote.balance_due), quote.currency)}</span>
-                  </div>
-                </div>
+                <p className="text-sm text-text-soft">
+                  This course is free. You will not be asked to pay.
+                </p>
+                <Button
+                  className="w-full"
+                  onClick={() => enrolFree(selectedCourse.id)}
+                  disabled={!canContinue}
+                  isLoading={submitting}
+                >
+                  Enrol for free
+                </Button>
+              </>
+            ) : quote ? (
+              <>
+                <QuoteSummary
+                  quote={quote}
+                  code={{ input: discount.input, onInput: discount.setInput, onApply: discount.apply, onRemove: discount.remove, error: discount.error, disabled: submitting }}
+                />
 
-                <div className="flex flex-col gap-3">
-                  <Button
-                    className="w-full"
-                    onClick={() => startPayment(selectedCourse.id, 'enrollment_fee')}
-                    disabled={!canContinue}
-                    isLoading={submitting}
-                  >
-                    Pay enrollment fee
+                {quote.discount?.covers_total ? (
+                  <Button className="w-full" onClick={() => enrolFree(selectedCourse.id)} disabled={!canContinue} isLoading={submitting}>
+                    Enrol now, nothing to pay
                   </Button>
-                  <Button
-                    className="w-full"
-                    variant="secondary"
-                    onClick={() => startPayment(selectedCourse.id, 'full')}
-                    disabled={!canContinue}
-                    isLoading={submitting}
-                  >
-                    Pay full amount
-                  </Button>
-                </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {quote.discount ? (
+                      <p className="text-xs text-text-soft">A discount code applies when you pay the full amount.</p>
+                    ) : (
+                      <Button
+                        className="w-full"
+                        onClick={() => startPayment(selectedCourse.id, 'enrollment_fee')}
+                        disabled={!canContinue}
+                        isLoading={submitting}
+                      >
+                        Pay enrollment fee
+                      </Button>
+                    )}
+                    <Button
+                      className="w-full"
+                      variant="secondary"
+                      onClick={() => startPayment(selectedCourse.id, 'full')}
+                      disabled={!canContinue}
+                      isLoading={submitting}
+                    >
+                      Pay full amount
+                    </Button>
+                  </div>
+                )}
               </>
             ) : (
               <div className="flex items-center justify-between">

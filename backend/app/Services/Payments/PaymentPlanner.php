@@ -268,6 +268,15 @@ class PaymentPlanner
             return PaymentRefusal::of(422, ['message' => 'Course is not available for enrollment.']);
         }
 
+        // A course marked free is enrolled in without paying. An enrolment that already exists keeps its
+        // own agreed total, so only a student with none yet is turned away from the payment.
+        if ($course->is_free && ! DB::table('enrollments')->where('student_id', $user->id)->where('course_id', (string) $course->id)->exists()) {
+            return PaymentRefusal::of(422, [
+                'message' => 'This course is free. Enrol without paying.',
+                'code' => 'COURSE_IS_FREE',
+            ]);
+        }
+
         // A withdrawn enrolment is closed. Nothing new is charged against it, whatever the payment
         // type; an administrator must reinstate it first.
         $enrolment = DB::table('enrollments')

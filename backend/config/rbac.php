@@ -58,6 +58,7 @@ return [
         'GET api/courses/{id}/curriculum',
         'GET api/platform-settings',
         'POST api/enrollment/quote',
+        'POST api/enrollment/free',
         'POST api/payments/initiate',
         'POST api/payments/verify',
         'POST api/webhooks/paystack',
@@ -174,6 +175,7 @@ return [
         'GET api/student/announcements' => ['portal.student'],
         'GET api/enrollment-status/{courseId}' => ['portal.student', 'enrollment.read.self'],
         'GET api/student/enrollments' => ['portal.student', 'enrollment.read.self'],
+        // A student's first enrolment, so outside the active-enrolment check.
         'GET api/student/enrollments/{enrollment}/installments' => ['portal.student', 'financial.read.self'],
         'GET api/student/payments' => ['portal.student', 'financial.read.self'],
         'GET api/student/restrictions' => ['portal.student', 'financial.read.self'],

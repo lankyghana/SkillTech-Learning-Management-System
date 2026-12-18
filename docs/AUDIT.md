@@ -77,6 +77,10 @@ Changing the wording of an announcement that was already live records `before.co
 
 `cohort.created`, `cohort.updated`, `cohort.activated`, `cohort.archived`, `cohort.course_added`, `cohort.course_removed`, `enrollment.created`, `enrollment.status_changed`, `enrollment.deleted`, `enrollment.cohort_changed`, `enrollment.installments_issued`, `enrollment.installments_not_generated`.
 
+`enrollment.free_enrolled` is written when a student enrols in a course tagged free (`POST /api/enrollment/free`). The actor is the student, so it is not a staff route; the entry holds the course and the enrolment, and a repeat request writes nothing.
+
+`enrollment.discount_enrolled` is written instead when a discount code takes the whole price off a paid course and the student is enrolled without paying. It also holds the code, the original total and the discount.
+
 ### Payments and configuration
 
 | Event | Recorded when |

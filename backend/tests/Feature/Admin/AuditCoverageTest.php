@@ -132,6 +132,7 @@ class AuditCoverageTest extends AdminTestCase
         'user.registered', 'admin.activated', 'admin.activation_refused', 'admin.invitation_not_delivered',
         'admin.created', 'admin.promoted', 'admin.password_reset', 'admin.change_refused', 'admin.access_refused',
         'restriction.applied', 'restriction.released',
+        'enrollment.free_enrolled', 'enrollment.discount_enrolled',
         'payment.price_review_required', 'payment.received_on_withdrawn_enrollment', 'payment.verification_mismatch',
     ];
 

@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\CurriculumController;
 use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\EnrollmentPricingController;
+use App\Http\Controllers\Api\FreeEnrollmentController;
 use App\Http\Controllers\Api\InstructorAnnouncementController;
 use App\Http\Controllers\Api\InstructorCoursesController;
 use App\Http\Controllers\Api\InstructorCurriculumController;
@@ -88,6 +89,10 @@ Route::get('/platform-settings', [PlatformSettingsController::class, 'show']);
 
 // Onboarding payments
 Route::post('/enrollment/quote', [EnrollmentPricingController::class, 'quote']);
+// A free course is enrolled in without a payment. Public like the payment routes, because a new
+// student has an enrolment intent and no session yet. The intent names the student; no session is
+// created.
+Route::post('/enrollment/free', [FreeEnrollmentController::class, 'store'])->middleware('throttle:payments');
 Route::post('/payments/initiate', [PaymentController::class, 'initiate'])->middleware('throttle:payments');
 Route::post('/payments/verify', [PaymentController::class, 'verify'])->middleware('throttle:payments');
 // One route per provider that sends notifications; the address is the one registered with it.
