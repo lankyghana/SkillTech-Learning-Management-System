@@ -68,7 +68,7 @@ export const DashboardHeader = ({ onMenuClick }: Props) => {
         id="student-notifications-menu"
         buttonClassName={`${roundButton} hover:bg-slate-50`}
         icon={<PortalIcon name="bell" />}
-        emptyHint="Updates about your cohort will appear here."
+        emptyHint="New assignments, quizzes, grades and announcements for your courses will appear here."
         onOpen={() => setAccountOpen(false)}
       />
 

@@ -9,6 +9,9 @@ use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\QuizQuestionOption;
 use App\Support\AuditTrail;
+use App\Support\CourseMembers;
+use App\Support\Notifications\NotificationType;
+use App\Support\Notifications\Notifier;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -132,8 +135,33 @@ class QuizAuthoringController extends Controller
 
             $quiz->recalculateTotalMarks();
             $this->assertPublishable($quiz->refresh(), forNewPublication: true);
+            $firstPublication = $quiz->published_at === null;
             $quiz->forceFill(['status' => Quiz::STATUS_PUBLISHED, 'published_at' => $quiz->published_at ?? now()])->save();
+
+            // Students are told once, when the quiz is first published (#60): publishing it again
+            // after taking it back to draft does not repeat it. Sent only if this transaction commits.
+            if ($firstPublication) {
+                $this->tellStudents($quiz);
+            }
         });
+    }
+
+    private function tellStudents(Quiz $quiz): void
+    {
+        $window = match (true) {
+            $quiz->opens_at !== null && $quiz->opens_at->isFuture() => 'Opens ' . $quiz->opens_at->toDayDateTimeString() . '.',
+            $quiz->closes_at !== null => 'Closes ' . $quiz->closes_at->toDayDateTimeString() . '.',
+            default => null,
+        };
+
+        Notifier::send(
+            CourseMembers::students((string) $quiz->course_id)->get(),
+            NotificationType::QuizPublished,
+            'New quiz: ' . $quiz->title,
+            $window,
+            subject: $quiz,
+            link: '/dashboard/quizzes/' . $quiz->id,
+        );
     }
 
     /** Back to draft, hidden from students again. Refused once anyone has attempted the quiz. */
