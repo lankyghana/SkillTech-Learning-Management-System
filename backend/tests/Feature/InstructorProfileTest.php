@@ -118,6 +118,17 @@ class InstructorProfileTest extends TestCase
         $this->assertNull($teachers->firstWhere('id', $ended->id), 'someone who no longer teaches the course is not shown');
     }
 
+    public function test_the_course_page_names_an_instructor_by_their_full_name_when_the_account_name_differs(): void
+    {
+        $teacher = $this->makeUser('instructor', ['name' => 'Course instructor', 'full_name' => 'Kofi Boateng']);
+        CourseInstructor::query()->create(['course_id' => $this->course->id, 'instructor_id' => $teacher->id, 'role' => 'lead', 'starts_on' => now()->subDay()->toDateString()]);
+
+        $names = collect($this->asGuest()->getJson('/api/courses/web-basics')->assertOk()->json('instructors'))->pluck('name')->all();
+
+        $this->assertContains('Kofi Boateng', $names);
+        $this->assertNotContains('Course instructor', $names);
+    }
+
     public function test_the_course_page_shows_no_contact_details_of_its_instructors(): void
     {
         $this->save(['phone' => '+233244999888', 'bio' => 'Hello'])->assertOk();

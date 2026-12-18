@@ -4,7 +4,8 @@ import clsx from 'clsx'
 import { format } from 'date-fns'
 import { PortalIcon } from '@/components/layouts/portal/PortalAssets'
 import { shortDate } from '@/pages/student/dashboard/dates'
-import { getStudentAnnouncements, type StudentAnnouncement } from '@/services/studentAnnouncements'
+import type { StudentAnnouncement } from '@/services/studentAnnouncements'
+import type { AnnouncementsFeed } from '@/pages/student/dashboard/useAnnouncementsFeed'
 import { publicAssetUrl } from '@/utils/assets'
 
 // Cards for the student dashboard, laid out after the Figma "Student / Dashboard" screen.
@@ -98,22 +99,8 @@ const AnnouncementItem = ({ item }: { item: StudentAnnouncement }) => {
   )
 }
 
-/** Loads on its own, so a failure here never hides the rest of the dashboard (#40). */
-export const AnnouncementsCard = () => {
-  const [items, setItems] = useState<StudentAnnouncement[] | null>(null)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
-
-  useEffect(() => {
-    let current = true
-    setFailed(false)
-    getStudentAnnouncements()
-      .then((result) => current && setItems(result))
-      .catch(() => current && setFailed(true))
-    return () => {
-      current = false
-    }
-  }, [attempt])
+export const AnnouncementsCard = ({ feed }: { feed: AnnouncementsFeed }) => {
+  const { items, failed, reload } = feed
 
   return (
     <section aria-label="Announcements" aria-busy={!failed && items === null} className={clsx(card, 'flex flex-col gap-3.5')}>
@@ -121,7 +108,7 @@ export const AnnouncementsCard = () => {
       {failed ? (
         <div role="alert" className="text-sm text-red-700">
           We couldn’t load your announcements.{' '}
-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className="font-semibold underline">
+          <button type="button" onClick={reload} className="font-semibold underline">
             Reload
           </button>
         </div>

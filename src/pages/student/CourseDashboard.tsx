@@ -42,12 +42,13 @@ const materialDetail = (material: CourseMaterialLink) => {
 /* ------------------------------------------------------------------ Outline */
 
 type OutlineProps = {
+  courseId: string
   modules: StudentCourseDetails['modules']
   saving: string | null
   onToggle: (lessonId: string, completed: boolean) => void
 }
 
-const Outline = ({ modules, saving, onToggle }: OutlineProps) => {
+const Outline = ({ courseId, modules, saving, onToggle }: OutlineProps) => {
   if (modules.length === 0) {
     return <p className="px-1 text-sm text-slate-600">Your instructors haven’t published any modules yet. They’ll appear here as soon as they do.</p>
   }
@@ -80,9 +81,12 @@ const Outline = ({ modules, saving, onToggle }: OutlineProps) => {
                       </svg>
                     ) : null}
                   </button>
-                  <span className={clsx(lesson.completed && 'text-slate-500')}>
+                  <Link
+                    to={`/dashboard/courses/${courseId}/lessons/${lesson.id}`}
+                    className={clsx('rounded hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary', lesson.completed && 'text-slate-500')}
+                  >
                     {m + 1}.{l + 1} {lesson.title}
-                  </span>
+                  </Link>
                 </li>
               ))}
             </ol>
@@ -280,7 +284,7 @@ export const CourseDashboard = () => {
               {saveError}
             </p>
           ) : null}
-          <Outline modules={modules} saving={saving} onToggle={toggleLesson} />
+          <Outline courseId={id} modules={modules} saving={saving} onToggle={toggleLesson} />
         </div>
 
         <div className="order-1 flex min-w-0 flex-col gap-7 lg:order-2">

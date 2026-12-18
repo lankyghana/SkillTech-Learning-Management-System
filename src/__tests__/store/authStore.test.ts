@@ -198,3 +198,29 @@ describe('authStore.signOut', () => {
     expect(localStorage.getItem('auth_token')).toBeNull()
   })
 })
+
+describe('authStore.initialize sharing', () => {
+  it('asks the server for the user once when several guards ask at the same time', async () => {
+    localStorage.setItem('auth_token', 'tok')
+    let answer: (value: { data: unknown }) => void = () => {}
+    api.get.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+
+    const first = useAuthStore.getState().initialize()
+    const second = useAuthStore.getState().initialize()
+    answer({ data: { id: 'u1', role: 'student' } })
+    await Promise.all([first, second])
+
+    expect(api.get).toHaveBeenCalledTimes(1)
+    expect(useAuthStore.getState().user).toEqual({ id: 'u1', role: 'student' })
+  })
+
+  it('asks again later, once the first answer is in', async () => {
+    localStorage.setItem('auth_token', 'tok')
+    api.get.mockResolvedValue({ data: { id: 'u1', role: 'student' } })
+
+    await useAuthStore.getState().initialize()
+    await useAuthStore.getState().initialize()
+
+    expect(api.get).toHaveBeenCalledTimes(2)
+  })
+})

@@ -91,6 +91,8 @@ const endPreviousSession = () => {
   useAuthStore.getState().setUser(null)
 }
 
+let initializing: Promise<void> | null = null
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   appUser: null,
@@ -122,22 +124,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return get().user?.role || null
   },
 
-  initialize: async () => {
-    try {
-      const token = localStorage.getItem('auth_token')
-      
-      if (token) {
-        // Fetch current user
-        const response = await api.get('/user')
-        set({ user: response.data, appUser: response.data, loading: false, initialized: true })
-      } else {
-        set({ user: null, appUser: null, loading: false, initialized: true })
+  // Asked for from main.tsx and again by every guard that mounts before the answer is in. They share
+  // one request: a second /api/user in flight would only cost the server a second token lookup.
+  initialize: () => {
+    if (initializing) return initializing
+    initializing = (async () => {
+      try {
+        const token = localStorage.getItem('auth_token')
+
+        if (token) {
+          // Fetch current user
+          const response = await api.get('/user')
+          set({ user: response.data, appUser: response.data, loading: false, initialized: true })
+        } else {
+          set({ user: null, appUser: null, loading: false, initialized: true })
+        }
+      } catch (error) {
+        console.error('Error initializing auth:', error)
+        localStorage.removeItem('auth_token')
+        set({ user: null, appUser: null, token: null, loading: false, initialized: true })
       }
-    } catch (error) {
-      console.error('Error initializing auth:', error)
-      localStorage.removeItem('auth_token')
-      set({ user: null, appUser: null, token: null, loading: false, initialized: true })
-    }
+    })()
+    // Cleared from outside the function: with no token it finishes before this line has stored it.
+    const current = initializing
+    void current.finally(() => {
+      if (initializing === current) initializing = null
+    })
+    return current
   },
 
   signIn: async ({ email, password, login_as }) => {

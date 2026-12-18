@@ -38,10 +38,24 @@ class PaymentRefund extends Model
         static::deleting(fn () => throw new LogicException('A recorded refund cannot be deleted.'));
     }
 
-    /** Whether the table exists yet: payment code can run before this migration is applied. */
+    private static ?bool $supported = null;
+
+    /**
+     * Whether the table exists yet: payment code can run before this migration is applied.
+     *
+     * Asked once per process, not once per call. Every payment on a list asks it (through
+     * Payment::refundedMinor), and each uncached answer is a query on the database's schema tables,
+     * which on MySQL is slow enough to turn a page of 25 payments into seconds.
+     */
     public static function supported(): bool
     {
-        return Schema::hasTable('payment_refunds');
+        return self::$supported ??= Schema::hasTable('payment_refunds');
+    }
+
+    /** Forgets the answer, for a test that creates or drops the table. */
+    public static function forgetSupport(): void
+    {
+        self::$supported = null;
     }
 
     public function payment(): BelongsTo

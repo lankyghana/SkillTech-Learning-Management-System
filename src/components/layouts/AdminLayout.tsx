@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { RouteFallback } from '@/components/layouts/RouteFallback'
+import { usePrefetchPages } from '@/hooks/usePrefetchPages'
 import { AdminHeader } from '@/components/layouts/AdminHeader'
 import { AdminMobileDrawer } from '@/components/layouts/AdminMobileDrawer'
 import { AdminSidebar } from '@/components/layouts/AdminSidebar'
@@ -26,6 +28,7 @@ export const AdminLayout = () => {
   const { pathname } = useLocation()
   const signOut = useAuthStore((state) => state.signOut)
   const [menuOpen, setMenuOpen] = useState(false)
+  usePrefetchPages('admin')
   const closeMenu = useCallback(() => setMenuOpen(false), [])
 
   useAdminFonts()
@@ -49,7 +52,9 @@ export const AdminLayout = () => {
           </div>
           {/* Narrow padding below lg: older admin pages add their own and need the width. */}
           <main className="flex-1 rounded-[28px] bg-admin-panel p-2 sm:p-3 lg:p-7">
-            <Outlet />
+            <Suspense fallback={<RouteFallback />}>
+              <Outlet />
+            </Suspense>
           </main>
         </div>
       </div>

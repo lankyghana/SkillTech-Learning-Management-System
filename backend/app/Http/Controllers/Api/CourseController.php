@@ -15,6 +15,7 @@ use App\Support\Payments\CourseLock;
 use App\Support\RichText;
 use App\Support\UploadRules;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -81,10 +82,26 @@ class CourseController extends Controller
         if ($pageSize > 0) {
             $pageSize = max(1, min($pageSize, 100));
 
-            return response()->json($query->latest()->paginate($pageSize));
+            return $this->listed($request, response()->json($query->latest()->paginate($pageSize)));
         }
 
-        return response()->json($query->latest()->get());
+        return $this->listed($request, response()->json($query->latest()->get()));
+    }
+
+    /**
+     * The published catalogue is the same for every visitor, so a browser may keep it for a few seconds:
+     * coming back to the home page or the catalogue then costs no request. A signed-in caller can see more
+     * (an administrator sees drafts), so a request with credentials is never shared, and the answer says
+     * it varies by them.
+     */
+    private function listed(Request $request, JsonResponse $response): JsonResponse
+    {
+        $response->headers->set('Vary', 'Authorization');
+        if (! $request->headers->has('Authorization')) {
+            $response->headers->set('Cache-Control', 'public, max-age=20, stale-while-revalidate=60');
+        }
+
+        return $response;
     }
 
     /**

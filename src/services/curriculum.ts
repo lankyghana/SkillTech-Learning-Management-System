@@ -9,6 +9,9 @@ export interface CurriculumLesson {
   title: string
   description: string | null
   content: string | null
+  /** One YouTube video per lesson, in the canonical https://www.youtube.com/watch?v=ID form. */
+  video_url: string | null
+  video_title: string | null
   published: boolean
   /** True only when the lesson and its module are both published. */
   visible_to_students: boolean
@@ -30,7 +33,7 @@ export interface CurriculumOutline {
   modules: CurriculumModule[]
 }
 
-export type LessonChanges = Partial<Pick<CurriculumLesson, 'title' | 'description' | 'content' | 'published'>>
+export type LessonChanges = Partial<Pick<CurriculumLesson, 'title' | 'description' | 'content' | 'video_url' | 'video_title' | 'published'>>
 
 type Reply = { data: CurriculumOutline }
 

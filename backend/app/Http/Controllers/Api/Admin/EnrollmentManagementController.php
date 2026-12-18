@@ -108,6 +108,7 @@ class EnrollmentManagementController extends Controller
         $payments = Payment::query()
             ->where('student_id', $row->student_id)
             ->where('course_id', $row->course_id)
+            ->withRefunded()
             ->orderByDesc('created_at')
             ->get();
 

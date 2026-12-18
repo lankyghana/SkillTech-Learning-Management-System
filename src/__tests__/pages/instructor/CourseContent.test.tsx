@@ -41,6 +41,8 @@ const lesson = (id: string, moduleId: string, title: string, published: boolean,
   title,
   description: null,
   content: `<p>${title}</p>`,
+  video_url: null,
+  video_title: null,
   published,
   visible_to_students: published && modulePublished,
   position: 1,
@@ -130,9 +132,65 @@ describe('Instructor modules and lessons', () => {
       fireEvent.click(within(editor).getByRole('button', { name: 'Publish lesson' }))
     })
 
-    expect(api.put).toHaveBeenCalledWith('/api/courses/c9/lessons/l2', { title: 'Grid', description: null, content: '<p>CSS Grid basics</p>', published: true })
+    expect(api.put).toHaveBeenCalledWith('/api/courses/c9/lessons/l2', { title: 'Grid', description: null, content: '<p>CSS Grid basics</p>', video_url: null, video_title: null, published: true })
     expect(within(editor).getByRole('status')).toHaveTextContent('Saved')
     expect(within(editor).getByRole('button', { name: 'Unpublish' })).toBeInTheDocument()
+  })
+
+  it('saves a YouTube video and its title with the lesson, in the one form the server keeps', async () => {
+    api.put.mockResolvedValue(outline([layout, responsive]))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: '1.2 CSS Grid basics' }))
+    const editor = screen.getByRole('region', { name: 'Lesson 1.2' })
+    expect(within(editor).getByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument()
+    fireEvent.change(within(editor).getByLabelText('YouTube link'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ?t=5' } })
+    fireEvent.change(within(editor).getByLabelText('Video title'), { target: { value: ' Grid in ten minutes ' } })
+    expect(within(editor).getByTitle('Grid in ten minutes')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0')
+
+    await act(async () => {
+      fireEvent.click(within(editor).getByRole('button', { name: 'Save draft' }))
+    })
+
+    expect(api.put).toHaveBeenCalledWith('/api/courses/c9/lessons/l2', {
+      title: 'CSS Grid basics',
+      description: null,
+      content: '<p>CSS Grid basics</p>',
+      video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      video_title: 'Grid in ten minutes',
+    })
+  })
+
+  it('will not save a video link that is not from YouTube', async () => {
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: '1.2 CSS Grid basics' }))
+    const editor = screen.getByRole('region', { name: 'Lesson 1.2' })
+    fireEvent.change(within(editor).getByLabelText('YouTube link'), { target: { value: 'https://vimeo.com/123' } })
+
+    expect(within(editor).getByRole('alert')).toHaveTextContent('not a YouTube link')
+    expect(within(editor).getByRole('button', { name: 'Save draft' })).toBeDisabled()
+    expect(within(editor).getByRole('button', { name: 'Publish lesson' })).toBeDisabled()
+    expect(document.querySelector('iframe')).toBeNull()
+  })
+
+  it('shows a saved video, and a lesson with none shows no player', async () => {
+    const withVideo = { ...layout.lessons[0], video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', video_title: 'Box model basics' }
+    api.get.mockImplementation(async (url: string) => {
+      if (url === '/api/instructor/courses/c9') return { data: { data: course } }
+      if (url === '/api/courses/c9/modules') return outline([module('m1', 'Layout', true, [withVideo, layout.lessons[1]]), responsive])
+      throw new Error(`Unexpected ${url}`)
+    })
+    renderPage()
+
+    const first = await screen.findByRole('region', { name: 'Lesson 1.1' })
+    expect(within(first).getByLabelText('YouTube link')).toHaveValue('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    expect(within(first).getByLabelText('Video title')).toHaveValue('Box model basics')
+    // Unchanged from what the server sent: nothing to save.
+    expect(within(first).getByRole('button', { name: 'Save changes' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: '1.2 CSS Grid basics' }))
+    expect(document.querySelector('iframe')).toBeNull()
   })
 
   it('says why a published lesson is still hidden from students', async () => {

@@ -175,7 +175,8 @@ export const HeroPanels = () => {
   return (
     <section aria-label="Who SkillTech is for" className="mx-auto w-full max-w-[1440px] px-5 pb-16 sm:px-10 lg:px-16 lg:pb-24">
       <div
-        className="flex flex-col gap-3 lg:h-[480px] lg:flex-row lg:gap-[14px]"
+        // On a desktop screen the panels shrink (to 380px at the least) so the whole picture is on screen when the page opens.
+        className="flex flex-col gap-3 lg:h-[clamp(380px,calc(100svh-340px),480px)] lg:flex-row lg:gap-[14px]"
         onMouseLeave={() => {
           hovered.current = null
           window.clearTimeout(timer.current)
@@ -196,7 +197,7 @@ export const HeroPanels = () => {
               }}
               className={clsx(
                 'site-panel relative lg:h-auto lg:min-w-0 lg:shrink-0 lg:basis-[128px]',
-                isOpen ? 'h-[460px] sm:h-[480px]' : 'h-[76px]'
+                isOpen ? 'h-[clamp(200px,calc(100svh-530px),460px)] sm:h-[480px]' : 'h-[76px]'
               )}
               // Browsers jump (rather than ease) between flex-grow 0 and 1, so closed panels keep a tiny
               // grow. The two changing panels' grows always add up to ~1, so the width moves linearly.
@@ -254,7 +255,8 @@ export const HeroPanels = () => {
                 </div>
                 <div
                   className={clsx(
-                    'origin-bottom-left transition-[transform,opacity] ease-out',
+                    // On a short phone the floating card is dropped so the whole panel fits on screen.
+                    'origin-bottom-left transition-[transform,opacity] ease-out max-lg:[@media(max-height:760px)]:hidden',
                     isOpen ? 'translate-y-0 opacity-100 duration-500 delay-[450ms]' : 'translate-y-4 opacity-0 duration-150'
                   )}
                 >

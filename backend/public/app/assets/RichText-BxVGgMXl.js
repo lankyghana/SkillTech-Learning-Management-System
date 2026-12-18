@@ -1,1 +1,0 @@
-import{j as s}from"./index-Di6TKnDQ.js";import{r as m}from"./react-vendor-CkebN-nG.js";import{c as e}from"./utils-CHLpN5K2.js";import{t as i}from"./richText-CXS_ecXS.js";function p({value:t,className:o}){const r=m.useMemo(()=>i(t),[t]);return r?s.jsx("div",{className:e("rich-text",o),dangerouslySetInnerHTML:{__html:r}}):null}export{p as R};

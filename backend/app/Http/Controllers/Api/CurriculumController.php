@@ -9,6 +9,8 @@ use App\Models\CourseModule;
 use App\Support\AuditTrail;
 use App\Support\CourseAccess;
 use App\Support\LessonFiles;
+use App\Support\RichText;
+use App\Support\YouTube;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -69,6 +71,9 @@ class CurriculumController extends Controller
                             'title' => $l->title,
                             'description' => $describe($l->description),
                             'content' => $content,
+                            // The video is part of the lesson content: only people entitled to the content get it.
+                            'video_url' => $contentAccess['allowed'] ? $l->video_url : null,
+                            'video_title' => $contentAccess['allowed'] ? $l->video_title : null,
                             'order_index' => $l->order_index,
                             'topics' => $l->topics ?? [],
                             'learning_outcomes' => $l->learning_outcomes ?? [],
@@ -100,6 +105,8 @@ class CurriculumController extends Controller
             'modules.*.lessons.*.title' => 'required|string|max:255',
             'modules.*.lessons.*.description' => 'nullable|string',
             'modules.*.lessons.*.content' => 'nullable|string',
+            'modules.*.lessons.*.video_url' => ['nullable', 'string', 'max:500', YouTube::rule()],
+            'modules.*.lessons.*.video_title' => 'nullable|string|max:255',
             'modules.*.lessons.*.order_index' => 'nullable|integer|min:0',
             'modules.*.lessons.*.published' => 'nullable|boolean',
             'modules.*.lessons.*.topics' => 'nullable|array',
@@ -149,7 +156,9 @@ class CurriculumController extends Controller
                     $lesson->module_id = (string) $module->id;
                     $lesson->title = $l['title'];
                     $lesson->description = isset($l['description']) ? LessonFiles::canonicalize($l['description']) : null;
-                    $lesson->content = isset($l['content']) ? LessonFiles::canonicalize($l['content']) : null;
+                    $lesson->content = isset($l['content']) ? RichText::sanitizeLesson(LessonFiles::canonicalize($l['content'])) : null;
+                    $lesson->video_url = YouTube::normalize($l['video_url'] ?? null);
+                    $lesson->video_title = trim((string) ($l['video_title'] ?? '')) === '' ? null : trim((string) $l['video_title']);
                     $lesson->order_index = array_key_exists('order_index', $l) ? (int) $l['order_index'] : $lessonIndex;
                     $lesson->published = (bool) ($l['published'] ?? true);
                     $lesson->topics = $l['topics'] ?? [];

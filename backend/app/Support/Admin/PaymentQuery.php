@@ -81,6 +81,7 @@ final class PaymentQuery
         return $filtered
             ->select('payments.*')
             ->with(['student:id,name,full_name,email', 'course:id,title', 'latestReview'])
+            ->withRefunded() // the refunded total comes with the page, not one query per row
             ->orderBy($column, $request->query('direction', 'desc'))
             ->orderBy('payments.id');
     }

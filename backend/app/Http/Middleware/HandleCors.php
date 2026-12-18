@@ -50,6 +50,12 @@ final class HandleCors
 
         $response = $next($request);
         foreach ($responseHeaders as $key => $value) {
+            // Vary is added to, not replaced: a controller may already say the answer varies by something else.
+            if ($key === 'Vary') {
+                $response->headers->set('Vary', implode(', ', array_unique(array_filter([...(array) $response->headers->all('Vary'), $value]))));
+
+                continue;
+            }
             // Works for file responses too, which have no header() helper.
             $response->headers->set($key, $value);
         }

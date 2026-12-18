@@ -121,3 +121,56 @@ describe('RichTextEditor: untouched content', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe('RichTextEditor: links (lesson content)', () => {
+  function LinkHarness({ onChange }: { onChange: (html: string) => void }) {
+    const [value, setValue] = useState('')
+    return (
+      <RichTextEditor
+        id="lesson"
+        label="Lesson content"
+        links
+        value={value}
+        onChange={(html) => {
+          setValue(html)
+          onChange(html)
+        }}
+      />
+    )
+  }
+
+  it('adds a link button only when links are allowed', () => {
+    const { unmount } = render(<Harness onChange={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Link' })).not.toBeInTheDocument()
+    unmount()
+
+    render(<LinkHarness onChange={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Link' })).toBeInTheDocument()
+  })
+
+  it('adds a link from an address typed into the link field', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<LinkHarness onChange={onChange} />)
+
+    await user.click(screen.getByRole('textbox', { name: 'Lesson content' }))
+    await user.click(screen.getByRole('button', { name: 'Link' }))
+    await user.type(screen.getByLabelText('Link address'), 'example.com/guide{Enter}')
+
+    await waitFor(() => expect(last(onChange)).toContain('href="https://example.com/guide"'))
+    expect(last(onChange)).toContain('>https://example.com/guide</a>')
+  })
+
+  it('refuses an address that is not a web, email or site link', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<LinkHarness onChange={onChange} />)
+
+    await user.click(screen.getByRole('textbox', { name: 'Lesson content' }))
+    await user.click(screen.getByRole('button', { name: 'Link' }))
+    await user.type(screen.getByLabelText('Link address'), 'javascript:alert(1){Enter}')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Use a web address')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})

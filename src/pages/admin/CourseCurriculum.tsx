@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Loading } from '@/components/ui/Loading'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
+import { isYoutubeLinkOrEmpty } from '@/lib/youtube'
+import { LessonVideoFields } from '@/pages/instructor/curriculum/LessonVideoFields'
 import { DURATION_UNITS, isDurationUnit, type DurationUnit } from '@/lib/courseDuration'
 
 type CurriculumLesson = {
@@ -12,6 +15,8 @@ type CurriculumLesson = {
   title: string
   description?: string | null
   content?: string | null
+  video_url?: string | null
+  video_title?: string | null
   order_index?: number
   /** Kept as loaded so saving the whole outline never publishes an instructor's draft (#68). */
   published?: boolean
@@ -43,6 +48,8 @@ type CurriculumResponse = {
       title: string
       description: string | null
       content: string | null
+      video_url?: string | null
+      video_title?: string | null
       order_index: number
       published?: boolean
       topics: string[]
@@ -102,6 +109,7 @@ export function CourseCurriculum() {
       if (!m.title?.trim()) return false
       for (const l of m.lessons) {
         if (!l.title?.trim()) return false
+        if (!isYoutubeLinkOrEmpty(l.video_url ?? '')) return false
       }
     }
     return true
@@ -133,6 +141,8 @@ export function CourseCurriculum() {
               title: l.title,
               description: l.description,
               content: l.content,
+              video_url: l.video_url,
+              video_title: l.video_title,
               order_index: l.order_index,
               published: l.published,
               topics: l.topics || [],
@@ -195,6 +205,8 @@ export function CourseCurriculum() {
               title: 'New lesson',
               description: null,
               content: null,
+              video_url: null,
+              video_title: null,
               topics: [],
               learning_outcomes: [],
             },
@@ -217,7 +229,7 @@ export function CourseCurriculum() {
     if (!id) return
 
     if (!canSave) {
-      setError('Please provide titles for all modules and lessons before saving.')
+      setError('Please give every module and lesson a title, and use a YouTube link wherever a video is set.')
       return
     }
 
@@ -236,6 +248,8 @@ export function CourseCurriculum() {
           title: l.title,
           description: l.description ?? null,
           content: l.content ?? null,
+          video_url: l.video_url?.trim() ? l.video_url.trim() : null,
+          video_title: l.video_url?.trim() && l.video_title?.trim() ? l.video_title.trim() : null,
           order_index: li,
           published: l.published,
           topics: l.topics ?? [],
@@ -260,6 +274,8 @@ export function CourseCurriculum() {
             title: l.title,
             description: l.description,
             content: l.content,
+            video_url: l.video_url,
+            video_title: l.video_title,
             order_index: l.order_index,
             published: l.published,
             topics: l.topics || [],
@@ -416,13 +432,23 @@ export function CourseCurriculum() {
                             <label htmlFor={`admin-lesson-${mi}-${li}-content`} className="text-xs font-semibold uppercase tracking-[0.3em] text-text-soft">
                               Content
                             </label>
-                            <textarea
+                            <RichTextEditor
                               id={`admin-lesson-${mi}-${li}-content`}
-                              className="mt-2 w-full min-h-[140px] rounded-2xl border border-slate-200 bg-white/80 px-5 py-3 text-sm shadow-inner transition"
+                              label={`Lesson ${li + 1} content`}
+                              links
+                              className="mt-2"
                               value={l.content ?? ''}
-                              onChange={(e) => updateLesson(mi, li, { content: e.target.value })}
+                              onChange={(html) => updateLesson(mi, li, { content: html })}
                             />
                           </div>
+
+                          <LessonVideoFields
+                            idPrefix={`admin-lesson-${mi}-${li}`}
+                            url={l.video_url ?? ''}
+                            title={l.video_title ?? ''}
+                            onChange={(video) => updateLesson(mi, li, video)}
+                            inputClassName="w-full rounded-2xl border border-slate-200 bg-white/80 px-5 py-3 text-sm shadow-inner transition"
+                          />
 
                           <Input
                             label="Topics (comma or newline separated)"

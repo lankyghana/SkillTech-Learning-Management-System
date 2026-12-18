@@ -1,5 +1,7 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
+import { RouteFallback } from '@/components/layouts/RouteFallback'
+import { usePrefetchPages } from '@/hooks/usePrefetchPages'
 import { InstructorHeader } from '@/components/layouts/InstructorHeader'
 import { InstructorSidebar } from '@/components/layouts/InstructorSidebar'
 import { PortalLogo } from '@/components/layouts/portal/PortalAssets'
@@ -10,6 +12,7 @@ import { PortalLogo } from '@/components/layouts/portal/PortalAssets'
 
 export const InstructorLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  usePrefetchPages('instructor')
   const openSidebar = useCallback(() => setSidebarOpen(true), [])
   const closeSidebar = useCallback(() => setSidebarOpen(false), [])
   const { pathname } = useLocation()
@@ -28,7 +31,9 @@ export const InstructorLayout = () => {
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <InstructorHeader onMenuClick={openSidebar} />
         <main className="flex-1 rounded-[28px] bg-slate-100 p-4 sm:p-7">
-          <Outlet />
+          <Suspense fallback={<RouteFallback />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
