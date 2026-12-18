@@ -1,0 +1,1 @@
+const e=["minutes","hours","weeks","months"],o=n=>e.includes(n),s=(n,t)=>`${n} ${n===1?t.replace(/s$/,""):t}`,u=(n,t,r)=>{const i=(t??"").trim();return typeof n=="number"&&Number.isFinite(n)&&n>0&&i?s(n,i):typeof r=="number"&&Number.isFinite(r)&&r>0?s(r,"weeks"):null};export{e as D,u as d,o as i};
