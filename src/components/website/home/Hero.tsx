@@ -14,7 +14,7 @@ export const Hero = () => {
   const { user } = useAuth()
 
   return (
-    <section aria-labelledby="home-hero-title" className="mx-auto w-full max-w-[1440px] px-5 pb-10 pt-10 sm:px-10 lg:px-16 lg:pb-12 lg:pt-14">
+    <section aria-labelledby="home-hero-title" className="mx-auto w-full max-w-[1440px] px-5 pb-5 pt-[clamp(12px,2.5svh,40px)] sm:px-10 sm:pb-10 sm:pt-10 lg:px-16 lg:pb-6 lg:pt-[clamp(20px,4svh,56px)]">
       <Reveal>
         <p className="font-portal text-[13px] font-semibold uppercase tracking-[0.14em] text-slate-600">
           Cohort 07 <span className="mx-1.5 text-slate-300">/</span> <span className="text-blue-600">Enrolling now</span>
@@ -23,7 +23,7 @@ export const Hero = () => {
 
       <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
         <Reveal delay={80}>
-          <h1 id="home-hero-title" className="font-portal text-[40px] font-light leading-[1.2] tracking-[-0.02em] text-slate-900 sm:text-[56px] lg:text-[66px]">
+          <h1 id="home-hero-title" className="font-portal text-[clamp(30px,3.8svh,40px)] font-light leading-[1.2] tracking-[-0.02em] text-slate-900 sm:text-[56px] lg:text-[clamp(48px,7.5svh,66px)]">
             <span className="block">
               Build real tech{' '}
               <span className="relative inline-block h-[1.2em] w-[5.2em] overflow-hidden align-bottom">

@@ -76,6 +76,65 @@ const Widget = ({ children, className }: { children: ReactNode; className?: stri
   </div>
 )
 
+/** The course picture, with the lessons of the week and the instructor's name laid over it. */
+const CoursePreview = ({
+  image,
+  thisWeek,
+  instructor,
+}: {
+  image: string
+  thisWeek: { id: string | number; title: string }[]
+  instructor?: { name?: string | null; avatar_url?: string | null } | null
+}) => {
+  const name = instructor?.name?.trim()
+  return (
+    <Reveal className="group relative h-[240px] overflow-hidden rounded-[32px] bg-[#172554] sm:h-[300px] lg:h-[340px]">
+      <img src={image} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105" />
+      <span className="absolute inset-0 bg-[#172554] opacity-35" aria-hidden="true" />
+      <span
+        className="absolute left-1/2 top-1/2 flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.6)] transition-transform duration-300 group-hover:scale-110 sm:size-[84px]"
+        aria-hidden="true"
+      >
+        <img src={publicAssetUrl('/website/programs/icon-play.svg')} alt="" width={32} height={32} />
+      </span>
+      {thisWeek.length > 0 && (
+        <Widget className="bottom-6 left-6 hidden w-[280px] md:block lg:bottom-8 lg:left-10">
+          <p className="text-[12px] font-semibold text-slate-600">This week</p>
+          <ul className="mt-2 flex flex-col gap-2">
+            {thisWeek.map((lesson, i) => (
+              <li key={lesson.id} className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
+                {i === 0 ? (
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-600">
+                    <img src={publicAssetUrl('/website/programs/icon-check-white.svg')} alt="" width={12} height={12} />
+                  </span>
+                ) : (
+                  <span className="size-5 shrink-0 rounded-full bg-slate-50" />
+                )}
+                <span className="truncate">{lesson.title}</span>
+              </li>
+            ))}
+          </ul>
+        </Widget>
+      )}
+      {name && (
+        <Widget className="right-4 top-4 w-auto max-w-[calc(100%-2rem)] sm:right-6 sm:top-6 lg:right-[42px] lg:top-10 lg:w-[260px]">
+          <div className="flex items-center gap-2.5">
+            {instructor?.avatar_url ? (
+              <img src={instructor.avatar_url} alt="" className="size-11 shrink-0 rounded-full object-cover" />
+            ) : (
+              <SheetAvatar person="kwabena" className="size-11" />
+            )}
+            <span className="flex min-w-0 flex-col gap-px">
+              <span className="truncate text-[14px] font-semibold text-slate-900">{name}</span>
+              <span className="text-[12px] text-slate-600">Your instructor</span>
+            </span>
+          </div>
+        </Widget>
+      )}
+    </Reveal>
+  )
+}
+
 const StatusPage = ({ children }: { children: ReactNode }) => (
   <div className={clsx(shell, 'flex min-h-[50vh] flex-col items-start justify-center gap-4 py-16 font-portal')}>{children}</div>
 )
@@ -216,7 +275,6 @@ export const CourseDetails = () => {
   const hasStart = startDate !== null && !Number.isNaN(startDate.getTime())
   const learners = course.enrollment_count ?? 0
   const [titleHead, titleTail] = splitTitle(course.title)
-  const instructorName = course.instructor?.name?.trim()
   const preview = course.banner_url || programImage(course)
   const thisWeek = (modules.find((m) => (m.lessons?.length ?? 0) > 0)?.lessons ?? []).slice(0, 2)
 
@@ -253,6 +311,8 @@ export const CourseDetails = () => {
               </span>
             )}
           </div>
+          {/* The course picture leads, before its name. */}
+          <CoursePreview image={preview} thisWeek={thisWeek} instructor={course.instructor} />
           <h1 className="font-portal text-[44px] font-light leading-none tracking-[-0.03em] text-slate-900 sm:text-[60px] lg:text-[76px]">
             {titleHead}
             <Accent>{titleTail}</Accent>
@@ -305,51 +365,6 @@ export const CourseDetails = () => {
       </section>
 
       <AboutCourse description={course.description} />
-
-      {/* Preview */}
-      <section className={clsx(shell, 'pb-24')}>
-        <Reveal className="group relative h-[300px] overflow-hidden rounded-[36px] bg-[#172554] sm:h-[380px] lg:h-[460px]">
-          <img src={preview} alt="" className="absolute inset-0 size-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105" />
-          <span className="absolute inset-0 bg-[#172554] opacity-35" aria-hidden="true" />
-          <span className="absolute left-1/2 top-1/2 flex size-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_18px_40px_-16px_rgba(15,23,42,0.6)] transition-transform duration-300 group-hover:scale-110 sm:size-[84px]" aria-hidden="true">
-            <img src={publicAssetUrl('/website/programs/icon-play.svg')} alt="" width={32} height={32} />
-          </span>
-          {thisWeek.length > 0 && (
-            <Widget className="bottom-6 left-6 hidden w-[280px] md:block lg:bottom-auto lg:left-10 lg:top-[200px]">
-              <p className="text-[12px] font-semibold text-slate-600">This week</p>
-              <ul className="mt-2 flex flex-col gap-2">
-                {thisWeek.map((lesson, i) => (
-                  <li key={lesson.id} className="flex items-center gap-2 text-[14px] font-semibold text-slate-900">
-                    {i === 0 ? (
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-600">
-                        <img src={publicAssetUrl('/website/programs/icon-check-white.svg')} alt="" width={12} height={12} />
-                      </span>
-                    ) : (
-                      <span className="size-5 shrink-0 rounded-full bg-slate-50" />
-                    )}
-                    <span className="truncate">{lesson.title}</span>
-                  </li>
-                ))}
-              </ul>
-            </Widget>
-          )}
-          {instructorName && (
-            <Widget className="right-4 top-4 w-auto max-w-[calc(100%-2rem)] sm:right-6 sm:top-6 lg:right-[42px] lg:top-10 lg:w-[260px]">
-              <div className="flex items-center gap-2.5">
-                {course.instructor?.avatar_url ? (
-                  <img src={course.instructor.avatar_url} alt="" className="size-11 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <SheetAvatar person="kwabena" className="size-11" />
-                )}
-                <span className="flex min-w-0 flex-col gap-px">
-                  <span className="truncate text-[14px] font-semibold text-slate-900">{instructorName}</span>
-                  <span className="text-[12px] text-slate-600">Your instructor</span>
-                </span>
-              </div>
-            </Widget>
-          )}
-        </Reveal>
-      </section>
 
       {/* Curriculum */}
       <section className="bg-slate-50">
