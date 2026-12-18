@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
-import { formatCurrency } from '@/utils/format'
 import { PillButton } from '@/components/website/PillButton'
 import { Reveal } from '@/components/website/Reveal'
 import { SheetAvatar } from './SheetAvatar'
-import { formatShortDate, resolvePrice, type ProgramCourse } from './programData'
+import { formatShortDate, priceText, resolvePrice, type ProgramCourse } from './programData'
 import { publicAssetUrl } from '@/utils/assets'
+import { richTextExcerpt } from '@/lib/richText'
 
 // "Featured" panel on the Programs page: the most popular course on a blue silk photo, with
 // floating widgets for its next start date, cohort size and price.
@@ -35,8 +35,8 @@ export const FeaturedProgram = ({ course }: { course: ProgramCourse }) => {
 
       <p className="relative font-portal text-[12px] font-semibold tracking-[0.14em] text-white">MOST POPULAR</p>
       <h2 className="relative max-w-[640px] font-portal text-[38px] font-light leading-[1.1] tracking-[-0.02em] text-white sm:text-[56px]">{course.title}</h2>
-      {(course.short_description || course.description) && (
-        <p className="relative max-w-[460px] font-portal text-[17px] leading-[1.5] text-white">{course.short_description || course.description}</p>
+      {(course.short_description || richTextExcerpt(course.description)) && (
+        <p className="relative max-w-[460px] font-portal text-[17px] leading-[1.5] text-white">{course.short_description || richTextExcerpt(course.description)}</p>
       )}
 
       <div className="relative mt-2 flex flex-wrap gap-3 xl:static xl:mt-0">
@@ -58,11 +58,11 @@ export const FeaturedProgram = ({ course }: { course: ProgramCourse }) => {
             </p>
           </Widget>
         )}
-        {price && (
+        {(price || course.is_free) && (
           <Widget delay={280} className="w-[240px] xl:right-[172px] xl:top-[220px]">
             <p className="font-portal text-[12px] font-semibold text-slate-600">Price</p>
             <p className="flex items-baseline gap-2">
-              <span className="font-portal text-[26px] font-bold text-slate-900">{formatCurrency(price.amount, price.currency)}</span>
+              <span className="font-portal text-[26px] font-bold text-slate-900">{priceText(course)}</span>
               {instalment && <span className="font-portal text-[13px] text-blue-600">or 4 x {instalment}</span>}
             </p>
           </Widget>

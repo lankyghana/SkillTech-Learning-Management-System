@@ -9,6 +9,7 @@ import { CourseInstructorsDialog } from '@/components/admin/CourseInstructorsDia
 import { StatusChip, type ChipTone } from '@/components/admin/StatusChip'
 import { useAdminCourses, type AdminCourse, type CurrentInstructor } from '@/hooks/useAdminCourses'
 import { apiErrorMessage } from '@/lib/apiError'
+import { durationText } from '@/lib/courseDuration'
 import { formatTeachingPeriod } from '@/lib/teachingPeriod'
 import apiClient from '@/services/apiClient'
 import { formatCurrency } from '@/utils/format'
@@ -216,10 +217,10 @@ export const CourseManagement = () => {
                         </td>
                         <td className="whitespace-nowrap py-4 pr-4 text-text-soft">{periodOf(course) ?? '—'}</td>
                         <td className="whitespace-nowrap py-4 pr-4 text-text-soft">
-                          {course.duration_weeks ? `${course.duration_weeks} weeks` : '—'}
+                          {durationText(course.duration_value, course.duration_unit, course.duration_weeks) ?? '—'}
                         </td>
                         <td className="whitespace-nowrap py-4 pr-4 font-admin-mono text-text">
-                          {formatCurrency(Number(course.price), course.currency)}
+                          {course.is_free ? 'Free' : formatCurrency(Number(course.price), course.currency)}
                         </td>
                         <td className="py-4 pr-4">
                           <StatusChip tone={status.tone}>{status.label}</StatusChip>

@@ -1,4 +1,6 @@
+import { durationText } from '@/lib/courseDuration'
 import { publicAssetUrl } from '@/utils/assets'
+import { formatCurrency } from '@/utils/format'
 
 // Helpers shared by the public Programs pages (catalog and course detail).
 
@@ -9,6 +11,8 @@ export type ProgramCourse = {
   description?: string | null
   price?: number | string | null
   price_minor?: number | null
+  /** Tagged free by an administrator. A price of 0 alone does not make a course free. */
+  is_free?: boolean | null
   currency?: string | null
   duration_weeks?: number | null
   duration_value?: number | null
@@ -26,18 +30,7 @@ export type ProgramCourse = {
 }
 
 export const formatDuration = (course: ProgramCourse): string => {
-  const value = course.duration_value
-  const unit = (course.duration_unit ?? '').trim()
-  if (typeof value === 'number' && Number.isFinite(value) && unit) {
-    return `${value} ${unit}`
-  }
-
-  const weeks = course.duration_weeks
-  if (typeof weeks === 'number' && Number.isFinite(weeks)) {
-    return `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`
-  }
-
-  return '—'
+  return durationText(course.duration_value, course.duration_unit, course.duration_weeks) ?? '—'
 }
 
 export const resolvePrice = (course: ProgramCourse): { amount: number; currency?: string } | null => {
@@ -54,6 +47,13 @@ export const resolvePrice = (course: ProgramCourse): { amount: number; currency?
     return { amount: course.price_minor / 100, currency }
   }
   return null
+}
+
+/** What to show as the price: "Free" for a course tagged free, the amount otherwise, or a dash. */
+export const priceText = (course: ProgramCourse): string => {
+  if (course.is_free) return 'Free'
+  const price = resolvePrice(course)
+  return price ? formatCurrency(price.amount, price.currency) : '—'
 }
 
 export const isPublished = (course: ProgramCourse) => course.published === true || course.status === 'published'

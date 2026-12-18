@@ -7,6 +7,8 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
+import { RichTextEditor } from '@/components/ui/RichTextEditor'
+import { isRichTextEmpty } from '@/lib/richText'
 import axios from 'axios'
 import { usePlatformStore } from '@/store/platformStore'
 
@@ -76,6 +78,7 @@ export const CreateEditCourse = () => {
   const [shortDescription, setShortDescription] = useState('')
   const [description, setDescription] = useState('')
   const [price, setPrice] = useState<number>(0)
+  const [isFree, setIsFree] = useState(false)
   const [currency, setCurrency] = useState('')
   const [maxStudents, setMaxStudents] = useState<number | ''>('')
   const [status, setStatus] = useState<'draft'|'published'|'archived'>('draft')
@@ -101,6 +104,7 @@ export const CreateEditCourse = () => {
           setShortDescription(course.short_description || '')
           setDescription(course.description || '')
           setPrice(Number(course.price || 0))
+          setIsFree(Boolean(course.is_free))
           setCurrency(String(course.currency || '').toUpperCase().trim() || platformCurrency)
           setMaxStudents(course.max_students ?? '')
           setStatus(course.status || 'draft')
@@ -134,13 +138,20 @@ export const CreateEditCourse = () => {
       return
     }
 
+    if (isRichTextEmpty(description)) {
+      setError('Add a description before saving.')
+      setLoading(false)
+      return
+    }
+
     try {
       const formData = new FormData()
       formData.append('title', title)
       formData.append('description', description)
       formData.append('short_description', shortDescription || '')
       formData.append('instructor_id', user.id)
-      formData.append('price', String(price || 0))
+      formData.append('price', isFree ? '0' : String(price || 0))
+      formData.append('is_free', isFree ? '1' : '0')
       if (currency) {
         formData.append('currency', currency)
       }
@@ -194,18 +205,37 @@ export const CreateEditCourse = () => {
             <Input label="Short description" value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} />
           </div>
           <div>
-            <label htmlFor="course-description" className="block text-sm font-medium text-text mb-1">Description</label>
-            <textarea
-              id="course-description"
-              name="description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-              className="min-h-[140px] w-full rounded-2xl border border-slate-200 bg-white/70 p-4 text-sm text-text shadow-inner focus:border-primary focus:outline-none"
-            />
+            <span id="course-description-label" className="block text-sm font-medium text-text mb-1">Description</span>
+            <RichTextEditor id="course-description" label="Description" value={description} onChange={setDescription} />
           </div>
           <div className="grid gap-4 md:grid-cols-3">
-            <Input label="Price" type="number" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+            <div className="space-y-2">
+              <Input
+                label="Price"
+                type="number"
+                value={isFree ? 0 : price}
+                onChange={(e) => setPrice(Number(e.target.value))}
+                disabled={isFree}
+              />
+              <label className="flex items-start gap-2 text-sm text-text">
+                <input
+                  type="checkbox"
+                  name="is_free"
+                  checked={isFree}
+                  onChange={(e) => {
+                    setIsFree(e.target.checked)
+                    if (e.target.checked) setPrice(0)
+                  }}
+                  className="mt-1"
+                />
+                <span>
+                  Free course
+                  <span className="block text-xs text-text-soft">
+                    Students enrol without a payment page. A price of 0 alone does not make a course free.
+                  </span>
+                </span>
+              </label>
+            </div>
             <Input
               label="Start date"
               type="datetime-local"

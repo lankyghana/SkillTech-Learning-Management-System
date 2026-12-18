@@ -6,6 +6,8 @@ import { apiErrorDetails, apiErrorMessage } from '@/lib/apiError'
 import { fileSize } from '@/services/courseMaterials'
 import { getCourseMaterials, getStudentCourse, setLessonCompletion, type CourseMaterialLink, type StudentCourseDetails } from '@/services/studentCourse'
 import { publicAssetUrl } from '@/utils/assets'
+import { RichText } from '@/components/ui/RichText'
+import { isRichTextEmpty } from '@/lib/richText'
 
 // Course details for an enrolled student (#53), laid out after the Figma "Student / Course
 // lesson" screen: the progress card and module outline on the left, the course itself on the
@@ -301,7 +303,11 @@ export const CourseDashboard = () => {
             <h2 id="course-about-title" className={sectionTitle}>
               About this course
             </h2>
-            <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-slate-700">{course.description || 'No description yet.'}</p>
+            {isRichTextEmpty(course.description) ? (
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-700">No description yet.</p>
+            ) : (
+              <RichText value={course.description} className="mt-2 text-[15px] leading-relaxed text-slate-700" />
+            )}
           </section>
 
           <section aria-labelledby="course-instructors-title" className="flex flex-col gap-3">

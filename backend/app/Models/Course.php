@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Currency;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,7 @@ class Course extends Model
         'banner_path',
         'status',
         'published',
+        'is_free',
         'enrollment_count',
         'max_students',
         'start_date',
@@ -54,10 +56,20 @@ class Course extends Model
         'price' => 'decimal:2',
         'price_minor' => 'integer',
         'published' => 'boolean',
+        'is_free' => 'boolean',
         'duration_value' => 'integer',
         'start_date' => 'datetime',
         'end_date' => 'datetime',
     ];
+
+    /**
+     * Descriptions are rich text. Whatever way one is saved, it is reduced to the allowed tags first,
+     * so a script cannot be stored and then shown to students. See App\Support\RichText.
+     */
+    public function setDescriptionAttribute($value): void
+    {
+        $this->attributes['description'] = RichText::sanitize($value === null ? null : (string) $value);
+    }
 
     public function getThumbnailUrlAttribute($value): ?string
     {

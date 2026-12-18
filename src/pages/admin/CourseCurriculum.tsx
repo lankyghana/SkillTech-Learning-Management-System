@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
 import { Loading } from '@/components/ui/Loading'
+import { DURATION_UNITS, isDurationUnit, type DurationUnit } from '@/lib/courseDuration'
 
 type CurriculumLesson = {
   id?: string
@@ -30,7 +31,7 @@ type CurriculumModule = {
 type CurriculumResponse = {
   course_id: string
   duration_value: number | null
-  duration_unit: 'weeks' | 'months' | null
+  duration_unit: DurationUnit | null
   modules: Array<{
     id: string
     title: string
@@ -92,7 +93,7 @@ export function CourseCurriculum() {
   const [error, setError] = useState<string | null>(null)
 
   const [durationValue, setDurationValue] = useState<number | ''>('')
-  const [durationUnit, setDurationUnit] = useState<'weeks' | 'months' | ''>('')
+  const [durationUnit, setDurationUnit] = useState<DurationUnit | ''>('')
   const [modules, setModules] = useState<CurriculumModule[]>([])
 
   const canSave = useMemo(() => {
@@ -326,14 +327,17 @@ export function CourseCurriculum() {
               value={durationUnit}
               onChange={(e) => {
                 const value = e.target.value
-                if (value === '' || value === 'weeks' || value === 'months') {
+                if (value === '' || isDurationUnit(value)) {
                   setDurationUnit(value)
                 }
               }}
             >
               <option value="">(none)</option>
-              <option value="weeks">weeks</option>
-              <option value="months">months</option>
+              {DURATION_UNITS.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
             </select>
           </div>
         </div>

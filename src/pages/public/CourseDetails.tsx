@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import clsx from 'clsx'
 import { formatCurrency } from '@/utils/format'
+import { RichText } from '@/components/ui/RichText'
+import { isRichTextEmpty, richTextExcerpt } from '@/lib/richText'
 import { useAuthStore } from '@/store/authStore'
 import apiClient from '@/services/apiClient'
 import { ArrowIcon } from '@/components/website/PillButton'
@@ -14,6 +16,7 @@ import {
   formatDuration,
   formatShortDate,
   numberWord,
+  priceText,
   programImage,
   resolvePrice,
   type ProgramCourse,
@@ -51,6 +54,21 @@ const Fact = ({ icon, label, value }: { icon: string; label: string; value: stri
     </span>
   </div>
 )
+
+/** The full description, as formatted by whoever wrote it. */
+const AboutCourse = ({ description }: { description: string | null | undefined }) => {
+  if (isRichTextEmpty(description)) return null
+  return (
+    <section className={clsx(shell, 'pb-16')} aria-labelledby="course-about-heading">
+      <Reveal className="max-w-[760px]">
+        <h2 id="course-about-heading" className="mb-5 font-portal text-[28px] font-light leading-tight tracking-[-0.02em] text-slate-900 sm:text-[36px]">
+          About this course
+        </h2>
+        <RichText value={description} className="text-[16px] leading-[1.7] text-slate-600" />
+      </Reveal>
+    </section>
+  )
+}
 
 const Widget = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div className={clsx('absolute rounded-[22px] bg-white/95 px-[18px] py-4 shadow-[0_18px_40px_-20px_rgba(15,23,42,0.5)] backdrop-blur transition-transform duration-300 hover:-translate-y-1', className)}>
@@ -190,7 +208,7 @@ export const CourseDetails = () => {
   }
 
   const price = resolvePrice(course)
-  const priceLabel = price ? formatCurrency(price.amount, price.currency) : '—'
+  const priceLabel = priceText(course)
   const part = price && price.amount > 0 ? Math.round((price.amount / 4) * 100) / 100 : null
   const partLabel = part !== null ? formatCurrency(part, price?.currency) : null
   const start = formatShortDate(course.start_date)
@@ -239,8 +257,8 @@ export const CourseDetails = () => {
             {titleHead}
             <Accent>{titleTail}</Accent>
           </h1>
-          {(course.description || course.short_description) && (
-            <p className="max-w-[600px] text-[17px] leading-[1.55] text-slate-600 sm:text-[18px]">{course.description || course.short_description}</p>
+          {(course.short_description || !isRichTextEmpty(course.description)) && (
+            <p className="max-w-[600px] text-[17px] leading-[1.55] text-slate-600 sm:text-[18px]">{course.short_description || richTextExcerpt(course.description)}</p>
           )}
           <div className="flex flex-wrap gap-x-7 gap-y-4 pt-2">
             <Fact icon="icon-calendar" label="Starts" value={start ?? 'To be announced'} />
@@ -285,6 +303,8 @@ export const CourseDetails = () => {
           </div>
         </Reveal>
       </section>
+
+      <AboutCourse description={course.description} />
 
       {/* Preview */}
       <section className={clsx(shell, 'pb-24')}>
@@ -350,7 +370,7 @@ export const CourseDetails = () => {
               <CurriculumAccordion key={rows.length} rows={rows} />
             ) : (
               <div className="border-t border-slate-200 pt-6 text-[16px] leading-[25px] text-slate-600">
-                {course.short_description || course.description || 'Live classes, real projects and a mentor who checks in every week.'}
+                {course.short_description || richTextExcerpt(course.description) || 'Live classes, real projects and a mentor who checks in every week.'}
               </div>
             )}
           </Reveal>
