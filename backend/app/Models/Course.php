@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\Currency;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class Course extends Model
@@ -134,6 +136,20 @@ class Course extends Model
                 'role' => CourseInstructor::ROLE_LEAD,
                 'starts_on' => now()->toDateString(),
             ]);
+        });
+
+        // The public settings endpoint caches the currencies courses use. Cleared after the commit,
+        // so a request in between cannot cache the old list again, and a rollback clears nothing.
+        static::created(function () {
+            DB::afterCommit(fn () => Currency::forgetCourseCurrencies());
+        });
+        static::updated(function (Course $course) {
+            if ($course->wasChanged('currency')) {
+                DB::afterCommit(fn () => Currency::forgetCourseCurrencies());
+            }
+        });
+        static::deleted(function () {
+            DB::afterCommit(fn () => Currency::forgetCourseCurrencies());
         });
     }
 
