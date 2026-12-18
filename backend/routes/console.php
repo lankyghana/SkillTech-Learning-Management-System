@@ -262,3 +262,31 @@ Schedule::call(fn () => Artisan::call('quizzes:finalize-expired') === 0)
     ->name('quizzes:finalize-expired')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+Artisan::command('queue:drain', function () {
+    // Works through the jobs that are waiting and returns, so a cron run never leaves a process
+    // holding a database connection. A job is tried three times, a minute apart; after that it
+    // stays in failed_jobs (php artisan queue:failed). max-time stops the run well inside the
+    // minute, so the next cron run is not left waiting behind it.
+    return $this->call('queue:work', [
+        '--stop-when-empty' => true,
+        '--max-time' => 25,
+        '--tries' => 3,
+        '--backoff' => 60,
+        '--sleep' => 1,
+        // The worker stops itself above this much memory (default 128 MB) with exit code 12, which
+        // the scheduler would report as a failed task. The run is short; PHP's own limit still applies.
+        '--memory' => 512,
+    ]);
+})->purpose('Send the queued mail and run any other waiting jobs, then stop');
+
+// The host has no long-running worker, so the queue is worked from the scheduler: needs the
+// server's cron to run "php artisan schedule:run" every minute (docs/QUEUE.md). It does nothing
+// while QUEUE_CONNECTION is sync, where jobs already run inside the request. Defined last, because
+// the scheduler runs its tasks one after another and this one may take a while. call() for the
+// reason given above.
+Schedule::call(fn () => Artisan::call('queue:drain') === 0)
+    ->name('queue:drain')
+    ->everyMinute()
+    ->when(fn () => config('queue.default') !== 'sync')
+    ->withoutOverlapping(2);
