@@ -1,7 +1,8 @@
 // State for the notification bell (#7). The unread count is read on its own, when the portal opens,
-// every minute and when the window regains focus; the list only when it is asked for. It lives in
-// the component, so signing out discards it with the portal.
+// every minute while the page is visible and when the window regains focus; the list only when it
+// is asked for. It lives in the component, so signing out discards it with the portal.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { refreshWhileVisible } from '@/lib/refreshWhileVisible'
 import {
   dismissNotification,
   getUnreadCount,
@@ -93,19 +94,7 @@ export const useNotifications = () => {
     )
 
   useEffect(() => {
-    void refreshCount()
-    const onFocus = () => void refreshCount()
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void refreshCount()
-    }
-    window.addEventListener('focus', onFocus)
-    document.addEventListener('visibilitychange', onVisible)
-    const timer = window.setInterval(() => void refreshCount(), NOTIFICATION_REFRESH_MS)
-    return () => {
-      window.removeEventListener('focus', onFocus)
-      document.removeEventListener('visibilitychange', onVisible)
-      window.clearInterval(timer)
-    }
+    return refreshWhileVisible(refreshCount, NOTIFICATION_REFRESH_MS)
   }, [refreshCount])
 
   return {
