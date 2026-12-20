@@ -1,0 +1,1 @@
+import{u as l,r as u}from"./router-DNDb4ch0.js";import{d as r,r as i,i as d}from"./index-C2bSrfsF.js";const P=e=>{const s=l(),o=r(t=>t.user),a=r(t=>t.initialized),n=u.useCallback(()=>{var t;return i((t=r.getState().user)==null?void 0:t.role,s.state,e)},[s.state,e]),c=a&&o&&d(o.role)?i(o.role,s.state,e):null;return{destinationAfterSignIn:n,signedInRedirect:c}};export{P as u};

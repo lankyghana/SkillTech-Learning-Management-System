@@ -1,0 +1,1 @@
+import{j as m}from"./index-C2bSrfsF.js";import{r as e}from"./router-DNDb4ch0.js";import{c as a}from"./utils-DnezYVWs.js";import{t as i}from"./richText-B0HQJoDE.js";function x({value:t,className:s,links:r=!1}){const o=e.useMemo(()=>i(t,{links:r}),[t,r]);return o?m.jsx("div",{className:a("rich-text",s),dangerouslySetInnerHTML:{__html:o}}):null}export{x as R};

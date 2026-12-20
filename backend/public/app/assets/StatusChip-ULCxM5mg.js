@@ -1,0 +1,1 @@
+import{j as r}from"./index-C2bSrfsF.js";import{c as e}from"./utils-DnezYVWs.js";import"./router-DNDb4ch0.js";import"./state-C0efKfiZ.js";const p=({published:t})=>r.jsx("span",{className:e("shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold",t?"bg-emerald-50 text-emerald-700":"bg-amber-50 text-amber-700"),children:t?"Published":"Draft"});export{p as StatusChip};

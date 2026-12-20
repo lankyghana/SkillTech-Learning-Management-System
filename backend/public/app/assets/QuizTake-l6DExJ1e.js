@@ -1,0 +1,1 @@
+import{j as t}from"./index-C2bSrfsF.js";import"./router-DNDb4ch0.js";import"./utils-DnezYVWs.js";import"./state-C0efKfiZ.js";function n(){return t.jsx("div",{className:"p-6",children:"Quiz coming soon"})}export{n as default};
