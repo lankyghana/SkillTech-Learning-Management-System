@@ -40,8 +40,6 @@ export default defineConfig(({ command }) => ({
           'router': ['react-router-dom'],
           // Charts (recharts is large – ~500 KB unpacked)
           'charts': ['recharts'],
-          // PDF generation (jspdf is ~600 KB unpacked)
-          'pdf': ['jspdf'],
           // Form utilities
           'forms': ['react-hook-form', 'zod'],
           // State management
