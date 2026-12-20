@@ -11,7 +11,6 @@ vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), post: vi.fn() 
 
 const api = { get: vi.mocked(apiClient.get), post: vi.mocked(apiClient.post) }
 
-const router = { v7_startTransition: true, v7_relativeSplatPath: true } as const
 
 const attempt = (id: string, name: string, changes = {}) => ({
   id, attempt_no: 1, status: 'graded', student: { id: 1, name, email: `${name.toLowerCase()}@example.test` },
@@ -29,7 +28,7 @@ const listing = (changes = {}, quiz = {}) => ({
 
 const renderAttempts = () =>
   render(
-    <MemoryRouter initialEntries={['/instructor/quizzes/q1/attempts']} future={router}>
+    <MemoryRouter initialEntries={['/instructor/quizzes/q1/attempts']}>
       <Routes><Route path="/instructor/quizzes/:id/attempts" element={<QuizAttempts />} /></Routes>
     </MemoryRouter>,
   )
@@ -100,7 +99,7 @@ const detail = (changes = {}) => ({
 
 const renderMarking = () =>
   render(
-    <MemoryRouter initialEntries={['/instructor/quiz-attempts/a1']} future={router}>
+    <MemoryRouter initialEntries={['/instructor/quiz-attempts/a1']}>
       <Routes><Route path="/instructor/quiz-attempts/:id" element={<QuizAttemptMarking />} /></Routes>
     </MemoryRouter>,
   )

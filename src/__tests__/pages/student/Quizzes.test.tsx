@@ -24,7 +24,7 @@ const refusal = (code: string, message: string) => new AxiosError('Forbidden', '
 
 const renderAt = (path: string) =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/dashboard/quizzes" element={<StudentQuizzes />} />
         <Route path="/dashboard/quizzes/:id" element={<QuizDetails />} />

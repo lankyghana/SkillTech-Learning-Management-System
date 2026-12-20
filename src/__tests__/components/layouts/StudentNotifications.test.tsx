@@ -47,7 +47,7 @@ const serve = (items: ReturnType<typeof item>[]) => {
 
 const renderHeader = () =>
   render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <Routes>
         <Route path="/" element={<DashboardHeader />} />
         <Route path="/dashboard/quizzes/:id" element={<p>quiz page</p>} />

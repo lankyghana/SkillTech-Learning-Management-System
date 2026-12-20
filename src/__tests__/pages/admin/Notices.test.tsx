@@ -45,7 +45,7 @@ const live = (overrides: Partial<AdminNotice> = {}) => notice({ status: 'publish
 
 const renderPage = (path = '/admin/notices') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Notices />
     </MemoryRouter>
   )

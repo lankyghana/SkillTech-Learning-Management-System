@@ -17,7 +17,7 @@ const Where = () => <p data-testid="where">{useLocation().pathname + useLocation
 
 const renderAt = (path = '/admin/installment-plans') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/admin/installment-plans" element={<><InstallmentPlans /><Where /></>} />
         <Route path="/admin/installment-plans/:id" element={<p>editor page</p>} />

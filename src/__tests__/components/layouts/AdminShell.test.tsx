@@ -20,7 +20,7 @@ const signIn = (role: 'admin' | 'student' | 'instructor') => {
 
 const renderAt = (path: string) =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route
           element={

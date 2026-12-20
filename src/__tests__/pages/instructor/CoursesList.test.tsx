@@ -18,7 +18,7 @@ const course = (overrides: Record<string, unknown>) => ({
 
 const renderPage = () =>
   render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <CoursesList />
     </MemoryRouter>
   )

@@ -64,7 +64,7 @@ const refusal = (status: number, data: Record<string, unknown>) =>
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/instructor/courses/c9/edit']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/instructor/courses/c9/edit']}>
       <Routes>
         <Route path="/instructor/courses/:id/edit" element={<CourseEdit />} />
       </Routes>

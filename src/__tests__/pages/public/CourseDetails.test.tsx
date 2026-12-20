@@ -15,7 +15,7 @@ const course = (over: Record<string, unknown>) => ({
 const renderPage = (data: Record<string, unknown>) => {
   get.mockImplementation(async (url: string) => ({ data: url.includes('/curriculum') ? { modules: [] } : course(data) }) as never)
   return render(
-    <MemoryRouter initialEntries={['/courses/web-development']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/courses/web-development']}>
       <Routes>
         <Route path="/courses/:slug" element={<CourseDetails />} />
       </Routes>

@@ -22,7 +22,7 @@ const settings = (overrides: Partial<Settings['general']> = {}, grace = 0): Sett
 
 const renderPage = () =>
   render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <PlatformSettings />
     </MemoryRouter>
   )

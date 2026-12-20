@@ -28,7 +28,7 @@ const cohort = (overrides: Partial<Cohort> = {}): Cohort => ({
 
 const renderAt = (path = '/admin/cohorts') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/admin/cohorts" element={<Cohorts />} />
         <Route path="/admin/cohorts/:id" element={<p>cohort page</p>} />

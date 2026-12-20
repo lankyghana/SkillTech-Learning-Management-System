@@ -27,7 +27,7 @@ const confirmPayment = async (returnTo: string | null) => {
   window.history.pushState({}, '', '/enrollment-success?reference=R1&state=S1');
 
   render(
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <Suspense fallback={<div>loading</div>}>
         <Routes>
           <Route path="/enrollment-success" element={<EnrollmentSuccess />} />

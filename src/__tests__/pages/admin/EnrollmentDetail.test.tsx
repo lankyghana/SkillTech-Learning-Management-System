@@ -16,7 +16,7 @@ const remove = vi.mocked(api.deleteEnrollment)
 
 const renderPage = (id = 'e1') =>
   render(
-    <MemoryRouter initialEntries={[`/admin/enrollments/${id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[`/admin/enrollments/${id}`]}>
       <Routes>
         <Route path="/admin/enrollments/:id" element={<EnrollmentDetail />} />
         <Route path="/admin/enrollments" element={<p>list page</p>} />

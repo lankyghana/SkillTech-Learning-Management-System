@@ -32,7 +32,7 @@ const conflict = () => new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, 
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/dashboard/quiz-attempts/a1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/dashboard/quiz-attempts/a1']}>
       <Routes>
         <Route path="/dashboard/quiz-attempts/:id" element={<StudentQuizAttempt />} />
         <Route path="/dashboard/quizzes/:id" element={<p>Quiz page</p>} />

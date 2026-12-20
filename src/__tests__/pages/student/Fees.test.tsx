@@ -64,7 +64,7 @@ const serve = ({ enrollments, schedules, summaries, payments }: Setup = {}) => {
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/dashboard/payments']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/dashboard/payments']}>
       <Routes>
         <Route path="/dashboard/payments" element={<StudentFees />} />
         <Route path="/pay-balance/:courseId" element={<p>Pay balance screen</p>} />

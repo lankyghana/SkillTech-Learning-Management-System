@@ -56,7 +56,7 @@ const serve = (account: Record<string, unknown> | Error = {}) =>
 
 const renderAt = (path = '/admin/users/7') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/admin/users" element={<p>users list</p>} />
         <Route path="/admin/users/:id" element={<UserDetail />} />

@@ -44,7 +44,7 @@ const lifted = (overrides: Partial<AdminRestriction> = {}) =>
 
 const renderPage = (path = '/admin/restrictions') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Restrictions />
     </MemoryRouter>
   )

@@ -46,7 +46,7 @@ const refusal = (errors: Record<string, string[]>) =>
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/instructor/quizzes/z1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/instructor/quizzes/z1']}>
       <Routes>
         <Route path="/instructor/quizzes/:id" element={<QuizEditor />} />
         <Route path="/instructor/quizzes" element={<p>Quiz list</p>} />

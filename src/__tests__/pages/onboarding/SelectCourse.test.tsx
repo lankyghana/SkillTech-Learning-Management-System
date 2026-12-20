@@ -23,7 +23,7 @@ const LoginProbe = () => {
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/select-course']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/select-course']}>
       <Routes>
         <Route path="/select-course" element={<SelectCourse />} />
         <Route path="/login" element={<LoginProbe />} />

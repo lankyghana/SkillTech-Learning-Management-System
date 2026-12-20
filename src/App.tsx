@@ -18,10 +18,10 @@ function App() {
   // page's code downloads while /api/user is still on its way, instead of after it. Public pages draw at
   // once. Waiting here put a blank screen and one full round trip in front of every page for a signed-in visitor.
   return (
-    // v7_startTransition stays off: with it, a click on a page whose code is not loaded yet leaves the old page
-    // on screen until the code arrives, which reads as "nothing happened". Without it the portal shows its
-    // skeleton at once (see RouteFallback).
-    <Router future={{ v7_relativeSplatPath: true }}>
+    // Transitions stay off (React Router 7 turns them on unless told not to): with them, a click on a page whose
+    // code is not loaded yet leaves the old page on screen until the code arrives, which reads as "nothing
+    // happened". Without them the portal shows its skeleton at once (see RouteFallback).
+    <Router useTransitions={false}>
       <ErrorBoundary>
         <Suspense fallback={<PageLoader />}>
           <Routes>{appRoutes}</Routes>

@@ -36,7 +36,7 @@ const overduePage = (total: number, truncated = false) => ({ data: [], total, tr
 
 const renderBell = () =>
   render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <Routes>
         <Route path="/" element={<AdminNotifications />} />
         <Route path="/admin/payments" element={<p>payments page</p>} />
@@ -54,7 +54,7 @@ describe('Admin notifications', () => {
   it('asks for nothing on the dashboard, and shows what the dashboard loaded', async () => {
     useAdminAlertsStore.setState({ fromDashboard: toAlerts({ total: 3, truncated: false }, { total: 0 }) })
     render(
-      <MemoryRouter initialEntries={['/admin']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/admin']}>
         <AdminNotifications />
       </MemoryRouter>
     )

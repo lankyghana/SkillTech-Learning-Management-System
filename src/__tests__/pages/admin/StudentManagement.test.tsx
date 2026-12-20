@@ -20,7 +20,7 @@ const UserPage = () => <p>account page for {useParams().id}</p>
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/admin/students']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/admin/students']}>
       <Routes>
         <Route path="/admin/students" element={<StudentManagement />} />
         <Route path="/admin/users/:id" element={<UserPage />} />

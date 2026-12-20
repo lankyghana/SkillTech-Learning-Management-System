@@ -12,7 +12,7 @@ const signUp = vi.fn()
 
 const renderRegister = () =>
   render(
-    <MemoryRouter initialEntries={['/register']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/register']}>
       <Routes>
         <Route path="/register" element={<Register />} />
         <Route path="/select-course" element={<div>select course page</div>} />

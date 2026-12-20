@@ -20,7 +20,7 @@ const page = (data: DiscountCode[]) => ({ data, current_page: 1, per_page: 25, t
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/admin/discount-codes']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/admin/discount-codes']}>
       <Routes>
         <Route path="/admin/discount-codes" element={<DiscountCodes />} />
       </Routes>

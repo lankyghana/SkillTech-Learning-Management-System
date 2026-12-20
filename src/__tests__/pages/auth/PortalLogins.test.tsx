@@ -21,7 +21,7 @@ const portals = [
 
 const renderPortal = (Page: () => JSX.Element, path: string, home: string) =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path={path} element={<Page />} />
         <Route path={home} element={<div>portal home</div>} />

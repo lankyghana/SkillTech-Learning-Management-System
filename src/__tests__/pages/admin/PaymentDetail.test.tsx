@@ -14,7 +14,7 @@ const reverify = vi.mocked(api.reverifyPayment)
 
 const renderPage = (id = 'p1') =>
   render(
-    <MemoryRouter initialEntries={[`/admin/payments/${id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[`/admin/payments/${id}`]}>
       <Routes>
         <Route path="/admin/payments/:id" element={<PaymentDetail />} />
       </Routes>

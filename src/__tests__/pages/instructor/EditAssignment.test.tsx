@@ -13,7 +13,6 @@ vi.mock('@/services/assignments', () => ({
 vi.mock('@/services/instructorCourses', () => ({ listMyCourses: vi.fn() }))
 
 const svc = vi.mocked(assignmentsService)
-const router = { v7_startTransition: true, v7_relativeSplatPath: true } as const
 
 const assignment = (changes = {}) =>
   ({
@@ -24,7 +23,7 @@ const assignment = (changes = {}) =>
 
 const renderEdit = () =>
   render(
-    <MemoryRouter initialEntries={['/instructor/assignments/a1/edit']} future={router}>
+    <MemoryRouter initialEntries={['/instructor/assignments/a1/edit']}>
       <Routes>
         <Route path="/instructor/assignments/:id/edit" element={<NewAssignment />} />
         <Route path="/instructor/assignments" element={<p>Assignments list</p>} />

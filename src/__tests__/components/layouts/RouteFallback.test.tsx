@@ -19,8 +19,8 @@ describe('a portal page whose code has not arrived yet', () => {
     const Slow = lazy(() => new Promise<{ default: () => JSX.Element }>((resolve) => (arrive = resolve)))
 
     render(
-      // The same router settings as the app: no startTransition.
-      <MemoryRouter initialEntries={['/admin']} future={{ v7_relativeSplatPath: true }}>
+      // The same router settings as the app: no transitions.
+      <MemoryRouter initialEntries={['/admin']} useTransitions={false}>
         <Routes>
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<Link to="/admin/slow">go to the slow page</Link>} />

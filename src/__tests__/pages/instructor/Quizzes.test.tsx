@@ -18,7 +18,7 @@ const summary = (id: string, title: string, changes = {}) => ({
 
 const renderPage = (path = '/instructor/quizzes') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/instructor/quizzes" element={<Quizzes />} />
         <Route path="/instructor/quizzes/:id" element={<p>Editor for the new quiz</p>} />

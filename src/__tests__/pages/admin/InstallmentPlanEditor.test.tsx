@@ -18,7 +18,7 @@ const get = vi.mocked(apiClient.get)
 
 const renderAt = (path: string) =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/admin/installment-plans/:id" element={<InstallmentPlanEditor />} />
         <Route path="/admin/installment-plans" element={<p>list page</p>} />

@@ -80,7 +80,7 @@ const serve = (replies: Replies = {}) => {
 
 const renderDashboard = () =>
   render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <AdminDashboard />
     </MemoryRouter>
   )

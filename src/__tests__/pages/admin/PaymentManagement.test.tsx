@@ -34,7 +34,7 @@ const totals = (currency: string, successful: number, pending = 0, failed = 0) =
 
 const renderAt = (path = '/admin/payments') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <PaymentManagement />
     </MemoryRouter>
   )

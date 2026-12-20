@@ -16,7 +16,7 @@ const Address = () => {
 
 const renderSearch = () => {
   render(
-    <MemoryRouter initialEntries={['/admin']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/admin']}>
       <AdminSearch />
       <Address />
     </MemoryRouter>

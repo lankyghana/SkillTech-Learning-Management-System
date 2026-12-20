@@ -40,14 +40,14 @@ const position = (overrides: Partial<PaymentOverview> = {}): PaymentOverview => 
 
 const renderPanel = () =>
   render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <PaymentOverviewPanel />
     </MemoryRouter>
   )
 
 const renderPage = (path = '/admin/payments') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <PaymentManagement />
     </MemoryRouter>
   )
@@ -189,7 +189,7 @@ describe('One student’s payment history', () => {
 describe('The installment a payment settled, on its page', () => {
   const renderDetail = () =>
     render(
-      <MemoryRouter initialEntries={['/admin/payments/p1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/admin/payments/p1']}>
         <Routes>
           <Route path="/admin/payments/:id" element={<PaymentDetail />} />
         </Routes>

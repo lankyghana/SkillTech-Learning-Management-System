@@ -52,7 +52,7 @@ describe('Email verification on the profile (#3)', () => {
   const renderWith = (email_verified_at: string | null | undefined) => {
     useAuthStore.getState().setUser({ ...student, email_verified_at })
     render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <ProfileSettings />
       </MemoryRouter>
     )

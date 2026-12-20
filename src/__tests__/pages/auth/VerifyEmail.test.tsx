@@ -14,7 +14,7 @@ const student = { id: 7, role: 'student', name: 'Ama', email: 'ama@example.com',
 
 const renderAt = (path = '/verify-email') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <VerifyEmail />
     </MemoryRouter>
   )

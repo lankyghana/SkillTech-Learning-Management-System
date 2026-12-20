@@ -16,7 +16,7 @@ const curriculum = (duration_value: number | null, duration_unit: string | null)
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/admin/courses/c1/curriculum']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/admin/courses/c1/curriculum']}>
       <Routes>
         <Route path="/admin/courses/:id/curriculum" element={<CourseCurriculum />} />
       </Routes>

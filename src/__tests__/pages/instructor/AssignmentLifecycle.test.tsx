@@ -15,7 +15,6 @@ vi.mock('@/services/assignments', () => ({
 }))
 
 const svc = vi.mocked(assignmentsService)
-const router = { v7_startTransition: true, v7_relativeSplatPath: true } as const
 
 const assignment = (id: string, status: string, changes = {}) =>
   ({ id, title: `Work ${id}`, status, course_id: 'c1', max_marks: 20, due_at: null, instructions: null, submissions_count: 3, graded_count: 1, ...changes }) as never
@@ -26,7 +25,7 @@ describe('Instructor assignments list', () => {
     svc.listAssignments.mockResolvedValue([assignment('d', 'draft'), assignment('p', 'published'), assignment('c', 'closed')])
   })
 
-  const renderList = () => render(<MemoryRouter future={router}><InstructorAssignments /></MemoryRouter>)
+  const renderList = () => render(<MemoryRouter><InstructorAssignments /></MemoryRouter>)
 
   it('offers only the moves that make sense for each status', async () => {
     renderList()
@@ -134,7 +133,7 @@ describe('Assignment submissions', () => {
   })
 
   const renderPage = () =>
-    render(<MemoryRouter initialEntries={['/instructor/assignments/a1']} future={router}>
+    render(<MemoryRouter initialEntries={['/instructor/assignments/a1']}>
       <Routes><Route path="/instructor/assignments/:id" element={<AssignmentSubmissions />} /></Routes>
     </MemoryRouter>)
 

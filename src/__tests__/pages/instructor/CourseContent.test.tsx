@@ -65,7 +65,7 @@ const responsive = module('m2', 'Responsive design', false, [lesson('l3', 'm2', 
 
 const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={['/instructor/courses/c9/curriculum']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/instructor/courses/c9/curriculum']}>
       <Routes>
         <Route path="/instructor/courses/:id/curriculum" element={<CourseContent />} />
       </Routes>

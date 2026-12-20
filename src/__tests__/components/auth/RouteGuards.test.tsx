@@ -24,7 +24,7 @@ const signedOut = (enrollmentIntentId: string | null = null) =>
 
 const renderAt = (path: string, guard: JSX.Element, guardedPath: string) =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path={guardedPath} element={guard} />
         <Route path="/login" element={<div>student login page</div>} />

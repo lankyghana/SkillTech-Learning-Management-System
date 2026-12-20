@@ -44,7 +44,7 @@ const Address = () => <p data-testid="address">{useLocation().search}</p>
 
 const renderAt = (path = '/admin/users') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <UserManagement />
       <Address />
     </MemoryRouter>

@@ -37,7 +37,7 @@ const listParams = () => get.mock.calls.filter(([url]) => url === '/api/admin/au
 
 const renderAt = (path = '/admin/audit-logs') =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <AuditLog />
     </MemoryRouter>
   )

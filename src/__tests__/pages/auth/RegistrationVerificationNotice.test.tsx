@@ -18,7 +18,7 @@ const post = vi.mocked(api.post)
 const registerWith = async (email_verification: string) => {
   post.mockResolvedValue({ data: { enrollment_intent_id: 'intent-1', next_step: 'select-course', email_verification } } as never)
   render(
-    <MemoryRouter initialEntries={['/register']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/register']}>
       <Routes>
         <Route path="/register" element={<Register />} />
         <Route path="/select-course" element={<SelectCourse />} />

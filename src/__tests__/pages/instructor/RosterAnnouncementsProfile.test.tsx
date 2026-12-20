@@ -12,8 +12,7 @@ import { Profile } from '@/pages/instructor/Profile'
 vi.mock('@/services/apiClient', () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn() } }))
 
 const api = { get: vi.mocked(apiClient.get), post: vi.mocked(apiClient.post), put: vi.mocked(apiClient.put) }
-const router = { v7_startTransition: true, v7_relativeSplatPath: true } as const
-const page = (node: React.ReactNode) => render(<MemoryRouter future={router}>{node}</MemoryRouter>)
+const page = (node: React.ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>)
 
 const courses = { data: { data: [{ id: 'c1', title: 'Web Development' }, { id: 'c2', title: 'Data Basics' }] } }
 

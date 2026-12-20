@@ -24,7 +24,7 @@ const instructor = {
 
 const openAt = (path: string) =>
   render(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<InstructorLayout />}>
           <Route path="/instructor" element={<p>Dashboard page</p>} />
