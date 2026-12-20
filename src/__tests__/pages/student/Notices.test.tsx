@@ -36,10 +36,11 @@ let restricted = false
 let failing = false
 
 const respond = () =>
-  get.mockImplementation(async (url: string, config?: { params?: { state?: string } }) => {
+  get.mockImplementation(async (url: string, config?: { params?: unknown }) => {
+    const state = (config?.params as { state?: string } | undefined)?.state
     if (url === '/api/student/notices') {
-      if (failing || (resolvedFailing && config?.params?.state === 'resolved')) throw new Error('offline')
-      return { data: { data: config?.params?.state === 'resolved' ? resolvedNotices : notices } }
+      if (failing || (resolvedFailing && state === 'resolved')) throw new Error('offline')
+      return { data: { data: state === 'resolved' ? resolvedNotices : notices } }
     }
     if (url === '/api/student/restrictions') {
       const restrictions = restricted

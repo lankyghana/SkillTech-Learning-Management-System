@@ -163,9 +163,9 @@ describe('Notification bell', () => {
   })
 
   it('loads older notifications with the cursor', async () => {
-    get.mockImplementation((url: string, config?: { params?: { cursor?: string } }) => {
+    get.mockImplementation((url: string, config?: { params?: unknown }) => {
       if (url.endsWith('unread-count')) return Promise.resolve({ data: { data: { unread: 2 } } })
-      const older = config?.params?.cursor === 'next'
+      const older = (config?.params as { cursor?: string } | undefined)?.cursor === 'next'
       return Promise.resolve({
         data: { data: [notification(older ? 'old' : 'new')], meta: { next_cursor: older ? null : 'next' } },
       })
