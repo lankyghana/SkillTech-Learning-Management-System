@@ -3,7 +3,7 @@
 //   GET /api/student/enrollments                           the enrolments and their course titles
 //   GET /api/student/enrollments/{id}/installments         fee, paid, balance and the schedule (#43)
 //   GET /api/courses/{courseId}/balance-summary            payment deadline and whether access is paused
-//   GET /api/student/payments                              every payment, with its status
+//   GET /api/student/payments                              every payment: status, reference, installment settled (#50)
 // Nothing is recalculated here: amounts, dates, statuses and the balance are shown as the server sent them.
 import apiClient from '@/services/apiClient'
 
@@ -42,15 +42,35 @@ export interface BalanceSummary {
   manually_restricted: boolean
 }
 
+/** The part of a payment that went to one installment (#50). */
+export interface FeePaymentInstallment {
+  sequence: number
+  /** YYYY-MM-DD */
+  due_on: string
+  /** Minor units. */
+  amount_minor: number
+  currency: string
+}
+
 export interface FeePayment {
   id: string
   course_id: string
+  course_title?: string | null
   /** Major units. */
   amount: number | string
+  amount_minor?: number
   currency: string
   status: 'pending' | 'successful' | 'failed' | string
   payment_type: string | null
+  /** The provider reference the student can quote (#50). */
+  reference?: string | null
   created_at: string
+  /** When the provider confirmed it; null until then. */
+  verified_at?: string | null
+  /** Refunded so far, minor units (#44). */
+  refunded_minor?: number
+  /** The installment(s) this payment settled, oldest first (#50). */
+  installments?: FeePaymentInstallment[]
 }
 
 interface EnrollmentRow {

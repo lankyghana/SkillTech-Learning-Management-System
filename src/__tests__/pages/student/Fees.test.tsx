@@ -183,7 +183,7 @@ describe('Student fees screen', () => {
 
     expect(await screen.findByText(/the balance is paid in one go/)).toBeInTheDocument()
     expect(screen.getByText(/Pay the balance by/)).toHaveTextContent('31 Mar 2027')
-    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Installment schedule' })).not.toBeInTheDocument()
   })
 
   it('lists the course’s payments with their status', async () => {
@@ -191,13 +191,41 @@ describe('Student fees screen', () => {
     renderPage()
 
     const course = await screen.findByRole('region', { name: 'Data Analysis' })
-    const items = within(course).getAllByRole('listitem')
+    const items = within(within(course).getByRole('table', { name: 'Transactions for Data Analysis' })).getAllByRole('row').slice(1)
 
     expect(items).toHaveLength(3)
-    expect(items[0]).toHaveTextContent('Paid')
+    expect(items[0]).toHaveTextContent('Successful')
     expect(items[1]).toHaveTextContent('Not completed')
     expect(items[2]).toHaveTextContent('Failed')
     expect(course).not.toHaveTextContent('777')
+  })
+
+  it('shows each payment’s reference, the installment it settled and any refund (#50)', async () => {
+    serve({
+      payments: [
+        payment('p1', {
+          reference: 'REF-SPLIT', amount: 500, verified_at: '2027-02-02T09:00:00Z',
+          installments: [
+            { sequence: 1, due_on: '2027-01-05', amount_minor: 10000, currency: 'GHS' },
+            { sequence: 2, due_on: '2027-02-08', amount_minor: 40000, currency: 'GHS' },
+          ],
+        }),
+        payment('p2', { reference: 'REF-REFUND', refunded_minor: 5000, installments: [{ sequence: 1, due_on: '2027-01-05', amount_minor: 5000, currency: 'GHS' }] }),
+        payment('p3', { reference: 'REF-FAILED', status: 'failed', installments: [] }),
+      ],
+    })
+    renderPage()
+
+    const course = await screen.findByRole('region', { name: 'Data Analysis' })
+    const items = within(within(course).getByRole('table', { name: 'Transactions for Data Analysis' })).getAllByRole('row').slice(1)
+
+    expect(items[0]).toHaveTextContent('2 Feb 2027')
+    expect(items[0]).toHaveTextContent('REF-SPLIT')
+    expect(items[0]).toHaveTextContent('Installments 1 and 2')
+    expect(items[1]).toHaveTextContent('Installment 1')
+    expect(items[1]).toHaveTextContent(/refunded/)
+    expect(items[2]).toHaveTextContent('REF-FAILED')
+    expect(items[2]).not.toHaveTextContent('Installment')
   })
 
   it('keeps the balance and says so when the payment history cannot be loaded', async () => {
