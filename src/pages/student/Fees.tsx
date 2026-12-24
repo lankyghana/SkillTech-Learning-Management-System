@@ -27,7 +27,7 @@ const STATUS_STYLE: Record<InstallmentStatus, { label: string; className: string
   overdue: { label: 'Overdue', className: 'bg-red-100 text-red-900 font-bold' },
 }
 
-const PAYMENT_STATUS: Record<string, string> = { successful: 'Paid', pending: 'Not completed', failed: 'Failed' }
+const PAYMENT_STATUS: Record<string, string> = { successful: 'Successful', pending: 'Not completed', failed: 'Failed' }
 
 const InstallmentRow = ({ installment }: { installment: FeeInstallment }) => {
   const style = STATUS_STYLE[installment.status] ?? STATUS_STYLE.upcoming
@@ -44,6 +44,49 @@ const InstallmentRow = ({ installment }: { installment: FeeInstallment }) => {
       <td className="py-2 pr-3 text-right">{money(installment.amount_minor, installment.currency)}</td>
       <td className="py-2 pr-3 text-right">{money(installment.paid_minor, installment.currency)}</td>
       <td className="py-2 text-right"><span className={`rounded-full px-2 py-0.5 text-xs ${style.className}`}>{style.label}</span></td>
+    </tr>
+  )
+}
+
+/** What a payment paid for, in words: "Installment 1" or "Installments 1 and 2". */
+const settledText = (payment: FeePayment) => {
+  const parts = payment.installments ?? []
+  if (parts.length === 0) return null
+  if (parts.length === 1) return `Installment ${parts[0].sequence}`
+  const numbers = parts.map((part) => part.sequence)
+  return `Installments ${numbers.slice(0, -1).join(', ')} and ${numbers[numbers.length - 1]}`
+}
+
+const PAYMENT_PILL: Record<string, string> = {
+  successful: 'bg-green-50 text-green-800',
+  failed: 'bg-red-50 text-red-800',
+  pending: 'bg-amber-50 text-amber-900',
+}
+
+// One row of "Transactions" (#50, Figma "Student / Payments"): date, reference, the installment
+// it settled, amount and status. A refund recorded against it is shown under the amount.
+const PaymentRow = ({ payment }: { payment: FeePayment }) => {
+  const settled = settledText(payment)
+  const refunded = payment.refunded_minor ?? 0
+
+  return (
+    <tr className="border-t border-slate-100 align-top" data-payment-id={payment.id}>
+      <td className="whitespace-nowrap py-3 pr-3 font-portal-mono">{format(parseISO(payment.verified_at || payment.created_at), 'd MMM yyyy')}</td>
+      <td className="break-all py-3 pr-3 font-portal-mono">{payment.reference ?? '—'}</td>
+      <td className="py-3 pr-3">
+        {settled ? (
+          <span title={(payment.installments ?? []).map((part) => `${money(part.amount_minor, part.currency)} to installment ${part.sequence} (due ${day(part.due_on)})`).join('; ')}>{settled}</span>
+        ) : (
+          <span className="text-text-light">—</span>
+        )}
+      </td>
+      <td className="whitespace-nowrap py-3 pr-3 text-right">
+        {formatCurrency(Number(payment.amount), payment.currency)}
+        {refunded > 0 && <span className="block text-xs text-amber-900">{money(refunded, payment.currency)} refunded</span>}
+      </td>
+      <td className="py-3 text-right">
+        <span className={`rounded-full px-2.5 py-1 text-xs ${PAYMENT_PILL[payment.status] ?? 'bg-slate-100 text-slate-700'}`}>{PAYMENT_STATUS[payment.status] ?? payment.status}</span>
+      </td>
     </tr>
   )
 }
@@ -103,19 +146,27 @@ const CourseFeesCard = ({ course, payments, onPay }: { course: CourseFees; payme
       )}
 
       <div>
-        <h4 className="mb-1 font-semibold">Payments</h4>
+        <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+          <h4 className="font-semibold">Transactions</h4>
+          <span className="font-portal-mono text-xs text-text-light">Confirmed by provider</span>
+        </div>
         {payments.length === 0 ? (
           <p className="text-sm text-text-light">No payments yet.</p>
         ) : (
-          <ul className="divide-y divide-slate-100 text-sm">
-            {payments.map((payment) => (
-              <li key={payment.id} className="flex flex-wrap justify-between gap-2 py-1.5">
-                <span>{format(parseISO(payment.created_at), 'd MMM yyyy')}</span>
-                <span>{formatCurrency(Number(payment.amount), payment.currency)}</span>
-                <span className={payment.status === 'successful' ? 'text-green-800' : payment.status === 'failed' ? 'text-red-800' : 'text-amber-800'}>{PAYMENT_STATUS[payment.status] ?? payment.status}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" aria-label={`Transactions for ${course.courseTitle}`}>
+              <thead>
+                <tr className="text-left text-xs text-text-light">
+                  <th className="pb-2 pr-3 font-medium">Date</th>
+                  <th className="pb-2 pr-3 font-medium">Reference</th>
+                  <th className="pb-2 pr-3 font-medium">Installment</th>
+                  <th className="pb-2 pr-3 text-right font-medium">Amount</th>
+                  <th className="pb-2 text-right font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>{payments.map((payment) => <PaymentRow key={payment.id} payment={payment} />)}</tbody>
+            </table>
+          </div>
         )}
       </div>
     </Card>

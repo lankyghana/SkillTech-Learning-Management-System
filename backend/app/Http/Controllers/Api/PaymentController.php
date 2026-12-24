@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\StudentPaymentResource;
 use App\Models\Payment;
 use App\Models\User;
+use App\Services\Admin\PaymentInstallments;
 use App\Services\Payments\PaymentInitiation;
 use App\Services\Payments\PaymentRefusal;
 use App\Services\Payments\PaymentVerification;
@@ -18,22 +20,28 @@ use Illuminate\Http\Request;
  */
 class PaymentController extends Controller
 {
-    public function studentIndex(Request $request)
+    /**
+     * The signed-in student's own payment history (#50): date, amount, status, reference and the
+     * installment each payment settled. Only the caller's payments; there is no student id to pass.
+     * Readable while a course is paused (financial.read.self is never restricted).
+     */
+    public function studentIndex(Request $request, PaymentInstallments $installments)
     {
         $payments = Payment::query()
+            ->withRefunded()
+            ->with('course:id,title')
             ->where('student_id', $request->user()->id)
             ->latest()
-            ->get([
-                'id',
-                'course_id',
-                'amount',
-                'currency',
-                'status',
-                'payment_type',
-                'created_at',
-            ]);
+            ->latest('id')
+            ->get();
 
-        return response()->json($payments);
+        // The same installment split the administrators' per-student history shows (#38).
+        $settled = $installments->settledBy($payments);
+        foreach ($payments as $payment) {
+            $payment->setRelation('settles', collect($settled[(string) $payment->id] ?? []));
+        }
+
+        return response()->json(StudentPaymentResource::collection($payments)->resolve($request));
     }
 
     public function initiate(Request $request, PaymentInitiation $initiation)
