@@ -6,6 +6,14 @@ Closes #
 
 What changed and why?
 
+## Dependencies and merge order
+
+<!-- See docs/PULL_REQUEST_WORKFLOW.md §4. Keep this PR as a draft until every dependency is merged. -->
+
+- Depends on: none / #
+- Overlaps with open PR: none / #
+- [ ] This PR rebuilds the committed frontend bundle (`backend/public/app`)
+
 ## Review checklist
 
 Before requesting review, complete the checklist in [`../docs/CODE_REVIEW.md`](../docs/CODE_REVIEW.md).
@@ -33,9 +41,16 @@ List commands run and results:
 
 ## Reviewer
 
-- Primary reviewer: Member 3 — Quality & Debt Lead
+Assigned according to the rotation in [`../docs/PULL_REQUEST_WORKFLOW.md`](../docs/PULL_REQUEST_WORKFLOW.md#2-reviewer-assignment-and-rotation).
+
+- Primary reviewer: Member 3 — Quality & Debt Lead (Member 2 when Member 3 is the author)
 - Backup reviewer: Member 2 — Configuration Manager
 - Escalation after two business days without review: Configuration Manager
+
+## Merge
+
+- [ ] All merge conditions in [`../docs/PULL_REQUEST_WORKFLOW.md`](../docs/PULL_REQUEST_WORKFLOW.md#3-merge-strategy) hold: approved after the last push, CI green, up to date with `main`, conversations resolved, dependencies merged.
+- Merged by: author / Configuration Manager (dependent, overlapping, CI/deployment or release-time PRs)
 
 ## Checklist confirmation
 
