@@ -31,7 +31,7 @@ Follow these steps on a fresh machine. Nothing here depends on a particular user
 | Git | any recent | |
 | PHP | **8.2 or newer** | Extensions: `mbstring`, `pdo_sqlite`, `sqlite3`, `zip`, `intl`, `gd` (the same set CI installs) |
 | Composer | 2.x | |
-| Node.js | **18 or newer** (CI uses 18) | npm comes with it |
+| Node.js | **18 to 24**; CI uses 18, set in `.nvmrc` (#25) | npm comes with it. **Node 25 and newer are not supported yet**: their built-in `localStorage` hides the one the frontend tests rely on, so most test files fail to load. Upgrading is tracked in #106. |
 
 ### 2.2 Get the code
 
