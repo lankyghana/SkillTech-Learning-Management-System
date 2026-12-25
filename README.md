@@ -60,11 +60,7 @@ This is a monorepo: the React frontend lives at the repository root and the Lara
 npm install
 ```
 
-3. Create `.env` in project root (example)
-
-```env
-VITE_API_BASE_URL=http://localhost:8000
-```
+3. Configure the environment. All settings, including the frontend's optional `VITE_*` values, live in `backend/.env`: Vite reads its environment from `backend/` (`envDir` in `vite.config.ts`), not from the repository root. No frontend variable is needed for local development. See `docs/ENVIRONMENTS.md` for every variable and its value per environment.
 
 4. Set up the backend and initialize the database by running the Laravel migrations. See [`backend/README.md`](backend/README.md) for instructions, then start the API with `php artisan serve` from `backend/`.
 
