@@ -157,7 +157,7 @@ This project is released under the MIT License — see `LICENSE` for details.
 
 ## Support
 
-If you find a bug or want to request a feature, please open an issue using the **Bug report** or **Feature request** template offered on the repository's New issue page (defined in [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/)). For urgent questions, contact the maintainer listed in the repository.
+If you find a bug or want to request a feature, please open an issue using the templates in the repository. For urgent questions, contact the maintainer listed in the repository.
 
 ---
 

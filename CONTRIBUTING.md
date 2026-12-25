@@ -34,6 +34,7 @@ git checkout -b feat/my-feature
 
 - The [Definition of Done](./docs/DEFINITION_OF_DONE.md) is the single completion standard for every issue and PR. The substantive review standard is [`docs/CODE_REVIEW.md`](./docs/CODE_REVIEW.md); the pull request mechanism and merge sequencing are tracked in issue #23.
 - Member 3 (Quality & Debt Lead) is the primary reviewer. Member 2 (Configuration Manager) is the named backup so review does not block on one person.
+- Reviewers are requested automatically from [`.github/CODEOWNERS`](./.github/CODEOWNERS), which maps each directory to its owner in the [role allocation](./docs/ROLE_ALLOCATION.md).
 - Add the `qd-required` label for authentication, permissions, payments, enrollment restrictions, sensitive migrations and deployment/security configuration. Those changes require the Quality & Debt review recorded in `docs/CODE_REVIEW.md`.
 - Reviewers acknowledge requests within one business day and provide initial feedback within two business days. Authors respond to blocking feedback within one business day; unresolved reviews escalate to the Configuration Manager after two business days.
 - A PR may be approved only when blocking comments are resolved, relevant tests and linters pass, documentation is updated and the required review is recorded.
@@ -60,8 +61,7 @@ All frontend and backend conventions are defined in [Coding Standards](docs/DEVE
 
 ### Reporting issues
 
-- Use GitHub Issues for bugs and feature requests, starting from the **Bug report** or **Feature request** template in [`.github/ISSUE_TEMPLATE/`](./.github/ISSUE_TEMPLATE/). Provide a clear title, steps to reproduce, expected vs actual behavior, and any logs or screenshots.
-- Reviewers are requested automatically from [`.github/CODEOWNERS`](./.github/CODEOWNERS), which maps each directory to its owner in the [role allocation](./docs/ROLE_ALLOCATION.md).
+- Use GitHub Issues for bugs and feature requests. Provide a clear title, steps to reproduce, expected vs actual behavior, and any logs or screenshots.
 
 ### Security
 
