@@ -1,5 +1,7 @@
 # Laravel Setup Guide
 
+> **The authoritative setup guide is [`ENVIRONMENTS.md`](./ENVIRONMENTS.md)** (issue #24). Where this document differs from it, `ENVIRONMENTS.md` is correct. Consolidation of this document is tracked in #113.
+
 This guide will walk you through setting up the Laravel backend for the Cohort Enrollment Platform.
 
 ## Step 1: Get Your Environment Ready

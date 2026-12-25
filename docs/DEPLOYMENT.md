@@ -144,26 +144,12 @@ No workflow deploys the application. The frontend build job reads an optional `V
 
 ## Environment-Specific Configuration
 
-### Development
+The development, testing and production variable sets are defined in [`ENVIRONMENTS.md` §4](./ENVIRONMENTS.md#4-variable-reference). All of them, including the frontend's build-time `VITE_*` values, go in `backend/.env`. For a production release, check in particular:
 
-```env
-VITE_APP_URL=http://localhost:5173
-NODE_ENV=development
-```
-
-### Staging
-
-```env
-VITE_APP_URL=https://staging.yourdomain.com
-NODE_ENV=production
-```
-
-### Production
-
-```env
-VITE_APP_URL=https://yourdomain.com
-NODE_ENV=production
-```
+- `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://<domain>`, and the `APP_KEY` already on the server (never regenerate it on a live site).
+- `DB_*` for the host database, and `CORS_ALLOWED_ORIGINS=https://<domain>`.
+- `ADMIN_EMAILS`, the SMTP `MAIL_*` values and live Paystack keys.
+- `VITE_API_URL` and `VITE_API_BASE_URL` unset, because the SPA and API share one origin.
 
 ## Rollback Procedure
 

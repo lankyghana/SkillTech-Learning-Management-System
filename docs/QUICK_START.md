@@ -1,83 +1,37 @@
-# Quick Start Guide
+# Quick Start
 
-Get up and running with the Cohort Enrollment Platform in 5 minutes.
+Prerequisites: Git, PHP 8.2+ with Composer, Node.js 18+. Full details and troubleshooting: [`ENVIRONMENTS.md`](./ENVIRONMENTS.md).
 
-## Prerequisites
-
-- Node.js 18+
-- Laravel backend (running)
-- Paystack account (for payments)
-
-## Quick Setup
-
-### 1. Install Dependencies
+**Terminal 1: backend** (from `backend/`)
 
 ```bash
-npm install
+composer install
+php -r "file_exists('.env') || copy('.env.example', '.env');"
+php artisan key:generate
+php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
+php artisan migrate
+php artisan db:seed
+php artisan serve
 ```
 
-### 2. Set Up Environment Variables
-
-Copy `env.example` to `.env` and fill in your credentials:
+**Terminal 2: frontend** (from the repository root)
 
 ```bash
-cp env.example .env
-```
-
-Edit `.env`:
-```env
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-### 3. Set Up Database
-
-1. Go to your Laravel project's database
-2. In the `users` table, change your user's `role` to `admin`
-
-### 4. Create Admin User
-
-1. Run the app: `npm run dev`
-2. Register at `http://localhost:5173/register`
-3. In your Laravel project's database, go to the `users` table
-4. Change your user's `role` to `admin`
-
-### 5. Start Development
-
-```bash
+npm ci
 npm run dev
 ```
 
-Visit `http://localhost:5173`
+Open http://localhost:5173 and sign in as `test@example.com`; the password is printed by `db:seed`.
 
-## Next Steps
+## Common commands
 
-- Read [Full Setup Guide](./SETUP.md) for detailed instructions
-- Review [Architecture](./ARCHITECTURE.md) to understand the system
-- Check [Coding Standards](./DEVELOPMENT.md) for coding standards
-
-## Common Commands
-
-```bash
-# Development
-npm run dev          # Start dev server
-npm run build        # Build for production
-npm run preview      # Preview production build
-npm run lint         # Run linter
-
-# Type checking
-npx tsc --noEmit     # Check TypeScript types
-```
-
-## Troubleshooting
-
-**"Missing API environment variables"**
-→ Check your `.env` file exists and has correct values
-
-**"Connection refused"**
-→ Make sure your Laravel backend is running
-
-**Cannot access admin routes**
-→ Verify your user role is set to `admin` in the database
-
-For more help, see [Setup Guide](./SETUP.md#troubleshooting)
-
+| Where | Command | Does |
+|---|---|---|
+| root | `npm run dev` | Frontend dev server on :5173 |
+| root | `npm run build` | Production build into `backend/public/app` |
+| root | `npm run lint` / `npm run typecheck` | ESLint / TypeScript checks |
+| root | `npm run test:run` | Frontend tests (Vitest) |
+| `backend/` | `php artisan serve` | API on :8000 |
+| `backend/` | `composer test` | Backend tests (PHPUnit) |
+| `backend/` | `composer lint` | PHP style check (Pint) |
+| `backend/` | `php artisan queue:work` | Process queued jobs |

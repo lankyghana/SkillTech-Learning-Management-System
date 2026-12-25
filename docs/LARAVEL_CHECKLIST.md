@@ -1,5 +1,7 @@
 # Laravel Setup Checklist
 
+> **The authoritative setup guide is [`ENVIRONMENTS.md`](./ENVIRONMENTS.md)** (issue #24). Where this document differs from it, `ENVIRONMENTS.md` is correct. Consolidation of this document is tracked in #113.
+
 Use this checklist to ensure your Laravel backend setup is complete.
 
 ## ✅ Step 1: Environment
