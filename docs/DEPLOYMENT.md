@@ -167,19 +167,17 @@ NODE_ENV=production
 
 ## Rollback Procedure
 
-If a release fails:
+If a release fails, follow [`BACKUP_AND_RECOVERY.md` §6, Application rollback](./BACKUP_AND_RECOVERY.md#6-application-rollback). In short:
 
-1. Copy the last working release back to the server.
+1. Copy the last working release (the previous tag) back to the server.
 2. Repeat the dependency, cache and frontend steps in [3.2](#32-update-the-server).
-3. Migrations are not undone by restoring the code. If a migration has to be reverted, restore the database backup taken before the release. Data written after the backup will be lost.
+3. Migrations are not undone by restoring the code. If a migration has to be reverted, restore the database backup taken before the release ([`BACKUP_AND_RECOVERY.md` §5](./BACKUP_AND_RECOVERY.md#5-restore-procedure)). Data written after the backup will be lost.
 
 ## Backup Strategy
 
-### Database Backups
+### Database and File Backups
 
-- Set up automatic daily backups for your production database.
-- Manual backups can be created using `mysqldump` or `pg_dump`.
-- Store backups in a secure, off-site location.
+Defined in [`BACKUP_AND_RECOVERY.md`](./BACKUP_AND_RECOVERY.md): a daily cron job runs `backend/scripts/backup.sh` (database and uploaded files, verified, 14 daily and 8 weekly copies kept), plus a manual backup before every release and migration (`BACKUP_KIND=manual`). Restores use `backend/scripts/restore.sh` and are checked with `php artisan db:snapshot-compare`.
 
 ### Code Backups
 
