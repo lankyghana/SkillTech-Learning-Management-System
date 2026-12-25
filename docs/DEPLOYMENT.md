@@ -184,7 +184,7 @@ If a release fails:
 ### Code Backups
 
 - Git repository serves as code backup
-- Tag releases: `git tag v1.0.0 && git push --tags`
+- Every release is an annotated tag `vX.Y.Z` on `main`, created by the Release Manager after the Team Lead's acceptance; see [`RELEASE_PROCESS.md`](./RELEASE_PROCESS.md). Do not push tags outside that procedure.
 
 ## Maintenance
 
