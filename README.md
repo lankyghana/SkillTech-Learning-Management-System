@@ -155,7 +155,7 @@ This project is released under the MIT License — see `LICENSE` for details.
 
 ## Support
 
-If you find a bug or want to request a feature, please open an issue using the templates in the repository. For urgent questions, contact the maintainer listed in the repository.
+If you find a bug, please open an issue using the **Bug report** form; see [Defect Reporting](./docs/testing/DEFECT_REPORTING.md) for severity levels and the defect lifecycle. Report security issues privately, as described in [`CONTRIBUTING.md`](./CONTRIBUTING.md#security). To request a feature, open a regular issue. For urgent questions, contact the maintainer listed in the repository.
 
 ---
 

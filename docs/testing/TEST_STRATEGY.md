@@ -48,7 +48,7 @@ Tests must cover:
 
 ## Defect Handling
 
-Every failure must be raised as a GitHub issue and include:
+Every failure must be raised as a GitHub issue, except security issues, which are reported privately. [Defect Reporting](./DEFECT_REPORTING.md) defines the report format, severity scale and lifecycle. Each report must include:
 
 - Environment and build/commit tested
 - Preconditions

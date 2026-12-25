@@ -60,7 +60,8 @@ All frontend and backend conventions are defined in [Coding Standards](docs/DEVE
 
 ### Reporting issues
 
-- Use GitHub Issues for bugs and feature requests. Provide a clear title, steps to reproduce, expected vs actual behavior, and any logs or screenshots.
+- Use GitHub Issues for bugs and feature requests.
+- For bugs, choose **Bug report** under **New issue** and complete every required field. [Defect Reporting](./docs/testing/DEFECT_REPORTING.md) defines the severity scale and what happens after you report.
 
 ### Security
 
