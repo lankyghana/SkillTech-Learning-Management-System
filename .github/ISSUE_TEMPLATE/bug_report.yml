@@ -1,0 +1,89 @@
+name: Bug report
+description: Report a reproducible defect
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not report security issues here.** This includes unauthorized access, exposed data and payment bypasses. Report them privately to the maintainers, as described in [CONTRIBUTING.md](https://github.com/lankyghana/SkillTech-Learning-Management-System/blob/main/CONTRIBUTING.md#security).
+
+        Search existing issues first, and report one defect per issue. The severity scale and lifecycle are in [Defect Reporting](https://github.com/lankyghana/SkillTech-Learning-Management-System/blob/main/docs/testing/DEFECT_REPORTING.md).
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      options:
+        - Local
+        - CI
+        - Staging
+        - Production
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Build or commit
+      description: The commit hash or release tested. For production, give the date and time if you do not know the commit.
+      placeholder: 1e77d26
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Browser and device, or API client
+      placeholder: Chrome 143 on Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: preconditions
+    attributes:
+      label: Preconditions
+      description: The account role, data and settings needed before step 1. Write "None" if there are none. Do not include passwords, tokens or real customer data.
+      placeholder: Signed in as a student enrolled in one course with an overdue installment.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Number each step. Someone who has not seen the defect should be able to follow them.
+      placeholder: |
+        1. Go to ...
+        2. Select ...
+        3. Submit ...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What happened, including the exact error message.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What should have happened. Give the requirement or issue number if you know it.
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Proposed severity
+      description: Choose the closest match. The Test Lead confirms or changes it.
+      options:
+        - Critical - money loss, account restriction corruption or security impact
+        - High - a core workflow or major portal feature does not work
+        - Medium - a workaround exists or a secondary feature fails
+        - Low - cosmetic or minor usability issue
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots, logs or request and response details. Remove passwords, tokens and personal data first.
+    validations:
+      required: false
