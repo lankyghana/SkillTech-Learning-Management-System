@@ -1,0 +1,82 @@
+# Code owners, derived from the approved role allocation in docs/ROLE_ALLOCATION.md (#26).
+#
+# GitHub requests a review from the owners of every file a pull request changes.
+# When several patterns match a file, the LAST matching pattern wins, so general
+# rules come first and more specific rules follow.
+#
+#   Member 1  @smile-prog-pixel   Team Lead / Product Owner
+#   Member 2  @Queen-lateefah     Configuration Manager
+#   Member 3  @Asiedu-Messiah     Quality & Debt Lead (primary reviewer)
+#   Member 4  @Rocksontech1       Test Lead
+#   Member 5  @lankyghana         Modernization Lead 1 (backend, admin, payments)
+#   Member 6  @abigailnanama      Modernization Lead 2 (student and instructor portals)
+#   Member 7  @Dadzie15           Database Lead
+#   Member 8  @Sika-lab           Documentation Lead
+#   Member 9  @Saaddo026          QA Engineer
+#
+# Update this file whenever docs/ROLE_ALLOCATION.md changes.
+
+# Default: the primary reviewer and the backup reviewer (CONTRIBUTING.md, Review and approval).
+*                                   @Asiedu-Messiah @Queen-lateefah
+
+# ---------------------------------------------------------------------------
+# Frontend (React + TypeScript)
+# ---------------------------------------------------------------------------
+/src/                               @abigailnanama @lankyghana
+/src/pages/student/                 @abigailnanama
+/src/pages/instructor/              @abigailnanama
+/src/components/student/            @abigailnanama
+/src/components/instructor/         @abigailnanama
+/src/pages/admin/                   @lankyghana
+/src/components/admin/              @lankyghana
+/src/pages/auth/                    @lankyghana @Asiedu-Messiah
+/src/components/auth/               @lankyghana @Asiedu-Messiah
+/src/__tests__/                     @Rocksontech1 @Saaddo026
+
+# ---------------------------------------------------------------------------
+# Backend (Laravel API)
+# ---------------------------------------------------------------------------
+/backend/                           @lankyghana
+/backend/app/Services/Payments/     @lankyghana @Asiedu-Messiah
+/backend/app/Policies/              @lankyghana @Asiedu-Messiah
+/backend/database/                  @Dadzie15
+/backend/tests/                     @Rocksontech1 @Saaddo026
+
+# Committed production build of the SPA (see #101). Rebuilt from /src/.
+/backend/public/app/                @lankyghana @Queen-lateefah
+
+# ---------------------------------------------------------------------------
+# Documentation
+# ---------------------------------------------------------------------------
+/docs/                              @Sika-lab
+/README.md                          @Sika-lab @Queen-lateefah
+/README_MONOREPO.md                 @Sika-lab @Queen-lateefah
+/docs/testing/                      @Rocksontech1 @Saaddo026
+/docs/database/                     @Dadzie15
+/docs/ARCHITECTURE_REVIEW.md        @Asiedu-Messiah
+/docs/TECHNICAL_DEBT_REGISTER.md    @Asiedu-Messiah
+/docs/CODE_REVIEW.md                @Asiedu-Messiah
+/docs/DEVELOPMENT.md                @Asiedu-Messiah
+/docs/DEPLOYMENT.md                 @Queen-lateefah @Sika-lab
+/docs/releases/                     @Queen-lateefah @Sika-lab
+/docs/ROLE_ALLOCATION.md            @smile-prog-pixel
+/docs/DEFINITION_OF_DONE.md         @smile-prog-pixel
+
+# ---------------------------------------------------------------------------
+# Configuration management: repository standards, CI/CD, dependencies,
+# build and deployment configuration (Member 2).
+# ---------------------------------------------------------------------------
+/.github/                           @Queen-lateefah
+/.github/CODEOWNERS                 @Queen-lateefah @smile-prog-pixel
+/CONTRIBUTING.md                    @Queen-lateefah
+/.gitignore                         @Queen-lateefah
+/.cpanel.yml                        @Queen-lateefah @lankyghana
+/package.json                       @Queen-lateefah
+/package-lock.json                  @Queen-lateefah
+/vite.config.ts                     @Queen-lateefah
+/vitest.config.ts                   @Queen-lateefah
+/tsconfig*.json                     @Queen-lateefah
+/.eslintrc.cjs                      @Queen-lateefah @Asiedu-Messiah
+/backend/composer.json              @Queen-lateefah @lankyghana
+/backend/composer.lock              @Queen-lateefah @lankyghana
+/backend/.env.example               @Queen-lateefah @lankyghana

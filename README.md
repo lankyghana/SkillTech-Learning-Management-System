@@ -48,9 +48,11 @@ Prerequisites:
 1. Clone the repo
 
 ```bash
-git clone https://github.com/lankyghana/Cohort-Enrollment-System-CES-.git
-cd Cohort-Enrollment-System-CES-
+git clone https://github.com/lankyghana/SkillTech-Learning-Management-System.git
+cd SkillTech-Learning-Management-System
 ```
+
+This is a monorepo: the React frontend lives at the repository root and the Laravel API lives in `backend/`. See [`README_MONOREPO.md`](README_MONOREPO.md) for the layout and how the two fit together.
 
 2. Install dependencies
 
@@ -64,7 +66,7 @@ npm install
 VITE_API_BASE_URL=http://localhost:8000
 ```
 
-4. Initialize the database by running the Laravel migrations. See the `backend/README.md` for instructions.
+4. Set up the backend and initialize the database by running the Laravel migrations. See [`backend/README.md`](backend/README.md) for instructions, then start the API with `php artisan serve` from `backend/`.
 
 5. Start dev server
 
@@ -155,7 +157,7 @@ This project is released under the MIT License — see `LICENSE` for details.
 
 ## Support
 
-If you find a bug or want to request a feature, please open an issue using the templates in the repository. For urgent questions, contact the maintainer listed in the repository.
+If you find a bug or want to request a feature, please open an issue using the **Bug report** or **Feature request** template offered on the repository's New issue page (defined in [`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE/)). For urgent questions, contact the maintainer listed in the repository.
 
 ---
 

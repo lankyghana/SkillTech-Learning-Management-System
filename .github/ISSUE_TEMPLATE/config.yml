@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contribution guide
+    url: https://github.com/lankyghana/SkillTech-Learning-Management-System/blob/main/CONTRIBUTING.md
+    about: Branching, review and Definition of Done rules to read before opening an issue or pull request.

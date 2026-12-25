@@ -60,7 +60,8 @@ All frontend and backend conventions are defined in [Coding Standards](docs/DEVE
 
 ### Reporting issues
 
-- Use GitHub Issues for bugs and feature requests. Provide a clear title, steps to reproduce, expected vs actual behavior, and any logs or screenshots.
+- Use GitHub Issues for bugs and feature requests, starting from the **Bug report** or **Feature request** template in [`.github/ISSUE_TEMPLATE/`](./.github/ISSUE_TEMPLATE/). Provide a clear title, steps to reproduce, expected vs actual behavior, and any logs or screenshots.
+- Reviewers are requested automatically from [`.github/CODEOWNERS`](./.github/CODEOWNERS), which maps each directory to its owner in the [role allocation](./docs/ROLE_ALLOCATION.md).
 
 ### Security
 

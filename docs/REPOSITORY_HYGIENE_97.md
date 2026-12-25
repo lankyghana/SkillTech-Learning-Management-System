@@ -15,3 +15,7 @@ The remaining gap was prevention: the root `.gitignore` did not cover the specif
 - CI already runs frontend lint, type-check, build, backend Pint and the backend test suite (`.github/workflows/ci.yml`).
 
 The full backend/frontend test suites were not rerun for this ignore-only change. Since the stale files were already absent from the base, there were no application files to delete and no test behavior changed.
+
+## Follow-up under #21
+
+A later check of `main` (commit `1e77d26`) found that `CourseController.php`, `commit_each.sh` and `tsc-exitcode.txt` were in fact still tracked at the repository root; the baseline above was taken against a different base. They were removed under [#21](https://github.com/lankyghana/SkillTech-Learning-Management-System/issues/21) after confirming nothing in the repository references them. The root `.gitignore` now also ignores any `*.php` file at the root and common `tmp-*`/lint/type-check output names, so they cannot be re-added by accident.

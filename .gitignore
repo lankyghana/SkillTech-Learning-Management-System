@@ -51,6 +51,13 @@ coverage
 /tmp-eslint-output.json
 /tmp-sm-eslint.json
 /tsc-exitcode.txt
+/tmp-*.json
+/tmp-*.txt
+/eslint-output*.json
+/tsc-output*.txt
+
+# Backend code belongs in backend/; stray PHP copies at the root are not tracked (#21, #97)
+/*.php
 
 # Deployment / packaging artifacts
 dist.zip
