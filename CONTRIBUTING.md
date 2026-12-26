@@ -38,6 +38,10 @@ git checkout -b feat/my-feature
 - Reviewers acknowledge requests within one business day and provide initial feedback within two business days. Authors respond to blocking feedback within one business day; unresolved reviews escalate to the Configuration Manager after two business days.
 - A PR may be approved only when blocking comments are resolved, relevant tests and linters pass, documentation is updated and the required review is recorded.
 
+### Releases
+
+Releases are made only by the Release Manager (Member 2) following [`docs/RELEASE_PROCESS.md`](./docs/RELEASE_PROCESS.md). Do not change the `version` in `package.json`, edit `CHANGELOG.md` or push tags in a feature pull request; the release pull request does that.
+
 ### Commit message conventions
 
 Use Conventional Commits style. Examples:
