@@ -13,9 +13,9 @@ This document defines the substance of code review: what reviewers check and whe
 ## Review roles and assignment
 
 - Every pull request has one primary or backup reviewer assigned before review starts.
-- Standard changes may be approved by Member 3 (Quality & Debt Lead) or Member 2 (Configuration Manager) acting as backup.
+- Standard changes may be approved by Member 3 (Quality & Debt Lead) or Member 2 (Configuration Manager) acting as backup. When neither has acknowledged within one business day, a subject reviewer for the changed area may approve a standard (non-`qd-required`) change, as set out in the reviewer rotation in [`PULL_REQUEST_WORKFLOW.md`](./PULL_REQUEST_WORKFLOW.md#2-reviewer-assignment-and-rotation).
 - Changes marked `qd-required` must be reviewed by Member 3. If Member 3 is unavailable or authored the change, Member 2 acts as the Quality & Debt reviewer and records that decision in the PR; Member 3 performs a retrospective spot-check within two business days.
-- If both Member 3 and Member 2 are unavailable, Member 1 (Modernization Lead) assigns a reviewer and records the reason for the escalation.
+- If both Member 3 and Member 2 are unavailable, Member 1 (Team Lead) assigns a reviewer and records the reason for the escalation.
 - The author must not approve their own pull request.
 - Reviewers may split a large PR into separate review sessions, but a single approving reviewer remains accountable for the checklist.
 
@@ -26,7 +26,7 @@ This document defines the substance of code review: what reviewers check and whe
 3. **Checklist review.** The reviewer applies the checklist below and labels each comment as **blocking** or **non-blocking**.
 4. **Decision.** The reviewer approves, requests changes, or leaves comments. Approval requires every blocking item to be resolved.
 5. **Re-review.** Substantive changes after approval require the affected areas to be reviewed again. Non-blocking suggestions may be recorded as follow-up issues when agreed by both author and reviewer.
-6. **Merge.** After approval and passing checks, the Configuration Manager merges according to #23.
+6. **Merge.** After approval and passing checks, the PR is merged with a merge commit. The author merges, except for dependent, overlapping, CI/deployment or release-time PRs, which the Configuration Manager merges in the agreed order ([`PULL_REQUEST_WORKFLOW.md`](./PULL_REQUEST_WORKFLOW.md#3-merge-strategy), #23).
 
 ## Review checklist
 

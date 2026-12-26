@@ -32,7 +32,7 @@ git checkout -b feat/my-feature
 
 ### Review and approval
 
-- The [Definition of Done](./docs/DEFINITION_OF_DONE.md) is the single completion standard for every issue and PR. The substantive review standard is [`docs/CODE_REVIEW.md`](./docs/CODE_REVIEW.md); the pull request mechanism and merge sequencing are tracked in issue #23.
+- The [Definition of Done](./docs/DEFINITION_OF_DONE.md) is the single completion standard for every issue and PR. The substantive review standard is [`docs/CODE_REVIEW.md`](./docs/CODE_REVIEW.md); the pull request mechanism, reviewer rotation, merge strategy and merge sequencing are in [`docs/PULL_REQUEST_WORKFLOW.md`](./docs/PULL_REQUEST_WORKFLOW.md) (#23).
 - Member 3 (Quality & Debt Lead) is the primary reviewer. Member 2 (Configuration Manager) is the named backup so review does not block on one person.
 - Add the `qd-required` label for authentication, permissions, payments, enrollment restrictions, sensitive migrations and deployment/security configuration. Those changes require the Quality & Debt review recorded in `docs/CODE_REVIEW.md`.
 - Reviewers acknowledge requests within one business day and provide initial feedback within two business days. Authors respond to blocking feedback within one business day; unresolved reviews escalate to the Configuration Manager after two business days.
