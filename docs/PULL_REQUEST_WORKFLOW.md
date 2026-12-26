@@ -83,7 +83,7 @@ Do not merge B into A's branch: that hides B's changes inside A's review.
    4. otherwise, the PR that was ready for review first.
 3. The second PR merges `main` in, resolves conflicts, re-runs the checks and requests re-review of the conflicted areas.
 
-**Committed build output.** `backend/public/app` is rebuilt from `src/`, so two PRs that both rebuild it always conflict. Until #101 settles the build-output policy, only the last PR in a merge sequence rebuilds the bundle, or the Configuration Manager rebuilds it in a separate `chore/` PR after the source PRs merge.
+**Committed build output.** `backend/public/app` is rebuilt from `src/`, so two PRs that both rebuild it always conflict. Under ADR-007 (#101), feature PRs change source only and do **not** rebuild the bundle; CI shows a warning that it is out of date, which is expected. The bundle is rebuilt with `npm run bundle` in the release PR, where CI blocks a stale bundle ([`RELEASE_PROCESS.md`](./RELEASE_PROCESS.md), step 3), or by the Configuration Manager in a separate `chore/` PR between releases.
 
 ## 5. Evidence
 
