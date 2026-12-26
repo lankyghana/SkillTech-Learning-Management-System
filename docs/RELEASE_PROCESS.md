@@ -63,7 +63,7 @@ Open an issue from the **Release** template (`.github/ISSUE_TEMPLATE/release.md`
    ```
    - Move the `[Unreleased]` entries in [`../CHANGELOG.md`](../CHANGELOG.md) under `## [X.Y.Z] — YYYY-MM-DD`, and update the comparison links at the bottom.
    - Add `docs/releases/RELEASE_NOTES_vX.Y.Z.md` from the template (Documentation Lead).
-   - Rebuild the committed frontend bundle if the build-output policy requires it (#101).
+   - Rebuild the committed frontend bundle with `npm run bundle` (Node.js version from `.nvmrc`) and commit `backend/public/app`. `npm run check:bundle` must pass; CI blocks a release PR whose bundle does not match the source (ADR-007, #101).
    - Title: `chore(release): vX.Y.Z`. Normal review and CI apply.
 4. **Merge** the release PR (Release Manager).
 

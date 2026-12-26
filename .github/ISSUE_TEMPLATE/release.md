@@ -22,7 +22,7 @@ assignees: ""
   - [ ] `package.json` and `package-lock.json` at `X.Y.Z`
   - [ ] `CHANGELOG.md` entry moved out of `[Unreleased]`
   - [ ] `docs/releases/RELEASE_NOTES_vX.Y.Z.md` added (Documentation Lead)
-  - [ ] Committed frontend bundle rebuilt, if required (#101)
+  - [ ] `npm run bundle` run and `backend/public/app` committed; `npm run check:bundle` passes (#101)
 
 ## Candidate
 
